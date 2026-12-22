@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live locally. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening is verified locally in Chromium. Public hosting is pending.
+[Open Krikbuzz Live](https://krikbuzz-13-205-161-132.sslip.io/) on AWS Mumbai. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening passed on the public site in Chromium. See RELEASE.md for external latency measurements.
 
 ## Run locally
 
@@ -146,4 +146,4 @@ Codex assisted with PWA assets, worker, device controls and tests. Isolated Chro
 
 See [architecture](ARCHITECTURE.md), [deployment and rehearsal results](RELEASE.md) and the [submission draft](SUBMISSION.txt). For a fan test login use Create account with a fresh email and a password of your own. Guest viewing requires no credentials. Admin setup is private as described above.
 
-Codex helped prepare Caddy, Docker release configuration, Google Cloud provisioning scripts, contract tests and documentation. During local verification a single transient commentary failure caused a minute of fallback. The dispatcher now retries transient errors with a shorter initial delay and increases backoff for repeated failures. Permission and quota failures retain the longer pause. The rehearsal used real Workers AI for a sample of requests. The deployment scripts have only been checked offline.
+Codex helped prepare Caddy, Docker release configuration, Google Cloud provisioning scripts, contract tests and documentation. During local verification a single transient commentary failure caused a minute of fallback. The dispatcher now retries transient errors with a shorter initial delay and increases backoff for repeated failures. Permission and quota failures retain the longer pause. The rehearsal used real Workers AI for a sample of requests. Codex also assisted with the AWS Free Plan checks, EC2 deployment and live verification. The AWS release ran on EC2. Alternate provider scripts remain unverified on those clouds.

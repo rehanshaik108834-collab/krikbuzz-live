@@ -1,6 +1,29 @@
 # Phase 8 handoff
 
-## AWS Free Plan (current target)
+## AWS Mumbai release, 22 December 2026
+
+[Live match](https://krikbuzz-13-205-161-132.sslip.io/) · [Health](https://krikbuzz-13-205-161-132.sslip.io/api/health)
+
+Release c4a5cad runs on a single Ubuntu 24.04 t3.small with standard CPU credits, encrypted 30 GB gp3 disk, Elastic IP and Caddy. The EC2 security group allows public TCP 80 and 443. No instance profile is needed. DNS uses sslip.io. Retain the IP and disk through judging. At launch, the AWS Free Plan had about $100 remaining and expiry in March 2027. Compute at $0.0224/hour, IPv4 at $0.005/hour and storage at $0.0912/GB-month estimate roughly $31 in credits through January, before traffic or other usage. Review remaining credits and the date in Billing. Avoid enabling paid services or upgrading.
+
+The VM already exists. Never rerun create to update it. From a clean checkout after checking the plan and Workers Free settings, the following commands rebuild the local SSH helper if needed, upload a committed release and compare the same-host latency separately. Docker volume kb-ec2-key contains the private SSH key. Keep this volume safe. The helper image supplies OpenSSH and needs no Google login.
+
+    docker build -f deploy/Dockerfile.gcloud -t kb-gcloud-cli deploy
+    node deploy/release.mjs aws-demo upload --workers-free
+    node deploy/aws-upload.mjs --probe
+
+For a new environment only, after cost review and before upload, node deploy/aws-create.mjs --create-mumbai-demo creates the tagged infrastructure in the default VPC. Inspect partial resources before retrying. Upload and probe open SSH only from the current IPv4, compare the SSH fingerprint with the EC2 boot console and remove the rule in finally. Verify ingress after interruptions. After the retention window, back up data privately before terminating the instance, releasing the Elastic IP and removing unused project keys and security group. Termination deletes the root volume.
+
+### Public results
+
+The first T10 cycle ended on delivery 126. Cycle two began at 127 with the sequence continuous through 129. Maximum generation interval was 2,502 ms.
+
+- The external HTTPS test exercised signup and login, role denial, accepted and duplicate picks, leaderboard settlement (3 points), chat delivery, 422 rejection, top scorer checked from stored events, unsupported question refusal and logout. Admin success was tested on the private rehearsal only. Four consecutive public commentary events showed Granite as source.
+- Chromium checked 320, 390, 768 and 1280 pixel widths, offline reload and ordered recovery of 14–16. A separate socket probe recovered 26–28 and reached 30. Physical speech and push remain unverified.
+- The initial 50-client external test observed 1,975 ms worst including joins. With all clients synchronized, 900 live receipts had a maximum of 2,381 ms. A second external run from local Docker had median 419 ms, p99 1,341 ms, maximum 3,056 ms and 12 of 600 above one second. No gaps or mismatches. The public one-second target failed on this path.
+- The same HTTPS origin tested from the EC2 host delivered 600 receipts with median 6 ms and maximum 34 ms. This comparison excludes the external client path. Measure again from an independent network before claiming the target. Timestamp measurements depend on clock alignment.
+
+## AWS Free Plan preflight
 
 Skip the Google and Azure steps below for AWS. In PowerShell from the repository root run the following.
 
@@ -53,7 +76,7 @@ After the required hosting window, save any needed backups and retire the dedica
 
 Local Docker with a trusted test CA and Caddy passed the HTTPS contract including admin access, real Workers AI chat and grounded top score. Across 50 clients, 600 live receipts matched with 18 ms maximum observed latency. Reconnect recovered 162 through 164 and continued through 166. A rebuild preserved the database. In a sample of 49 captions, Granite selected 45 and local fallback supplied four. All 44 unit tests and five integration suites passed. Chromium passed offline recovery and layout checks at four widths. Speech and push were simulated.
 
-Public deployment, external latency, physical devices and uninterrupted hosting remain unverified. SUBMISSION.txt is a three-line draft. Recheck against the live product before submitting. Publish the repository only after separate authorization. Preserve genuine commit dates and verify public links before the form locks.
+See the AWS section for subsequent public verification. Continuous uptime through January remains an operational requirement. SUBMISSION.txt is a three-line draft. Recheck against the live product before submitting. Publish the repository only after separate authorization. Preserve genuine commit dates and verify public links before the form locks.
 
 ## Azure for Students preflight
 
@@ -63,4 +86,3 @@ For Azure skip the Google provisioning steps. Run from PowerShell at the reposit
     docker run --rm -v kb-azure:/root/.azure --mount "type=bind,source=$((Get-Location).Path)\deploy,target=/deploy,readonly" mcr.microsoft.com/azure-cli:latest bash /deploy/azure-check.sh centralindia
 
 The read-only check requires the default student subscription name, enabled status and an active spending limit. A renamed subscription needs manual review. Check the Education portal balance, expiry, regional restrictions and estimated compute, IP, disk and outbound traffic costs through 31 January before provisioning. The check creates no resources. Protect the login volume.
-
