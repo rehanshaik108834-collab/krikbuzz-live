@@ -1,3 +1,4 @@
+import {ask} from './ask.ts'
 import {setupChat,chat} from './chat.ts'
 import {setupPicks,predictions,writer,persist} from './picks.ts'
 import {upcoming} from './prediction.ts'
@@ -45,6 +46,7 @@ if(head){
 const app=express()
 const accounts=new pg.Pool()
 await migrate(accounts)
+app.use('/api/matches/demo/ask',await ask(accounts,()=>history))
 await setupPicks(db)
 const enqueue=writer()
 app.use('/api/matches/demo',predictions(db,accounts,()=>head!,enqueue))

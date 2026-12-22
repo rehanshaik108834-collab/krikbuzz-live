@@ -41,3 +41,14 @@ test('withhold unavailable facts, incomplete histories and pre-chase statistics'
   assert.equal(grounded('Runs needed?',null,sample).answer,'Runs needed: 4.')
   assert.throws(()=>config({WORKERS_FREE_CHAT:'yes',CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'fake'},'ask'))
 })
+import {limiter} from './ask.ts'
+test('rolling session, account and shared network quotas expire at the boundary',()=>{
+  const take=limiter()
+  for(let i=0;i<3;i++)assert.equal(take('guest','ip',3,i).remaining,2-i)
+  assert.equal(take('guest','ip',3,1000).retry,599)
+  for(let i=0;i<20;i++)assert.equal(take('fan','ip',20,1000).retry,0)
+  assert.equal(take('fan','other-ip',20,1000).retry,600)
+  for(let i=0;i<97;i++)take('other'+i,'ip',3,1000)
+  assert.ok(take('new','ip',3,1000).retry)
+  assert.deepEqual(take('guest','ip',3,600000),{remaining:0,retry:0})
+})
