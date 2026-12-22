@@ -25,11 +25,14 @@ try{
       'bash -n /deploy/cloud.sh && bash -n /deploy/install.sh && tar -xzf /release.tar.gz -C /tmp && test -s /tmp/compose.release.yaml && test ! -e /tmp/.env && cmp /deploy/install.sh /tmp/deploy/install.sh'],{stdio:'inherit'})
     console.log('Checked release',revision)
   }else{
-    assert.equal(confirmation,'--confirmed-free-trial-and-workers-free')
+    const isAWS=project==='aws-demo'
+    if(isAWS)assert.equal(mode,'upload')
+    assert.equal(confirmation,isAWS?'--workers-free':'--confirmed-free-trial-and-workers-free')
     const env=parseEnv(readFileSync('.env','utf8'))
     const account=env.CLOUDFLARE_ACCOUNT_ID,token=env.CLOUDFLARE_API_TOKEN
     if(!/^[a-f0-9]{32}$/i.test(account??'')||!/^[\w.-]{20,}$/.test(token??''))throw Error('Check Workers credentials')
-    execFileSync('docker',[...args,'-v','kb-gcloud:/root/.config/gcloud','-v','kb-deploy-ssh:/root/.ssh',
+    if(isAWS)await (await import('./aws-upload.mjs')).upload(args,revision,account+'\n'+token+'\n')
+    else execFileSync('docker',[...args,'-v','kb-gcloud:/root/.config/gcloud','-v','kb-deploy-ssh:/root/.ssh',
       'kb-gcloud-cli','bash','/deploy/cloud.sh',project,revision,mode],{
       input:account+'\n'+token+'\n',stdio:['pipe','inherit','inherit']})
   }
