@@ -1,3 +1,4 @@
+import {scorecard} from './card.ts'
 import express from 'express'
 import pg from 'pg'
 import {WebSocketServer,WebSocket} from 'ws'
@@ -13,6 +14,27 @@ if(!(await db.query('select pg_try_advisory_lock(17701) as ok')).rows[0].ok)
   throw Error('demo already running')
 await db.query('create table if not exists demo_balls(seq bigint primary key, ball jsonb not null)')
 let head:Ball|undefined=(await db.query('select ball from demo_balls order by seq desc limit 1')).rows[0]?.ball
+// Restore only the latest contest. Older rows remain immutable for since= replay.
+let history:Ball[]=[]
+if(head){
+  const rows=await db.query(`select ball from demo_balls where seq >= (
+    select coalesce(max(seq),0)+1 from (
+      select seq,ball from demo_balls order by seq desc limit 512
+    ) recent where (ball->>'cycle')::int <> $1
+  ) order by seq`,[head.cycle])
+  let prev:Ball|undefined
+  for(const {ball} of rows.rows){
+    if(ball.cycle!==head.cycle)continue
+    if(ball.batter===undefined){
+      // Day-one rows had no player data or free hits. Reconstruct the order only.
+      const rebuilt:Ball=next(prev,ball.event,()=>0)
+      Object.assign(ball,{...rebuilt,...ball,nextFreeHit:false,dismissal:ball.event==='W'?'Out':null,reconstructed:true})
+    }
+    history.push(ball)
+    prev=ball
+  }
+  head=history.at(-1)
+}
 const app=express()
 const http=createServer(app)
 const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
@@ -21,6 +43,8 @@ async function tick(){
   const ball=next(head)
   await db.query('insert into demo_balls values ($1,$2)',[ball.seq,ball])
   head=ball
+  if(history.at(-1)?.cycle!==ball.cycle)history=[]
+  history.push(ball)
   const data=JSON.stringify(ball)
   for(const socket of live){
     if(socket.bufferedAmount>1048576) socket.terminate()
@@ -40,6 +64,10 @@ async function batch(after:number,end:number):Promise<Ball[]>{
 }
 app.get('/api/health',(_,res)=>res.json({status:'ok'}))
 app.get('/api/matches',(_,res)=>res.json([{id:'demo',lastSeq:head!.seq,score:head}]))
+app.get('/api/matches/demo/scorecard',(_,res)=>{
+  res.set('Cache-Control','no-store').json({cycle:head!.cycle,lastSeq:head!.seq,result:head!.result,
+    reconstructed:history.some(b=>'reconstructed' in b),innings:scorecard(history)})
+})
 app.get('/api/matches/demo/balls',async(req,res)=>{
   let pos=cursor(req.query.since)
   if(pos<0){res.sendStatus(400);return}
