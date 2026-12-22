@@ -3,7 +3,7 @@ import type {User} from './accounts.ts'
 
 export type Session={token:string,user:User}
 export function Account({session,save}:{session:Session|null,save:(s:Session|null)=>void}){
- const [mode,change]=useState<'login'|'signup'|null>(null)
+ const [mode,change]=useState<'login'|'signup'|null>('login')
  const [busy,setBusy]=useState(false)
  const [error,report]=useState('')
  const [message,notify]=useState('')
@@ -48,7 +48,7 @@ export function Account({session,save}:{session:Session|null,save:(s:Session|nul
      <label>Email<input name="email" type="email" autoComplete="username" required maxLength={254}/></label>
      <label>Password · 8–128 characters<input name="password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} maxLength={128} required/></label>
      <small>Refreshing the page signs you out on this tab.</small>
-     <div><button disabled={busy} type="button" onClick={()=>open(null)}>Cancel</button>
+     <div><button disabled={busy} type="button" onClick={e=>e.currentTarget.closest('dialog')?.close()}>Cancel</button>
      <button disabled={busy} type="submit">{mode==='login'?'Sign in':'Join as a fan'}</button></div>
    </form>}
    {error&&<div role="alert">{error}</div>}

@@ -3,8 +3,8 @@ import type {Session} from './Account.tsx'
 import type {Ball} from './score.ts'
 import {upcoming,buckets,type Bucket,type PickResult,type Entry} from './prediction.ts'
 
-export function Predict({ball,session,revision,live,expire}:{
-  ball:Ball,session:Session|null,revision:number,live:boolean,expire:()=>void
+export function Predict({ball,session,revision,live,expire,signIn}:{
+  ball:Ball,session:Session|null,revision:number,live:boolean,expire:()=>void,signIn:()=>void
 }){
   const window=upcoming(ball)
   const [picks,store]=useState<PickResult[]>([])
@@ -53,12 +53,13 @@ export function Predict({ball,session,revision,live,expire}:{
     }catch{report('Could not confirm your pick. Refresh to check.')}
     finally{send(false)}
   }
-  return <div className="predict">
+  return <><section className="panel predict">
+    <div className="kicker"><span aria-hidden="true">◎</span> NEXT OVER <small>+10 pts</small></div>
     <h3>Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
-    <small>Runs including extras · 10 pts exact · 3 adjacent · Incomplete overs void</small>
+    <small>How many runs, including extras?</small>
     <div className="options">{buckets.map(k=><button key={k} aria-pressed={chosen?.bucket===k}
-      disabled={!live||!session||loading||sending||!!chosen} onClick={()=>submit(k)}>{k}</button>)}</div>
-    <div role="status">{!session?'Sign in above to predict.':!live?'Waiting for live play…':sending?'Saving…':
+      disabled={!live||loading||sending||!!chosen} onClick={()=>session?submit(k):signIn()}>{k.replace('-','–')}</button>)}</div>
+    <div role="status">{!session?'Sign in to lock your pick.':!live?'Waiting for live play…':sending?'Saving…':
       chosen?'Pick saved · '+chosen.bucket+' runs':loading?'Checking picks…':'Choose once before the first delivery.'}</div>
     {error&&<div role="alert">{error} <button onClick={()=>reload(n=>n+1)}>Refresh</button></div>}
     {session&&<details><summary>My picks · {picks.length}</summary>
@@ -66,12 +67,15 @@ export function Predict({ball,session,revision,live,expire}:{
       {picks.map(p=><p key={p.id}>Match {p.cycle} · I{p.innings} · Over {p.over} · {p.bucket} runs<br/>
         <b>{p.status==='void'?'Void · '+p.reason:p.status==='pending'?'Pending':p.actualRuns+' runs · +'+p.points+' pts'}</b></p>)}
     </details>}
-    <h3>Leaderboard</h3>
+    <details className="rules"><summary>Scoring rules</summary><p>10 points for an exact pick, 3 for a neighboring range and 0 otherwise. Incomplete overs are void. Picks lock on the first delivery.</p></details>
+  </section>
+  <section className="panel ranks">
+    <h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>Leaderboard</h3>
     <div className="options">{['match','all'].map(s=><button key={s} aria-pressed={scope===s}
       onClick={()=>select(s)}>{s==='match'?'This Match':'All Time'}</button>)}</div>
-    {loading?'Updating…':error?null:!entries.length?'No scored picks yet.':
+    {loading?'Updating…':error?null:!entries.length?<p className="emptyBoard">No scored picks yet.</p>:
       <table aria-label="Leaderboard"><thead><tr><th>Rank · Fan</th><th>Picks</th><th>Exact</th><th>Pts</th></tr></thead>
       <tbody>{entries.map(r=><tr key={r.userId}><th>{r.rank} · {r.name}{session?.user.id===r.userId?' (you)':''}</th>
         <td>{r.played}</td><td>{Math.round(100*r.exact/r.played)}%</td><td>{r.points}</td></tr>)}</tbody></table>}
-  </div>
+  </section></>
 }
