@@ -1,0 +1,2 @@
+FROM gcr.io/google.com/cloudsdktool/google-cloud-cli:stable@sha256:537600bbb554f272df2d6aa4dba0126bcfafb5d6a4910af396cabe7fe773f506
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-client
