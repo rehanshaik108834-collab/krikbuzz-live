@@ -9,7 +9,7 @@ Use Docker Desktop with Linux containers. For a new checkout copy .env.example t
     docker compose up -d --build
     docker compose ps
 
-Open http://localhost:8080 in two tabs. Use browser developer tools to take one tab offline, then restore its connection. The feed should recover the intervening balls. Refresh starts a new visit with the latest 16 deliveries. The working feed displays 100 recent deliveries. Full history remains in PostgreSQL.
+Open http://localhost:8080 in two tabs. Use browser developer tools to take one tab offline, then restore its connection. The feed should recover the intervening balls. Refresh resumes from the confirmed delivery cursor in this tab. Account tokens still clear on refresh. The working feed displays 100 recent deliveries. Full history remains in PostgreSQL.
 
 Use Node 24.7+ and pnpm 11.25.0 for local checks:
 
@@ -107,3 +107,16 @@ Guests get three questions per rolling ten minutes per anonymous cookie. Fans an
     docker compose run --rm --no-deps -e RUN_LIVE_ASK=yes web node --test ask.integration.ts
 
 Codex assisted with the route, scope rules, UI and tests. A live test initially expected both openers' combined 76 as one player's score. Checking strike rotation showed the split was 40 and 36. The corrected test checks Asha Rao at 40, compares other answers against stored deliveries through the cited sequence, checks concurrent guest limits and simulates budget exhaustion. Scope checks prioritize refusing ambiguous requests, so some valid phrasings can be declined.
+
+## Score and predict • smart catch-up
+
+The live score, batting pair, current over and next pick share one snapshot. The desktop competition rail becomes an inline pick panel on small screens. The Leaderboard link jumps below the match views. Pause feed holds commentary while the score, picks and socket continue. Resume returns to the newest 100 rows. The account dialog uses native keyboard focus and Escape handling.
+
+1. GET /api/matches/demo/centre captures committed innings history and the latest 100 deliveries through a fixed sequence. A new tab starts there. A returning tab displays that score immediately and uses its sessionStorage cursor as the WebSocket since parameter.
+2. The client rejects gaps and ignores duplicates. Deliveries through the snapshot boundary build the oldest-first recap. Later balls advance the score even during replay. Only balls affect the delivery cursor.
+3. The sync marker confirms a contiguous range and commits the new cursor. A failed replay restarts from the previous confirmed position. With storage unavailable the cursor can survive a socket retry in memory but cannot survive a reload. A ten-second delivery watchdog reconnects stalled sockets.
+4. Back in sync shows runs, wickets and the before/after score for one innings. Across innings it sums delivery outcomes and labels the change. Expand for every missed delivery, in groups of 30. A retry with no missing deliveries clears the recap. Very long gaps use memory proportional to the number of missed deliveries.
+
+With the local container running, run node catchup-probe.ts and node probe.ts. Both also accept a deployed origin. The catch-up probe disconnects for eight seconds and deliberately leaves a second gap between the snapshot and socket handshake. It compares the entire received range with stored history. pnpm test includes rendered component and recovery checks.
+
+Codex assisted with the layout, original inline stadium illustration, replay cursor and tests. Before release, visually check 320 px, 390 px, tablet and desktop widths, keyboard navigation, zoom, screen reader announcements and offline recovery in a browser.
