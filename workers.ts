@@ -63,10 +63,10 @@ export function config(env:NodeJS.ProcessEnv){
   if(env.CF_BENCH_FREE!=='yes')throw Error('Confirm Workers Free plan before running the live benchmark')
   return {id,token}
 }
-export async function infer(rule:string,input:string,limit:number,request=fetch){
+export async function infer(rule:string,input:string,limit:number,request=fetch,engine=model){
   const {id,token}=config(process.env)
   const start=performance.now()
-  const response=await request('https://api.cloudflare.com/client/v4/accounts/'+id+'/ai/run/'+model,{
+  const response=await request('https://api.cloudflare.com/client/v4/accounts/'+id+'/ai/run/'+engine,{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
     headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
     body:JSON.stringify({messages:[{role:'system',content:rule},{role:'user',content:input}],temperature:0,max_tokens:limit})
@@ -79,7 +79,7 @@ export async function infer(rule:string,input:string,limit:number,request=fetch)
     throw Error('Invalid Workers AI response')
   const usage=data.result.usage
   const cost=Number.isFinite(usage?.neurons)&&usage.neurons>0?usage.neurons:
-    Number.isSafeInteger(usage?.prompt_tokens)&&usage.prompt_tokens>0&&
+    engine===model&&Number.isSafeInteger(usage?.prompt_tokens)&&usage.prompt_tokens>0&&
     Number.isSafeInteger(usage.completion_tokens)&&usage.completion_tokens>0?
     neurons(usage.prompt_tokens,usage.completion_tokens):null
   return {text:text.trim(),ms:Math.round(performance.now()-start),cost}

@@ -1,0 +1,14 @@
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"0","text":"3","ms":1151,"cost":0.10510796308517456,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"1","text":"2","ms":940,"cost":0.1004829853773117,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"2","text":"2","ms":642,"cost":0.09585800021886826,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"3","text":"2","ms":1955,"cost":0.09585800021886826,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"4","text":"2","ms":1424,"cost":0.09585800021886826,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"6","text":"2","ms":818,"cost":0.09585800021886826,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Wd","text":"2","ms":717,"cost":0.08506638556718826,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Wd5","text":"2","ms":617,"cost":0.08969136327505112,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Nb","text":"2","ms":714,"cost":0.08660804480314255,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Nb4","text":"2","ms":513,"cost":0.10973294079303741,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"NbB1","text":"2","ms":816,"cost":0.08814970403909683,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"B","text":"2","ms":820,"cost":0.07889974117279053,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Lb","text":"2","ms":870,"cost":0.0819830596446991,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"W","text":"3","ms":972,"cost":0.11435792595148087,"valid":true}

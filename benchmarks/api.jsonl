@@ -1,0 +1,29 @@
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"0","text":"Dot ball from Leela Khan.","ms":1247,"cost":0.1598913073539734,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"1","text":"A single for Asha Rao!","ms":1011,"cost":0.15526631474494934,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"2","text":"Two","ms":286,"cost":0.08969136327505112,"valid":false}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"3","text":"Three","ms":881,"cost":0.08969136327505112,"valid":false}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"4","text":"Four","ms":672,"cost":0.08969136327505112,"valid":false}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"6","text":"Six for Asha Rao!","ms":1214,"cost":0.14048302173614502,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Wd","text":"Wide from Leela Khan.","ms":758,"cost":0.1327747106552124,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Wd5","text":"5 wides from Leela Khan.","ms":969,"cost":0.14601635932922363,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Nb","text":"No-ball from Leela Khan.","ms":922,"cost":0.14447470009326935,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Nb4","text":"No-ball! Asha Rao scores four.","ms":1230,"cost":0.18483294546604156,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"NbB1","text":"No-ball! 1 bye.","ms":914,"cost":0.14601635932922363,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"B","text":"1 bye.","ms":340,"cost":0.094591423869133,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"Lb","text":"1 leg bye.","ms":832,"cost":0.10783307254314423,"valid":true}
+{"engine":"@cf/ibm-granite/granite-4.0-h-micro","event":"W","text":"Bowled!","ms":736,"cost":0.12850794196128845,"valid":false}
+{"engine":"@cf/meta/llama-3.2-1b-instruct","event":"0","error":"Workers AI HTTP 410"}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"0","text":"Leela Khan keeps Asha Rao scoreless here.","ms":420,"cost":0.7032917141914368,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"1","text":"A single for Asha Rao!","ms":398,"cost":0.5675188302993774,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"2","text":"Asha Rao picks up two.","ms":307,"cost":0.553645133972168,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"3","text":"Asha Rao picks up three.","ms":362,"cost":0.553645133972168,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"4","text":"Asha Rao scores four.","ms":356,"cost":0.5231703519821167,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"6","text":"Asha Rao scores six.","ms":407,"cost":0.5231703519821167,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"Wd","text":"Wide from Leela Khan.","ms":412,"cost":0.5000474452972412,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"Wd5","text":"Leela Khan gives away 5 wides.","ms":419,"cost":0.6007208824157715,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"Nb","text":"No-ball from Leela Khan.","ms":381,"cost":0.5351468324661255,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"Nb4","text":"No-ball! Asha Rao picks up four.","ms":398,"cost":0.6866906881332397,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"NbB1","text":"No-ball! They collect 1 bye.","ms":337,"cost":0.6007208824157715,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"B","text":"They collect 1 bye.","ms":367,"cost":0.4769245386123657,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"Lb","text":"They collect 1 leg bye.","ms":363,"cost":0.5166484713554382,"valid":true}
+{"engine":"@cf/meta/llama-3.2-3b-instruct","event":"W","text":"Bowled! Asha Rao is out.","ms":366,"cost":0.670089602470398,"valid":true}
