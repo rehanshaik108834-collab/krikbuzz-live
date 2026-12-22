@@ -20,7 +20,7 @@ try{
   })
   let sentQuestions=0
   page.on('request',request=>{if(request.url().endsWith('/ask'))sentQuestions++})
-  await page.goto('http://localhost:8080/')
+  await page.goto(process.env.TEST_ORIGIN ?? 'http://localhost:8080/')
   const live=page.locator('.signal.on')
   await live.waitFor()
   await page.getByText('Offline scorecard ready').waitFor()
