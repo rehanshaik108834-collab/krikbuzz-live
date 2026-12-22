@@ -18,6 +18,7 @@ services:
         condition: service_healthy
     environment:
       PGHOST: db
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-https://localhost:8080}
       WORKERS_FREE_ASK: ${WORKERS_FREE_ASK:-no}
       WORKERS_FREE_CHAT: ${WORKERS_FREE_CHAT:-no}
       CF_BENCH_FREE: ${WORKERS_FREE_COMMENTARY:-no}

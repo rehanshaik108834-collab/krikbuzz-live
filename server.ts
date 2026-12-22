@@ -1,3 +1,4 @@
+import {alerts,notify} from './wickets.ts'
 import {ask} from './ask.ts'
 import {setupChat,chat} from './chat.ts'
 import {setupPicks,predictions,writer,persist} from './picks.ts'
@@ -46,6 +47,7 @@ if(head){
 const app=express()
 const accounts=new pg.Pool()
 await migrate(accounts)
+app.use('/api/matches/demo/wickets',await alerts(accounts))
 app.use('/api/matches/demo/ask',await ask(accounts,()=>history))
 await setupPicks(db)
 const enqueue=writer()
@@ -106,6 +108,7 @@ async function tick(){
     const update=JSON.stringify({type:'leaderboard',matchId:'demo',cycle:ball.cycle,settledSeq:ball.seq})
     for(const socket of live)if(socket.readyState===WebSocket.OPEN)socket.send(update)
   }
+  if(ball.event==='W')void notify(accounts,ball).catch(()=>console.warn('Wicket alert unavailable',ball.seq))
   void publish(ball).catch(()=>console.warn('Caption storage failed',ball.seq))
   setTimeout(()=>enqueue(tick).catch(fatal),Math.max(0,ball.generatedAt+2500-Date.now()))
 }
