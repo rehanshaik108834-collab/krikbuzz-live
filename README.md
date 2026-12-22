@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Day 1 local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Accounts, prediction scoring, chat, AI, offline reopening and public hosting are pending.
+Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring, chat, Ask the Match, offline reopening and public hosting are pending.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ Use Docker Desktop with Linux containers. For a new checkout copy .env.example t
 
 Open http://localhost:8080 in two tabs. Use browser developer tools to take one tab offline, then restore its connection. The feed should recover the intervening balls. Refresh starts a new visit with the latest 16 deliveries. The working feed displays 100 recent deliveries. Full history remains in PostgreSQL.
 
-Use Node 24 and pnpm 11.25.0 for local checks:
+Use Node 24.7+ and pnpm 11.25.0 for local checks:
 
     pnpm install --frozen-lockfile --ignore-scripts
     pnpm build
@@ -43,3 +43,21 @@ See [local test conditions and evidence](benchmarks/README.md). Codex assisted w
 ## Workers AI evaluation
 
 Codex prepared synthetic intent, moderation and commentary cases plus a token-based cost model. See [benchmark instructions and limitations](benchmarks/workers.md). Local tests use mocked responses and do not establish hosted model quality.
+
+## Accounts and permissions
+
+Guests can follow live matches without signing in. Create a disposable fan through Create account on a fresh database. No default admin password is shipped. Provision an administrator once from a private terminal using an unused email. Store the generated password privately. This command refuses existing emails.
+
+    docker compose exec web node admin.ts operator@example.test
+
+POST /api/auth/signup accepts name, email and password. POST /api/auth/login takes email and password. Both return token and user. Signup ignores role input. Display names may repeat. Email is trimmed and lowercased. Passwords must contain 8 to 128 characters. The server uses salted Argon2id via Node crypto.
+
+Send Authorization with Bearer followed by the token for GET /api/auth/me, POST /api/auth/logout and POST /api/matches/demo/simulate. The last route requires an admin and ensures the single producer is running. It never resets the score. Missing or expired credentials return 401 and insufficient permissions return 403. Each request checks the current database role. Logout revokes the current token. PostgreSQL stores only token digests with 24-hour expiry. Reload discards the in-memory browser copy. Use Sign out to revoke it immediately.
+
+Rolling limits per minute are 10 validly formatted attempts per email per action and 40 total per connecting IP per process. Restart clears counters. Before public release configure HTTPS and check client IP handling behind the chosen reverse proxy.
+
+After building web and starting db, run the isolated integration test. It requires a PostgreSQL role able to create a temporary database and removes that database afterward.
+
+    docker compose run --rm --no-deps web node --test auth.integration.ts
+
+Codex assisted with account code, permission tests and documentation. Local verification included concurrent signup, login, expiry, role changes, rate limiting, keyboard login and live feed regression checks. See [hosted commentary](benchmarks/hosted.md) for live Cloudflare results.
