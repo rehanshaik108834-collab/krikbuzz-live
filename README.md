@@ -25,3 +25,13 @@ Stop with docker compose stop. The database uses a persistent volume. Do not pub
 ## AI usage log
 
 22 December 2026. Codex assisted with the design, scoring function, Docker setup, TypeScript implementation, client and tests. Verification covers selected scoring cases and a local transport probe. Human review and the deployed evaluation are still required.
+
+## Cricket engine
+
+Open Scorecard or GET /api/matches/demo/scorecard for the active cycle. lastSeq identifies the snapshot. Player indices refer to the batting or fielding XI in teams.ts. Names and profiles are fictional. Legacy records retain their original totals. For a mixed cycle we infer batting order and flag the scorecard as reconstructed.
+
+The simulator plays ten six-ball overs per side, ending early on ten wickets or a successful chase. It uses two fixed lineups and a five-bowler rotation. Wides and no-balls do not advance overs. A no-ball carries a free hit through any subsequent illegal delivery. Balls faced exclude wides. Bowler runs exclude byes and leg-byes. Batting and bowling rates display a dash for a zero denominator. The last ball carries the result, including ties.
+
+This is a restricted simulated format. Wickets are bowled, caught or LBW on scoreless legal balls. There are no run-outs, stumpings, rain reductions or super overs. Boundaries are fours and sixes. Changes of strike depend on completed runs and the over boundary. The synthetic probabilities are illustrative.
+
+Codex assisted with the engine, scorecard and tests. A failing test revealed that a winning no-ball could incorrectly credit a subsequent boundary. The fix ends play on the penalty when it wins the match. Tests include 100 seeded contests with independent checks of scorecard totals.
