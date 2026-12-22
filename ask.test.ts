@@ -86,3 +86,12 @@ test('match qualifiers can follow time words without accepting a different scope
       assert.equal(grounded(q,label,sample).source,'unavailable')
   }
 })
+
+test('a finished chase returns the stored result instead of a live requirement',()=>{
+  const wickets=Array(10).fill('W')
+  for(const events of [['4',...wickets,...wickets],[...wickets,...wickets],[...wickets,'1']]){
+    const rows=match(...events)
+    assert.ok(rows.at(-1)!.ended)
+    assert.equal(grounded('Runs needed?',null,rows).answer,rows.at(-1)!.result)
+  }
+})

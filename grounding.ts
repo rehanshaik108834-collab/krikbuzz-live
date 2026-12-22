@@ -32,7 +32,6 @@ export function scope(question:string){
 // Less direct paraphrases require both an AI label and an independent scope check.
 const paraphrases:Record<string,RegExp>={
   TOP:/^(?:who|which batter) (?:is leading|leads|is ahead|is on top|is out in front) (?:with the bat|in runs|on runs|in the run charts|with most runs)(?: so far)?$/,
-  BOUNDARIES:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?boundaries(?: have been hit| were hit| hit| across both teams)?|boundary count)$/,
   SIXES:/^(?:how many|count the) (?:maximums|sixes) (?:so far|in total|altogether|in both innings)$/,
   SCORE:/^(?:where does the score stand|what is the score looking like|how is the batting side doing)$/,
   NEED:/^(?:how far (?:away )?are they from (?:victory|the target)|how many more do they need to win)$/
@@ -56,7 +55,11 @@ export function grounded(question:string,label:string|null,history:Ball[]){
   // A mismatched label cannot change scope. A known phrase still works offline.
   const source=label===intent?'cloudflare':'local'
   const refusal=answer('UNKNOWN',[])
-  const text=valid&&intent!=='UNKNOWN'?answer(intent,snapshot(rows)):refusal
+  let text=refusal
+  if(valid&&intent!=='UNKNOWN'){
+    // Once a chase is over there are no more deliveries on which to score.
+    text=intent==='NEED'&&last.result?last.result:answer(intent,snapshot(rows))
+  }
   return {answer:text,source:text===refusal?'unavailable':source,
     cycle:last?.cycle,throughSeq:last?.seq,innings:last?.innings,overs:last?.overs}
 }
