@@ -14,7 +14,26 @@ The VM already exists. Never rerun create to update it. From a clean checkout af
 
 For a new environment only, after cost review and before upload, node deploy/aws-create.mjs --create-mumbai-demo creates the tagged infrastructure in the default VPC. Inspect partial resources before retrying. Upload and probe open SSH only from the current IPv4, compare the SSH fingerprint with the EC2 boot console and remove the rule in finally. Verify ingress after interruptions. After the retention window, back up data privately before terminating the instance, releasing the Elastic IP and removing unused project keys and security group. Termination deletes the root volume.
 
-### Public results
+### External latency retest, release dbc4387
+
+Two simultaneous sets of 50 WebSocket clients used the public TLS endpoint from different networks with overlapping live windows. Each set waited for every sync marker before measuring 36 new balls. Each connection checked every sequence including initial replay. The probe compared all streams, then checked reconnect against HTTP history through one additional delivery. The one-second test uses the unadjusted difference between client receipt time and server generation time. Clock offsets affect this metric.
+
+| External client origin | Live sequences | Median | p99 | Maximum | Over 1 s | All synced |
+| --- | --- | --- | --- | --- | --- | --- |
+| Singapore EC2 to Mumbai | 704–739 | 81 ms | 131 ms | 135 ms | 0 / 1,800 | 2.957 s |
+| Development workstation to Mumbai | 724–759 | 469 ms | 1,133 ms | 5,106 ms | 32 / 1,800 | 19.180 s |
+
+Both sets passed sequence and replay checks. Only Singapore passed the latency assertion. These tests cover different paths and partially overlapping intervals. Client clock skew and network loss are possible contributors. The runs cannot establish a specific cause or guarantee performance for a judge. Initial catch-up included 100 receipts in Singapore and 400 on the workstation, excluded from live latency.
+
+The workstation baseline missed 20 of 600. Pacing alone missed 22 of 600. After trimming old captions and adding small control frames, the short run missed 6 of 600. The longer workstation test above still failed. These samples do not isolate the effect of each change.
+
+The server spreads bursts to a shared address over up to 96 ms, queues related events in order, and sends three empty Pong frames per ball to provide subsequent TCP segments after an otherwise idle write. This costs extra packets. On reconnect the socket supplies recent captions for replayed balls and a three-ball overlap. The centre snapshot supplies older lines. A separate public check recovered 690–692 and advanced through 694. Chromium passed offline reload and recovered 700–703. Public authentication, scoring, Cloudflare answers and moderation checks passed.
+
+    node probe.ts https://krikbuzz-13-205-161-132.sslip.io 36
+
+For an independent regional run, node deploy/external-probe.mjs --launch consumes Free Plan credits and creates a temporary Singapore t3.micro with a dedicated security group, no ingress and no SSH key. Run only with the verified project budget and trusted probe source. The instance schedules shutdown and the launcher terminates it and deletes the group in finally. Verify cleanup after interruption. The measured test instance and group were removed.
+
+### Initial public results before latency changes
 
 The first T10 cycle ended on delivery 126. Cycle two began at 127 with the sequence continuous through 129. Maximum generation interval was 2,502 ms.
 
