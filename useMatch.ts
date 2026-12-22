@@ -1,0 +1,97 @@
+import {useEffect,useState} from 'react'
+import {checkpoint,recovery,type Centre,type Delivery} from './recovery.ts'
+import {mergeChat} from './chatHistory.ts'
+import type {Message} from './chat.ts'
+
+const key='krikbuzz:demo:confirmed'
+function save(seq:number){try{sessionStorage.setItem(key,String(seq))}catch{}}
+function read(){try{return sessionStorage.getItem(key)}catch{return null}}
+
+export function useMatch(){
+  const [centre,set]=useState<Centre>()
+  const [messages,update]=useState<Message[]>([])
+  const [revision,refresh]=useState(0)
+  const [status,state]=useState('Connecting')
+  const [missed,recap]=useState<Delivery[]>([])
+  const [attempt,retry]=useState(0)
+  useEffect(()=>{
+    let stopped=false,ws:WebSocket|undefined,timer:number,watch:number
+    let confirmed=read()
+    const connect=async()=>{
+      const controller=new AbortController()
+      let closed=false
+      function reconnect(){
+        if(stopped||closed)return
+        closed=true
+        controller.abort()
+        clearTimeout(watch)
+        ws?.close()
+        state(navigator.onLine?'Reconnecting':'Offline')
+        timer=window.setTimeout(connect,1800)
+      }
+      const heartbeat=()=>{
+        clearTimeout(watch)
+        watch=window.setTimeout(reconnect,10000)
+      }
+      heartbeat()
+      try{
+        if(!navigator.onLine)return reconnect()
+        const response=await fetch('/api/matches/demo/centre',{signal:controller.signal,cache:'no-store'})
+        if(!response.ok)throw Error()
+        const snapshot:Centre=await response.json()
+        if(stopped||closed)return
+        const end=snapshot.current.at(-1)!.seq
+        const from=checkpoint(confirmed,end)
+        const gap=recovery(from,end)
+        let syncing=true
+        state(from<end?'Catching up':'Syncing')
+        set(snapshot)
+        ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws?matchId=demo&sync=1&since='+from)
+        ws.onclose=reconnect
+        ws.onerror=reconnect
+        ws.onmessage=e=>{
+          if(stopped||closed)return
+          try{
+            const b=JSON.parse(e.data)
+            if(b.type==='chat'){update(old=>mergeChat(old,[b.message]));return}
+            if(b.type==='commentary'){
+              set(old=>old&&({...old,recent:old.recent.map(x=>x.seq===b.seq?{...x,line:b.line}:x)}))
+              return
+            }
+            if(b.type==='leaderboard'){refresh(n=>n+1);return}
+            if(b.type==='sync'){
+              const recovered=gap.finish(b.throughSeq)
+              recap(recovered)
+              syncing=false
+              confirmed=String(b.throughSeq)
+              save(b.throughSeq)
+              refresh(n=>n+1)
+              state('Live')
+              heartbeat()
+              return
+            }
+            if(b.type!=='ball')return
+            heartbeat()
+            if(gap.push(b)!=='live')return
+            set(old=>old&&({current:old.current.at(-1)?.cycle===b.cycle?[...old.current,b]:[b],
+              recent:[b,...old.recent.slice(0,99)]}))
+            if(!syncing){confirmed=String(b.seq);save(b.seq)}
+          }catch{reconnect()}
+        }
+      }catch{reconnect()}
+    }
+    const restart=()=>retry(n=>n+1)
+    window.addEventListener('online',restart)
+    window.addEventListener('offline',restart)
+    void connect()
+    return ()=>{
+      stopped=true
+      clearTimeout(timer)
+      clearTimeout(watch)
+      ws?.close()
+      window.removeEventListener('online',restart)
+      window.removeEventListener('offline',restart)
+    }
+  },[attempt])
+  return {centre,messages,update,revision,status,missed,dismiss:()=>recap([]),retry:()=>retry(n=>n+1)}
+}

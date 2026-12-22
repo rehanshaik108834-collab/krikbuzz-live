@@ -125,6 +125,12 @@ async function batch(after:number,end:number):Promise<Ball[]>{
   const rows=await db.query('select ball from demo_balls where seq>$1 and seq<=$2 order by seq limit 256',[after,end])
   return rows.rows.map(r=>r.ball)
 }
+app.get('/api/matches/demo/centre',async(_,res)=>{
+  const end=head!.seq
+  const current=history.slice()
+  const deliveries=await batch(Math.max(0,end-100),end)
+  res.set('Cache-Control','no-store').json({current,recent:deliveries.reverse().map(b=>({...b,line:recent.get(b.seq)?.line}))})
+})
 app.get('/api/health',(_,res)=>res.json({status:'ok'}))
 app.get('/api/matches',(_,res)=>res.json([{id:'demo',cycle:head!.cycle,innings:head!.innings,nextPrediction:upcoming(head!),lastSeq:head!.seq,score:head}]))
 app.get('/api/matches/demo/scorecard',(_,res)=>{
