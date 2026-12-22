@@ -57,17 +57,17 @@ export function snapshot(rows:Ball[]){
   const cycle=rows.at(-1)?.cycle
   return scorecard(rows.filter(b=>b.cycle===cycle))
 }
-export function config(env:NodeJS.ProcessEnv){
+export function config(env:NodeJS.ProcessEnv,mode:'benchmark'|'chat'='benchmark'){
   const id=env.CLOUDFLARE_ACCOUNT_ID, token=env.CLOUDFLARE_API_TOKEN
   if(!id?.match(/^[a-f0-9]{32}$/i)||!token?.trim())throw Error('Workers AI credentials missing or invalid')
-  if(env.CF_BENCH_FREE!=='yes')throw Error('Confirm Workers Free plan before running the live benchmark')
+  if((mode==='chat'?env.WORKERS_FREE_CHAT:env.CF_BENCH_FREE)!=='yes')throw Error('Confirm Workers Free plan before running the live benchmark')
   return {id,token}
 }
-export async function infer(rule:string,input:string,limit:number,request=fetch,engine=model){
-  const {id,token}=config(process.env)
+export async function infer(rule:string,input:string,limit:number,request=fetch,engine=model,mode:'benchmark'|'chat'='benchmark'){
+  const {id,token}=config(process.env,mode)
   const start=performance.now()
   const response=await request('https://api.cloudflare.com/client/v4/accounts/'+id+'/ai/run/'+engine,{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(mode==='chat'?8000:15000),
     headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
     body:JSON.stringify({messages:[{role:'system',content:rule},{role:'user',content:input}],temperature:0,max_tokens:limit})
   })
