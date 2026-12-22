@@ -101,7 +101,7 @@ Guests get three questions per rolling ten minutes per anonymous cookie. Fans an
 
 1. The server copies current-cycle delivery references before calling the model. The simulator appends only after the PostgreSQL write commits and restores history on restart.
 2. Cloudflare Granite suggests a category. grounding.ts checks the question scope independently. Common direct questions work from the scorecard even if the model disagrees or is offline. Less direct supported paraphrases require agreement. Unexpected labels and generated prose are never interpolated into replies.
-3. card.ts adds only runs off the bat for each player. workers.ts finds the highest score across both innings and lists ties. Match totals cover fours and sixes. Current innings questions cover score, wickets, extras and run rate. Target and runs needed require a chase. Unsupported team or player breakdowns, hypothetical questions, unknown speeds and incomplete data receive a refusal.
+3. card.ts adds only runs off the bat for each player. workers.ts finds the highest score across both innings and lists ties. Match totals cover fours, sixes and their combined boundary count. Once a chase ends, a runs-needed question returns the result. Current innings questions cover score, wickets, extras and run rate. Target and runs needed require a chase. Unsupported team or player breakdowns, hypothetical questions, unknown speeds and incomplete data receive a refusal.
 4. Run pnpm test, then the following opt-in live test with a built web image and running db. It uses synthetic questions and consumes Workers AI quota.
 
     docker compose run --rm --no-deps -e RUN_LIVE_ASK=yes web node --test ask.integration.ts
@@ -144,6 +144,24 @@ Codex assisted with PWA assets, worker, device controls and tests. Isolated Chro
 
 ## Release and AI usage log
 
-See [architecture](ARCHITECTURE.md), [deployment and rehearsal results](RELEASE.md) and the [submission draft](SUBMISSION.txt). For a fan test login use Create account with a fresh email and a password of your own. Guest viewing requires no credentials. Admin setup is private as described above.
+See the [walkthrough rehearsal](WALKTHROUGH.md), [architecture](ARCHITECTURE.md), [deployment and rehearsal results](RELEASE.md) and the [submission draft](SUBMISSION.txt). For a fan test login use Create account with a fresh email and a password of your own. Guest viewing requires no credentials. Admin setup is private as described above.
 
 Codex helped prepare Caddy, Docker release configuration, Google Cloud provisioning scripts, contract tests and documentation. During local verification a single transient commentary failure caused a minute of fallback. The dispatcher now retries transient errors with a shorter initial delay and increases backoff for repeated failures. Permission and quota failures retain the longer pause. The rehearsal used real Workers AI for a sample of requests. Codex also assisted with the AWS Free Plan checks, EC2 deployment and live verification. The AWS release ran on EC2. Alternate provider scripts remain unverified on those clouds.
+
+## Competition rehearsal
+
+Use Node 24 with dependencies installed. PowerShell examples below run against the live service. The two write tests create disposable fan records and predictions. Verify also sends a benign chat message. Run them only on a deployment you operate.
+
+    $site = 'https://krikbuzz-13-205-161-132.sslip.io'
+    node judge.ts $site
+    node verify.ts $site
+    node caption-probe.ts $site
+    node catchup-probe.ts $site
+    node probe.ts $site 36
+    docker build -f Dockerfile.browser -t krikbuzz-browser-test .
+    Get-Content fan.browser.mjs -Raw -Encoding utf8 | docker run --rm -i -e TEST_ORIGIN=$site krikbuzz-browser-test node --input-type=module
+    Get-Content offline.browser.mjs -Raw -Encoding utf8 | docker run --rm -i -e TEST_ORIGIN=$site krikbuzz-browser-test node --input-type=module
+
+The fan browser journey creates an account and tests blocked chat. The offline journey simulates speech and notification events. Real-device behavior requires separate verification.
+
+Phase 9 AI usage included Codex-assisted test design, production checks, a fix for rejected questions about batting leaders and boundaries, completed chase answers, SVG icon rendering and walkthrough preparation. Independent checks recomputed statistics from the HTTP delivery log, exercised duplicate predictions and moderation limits, and tested the committed code from a clean local clone.

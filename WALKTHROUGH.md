@@ -1,0 +1,40 @@
+# Krikbuzz Live walkthrough rehearsal
+
+Use this as a practice plan. Explain each decision in your own words and distinguish personal decisions from AI-assisted implementation. Never show the environment file, cloud console, admin credentials or bearer headers during a recording.
+
+## Minutes 0–3 · Demonstrate the fan journey
+
+Open [the public match](https://krikbuzz-13-205-161-132.sslip.io/) in two tabs. Show the same match number, innings and delivery number. Sign up as a disposable fan and choose a range for the next over. Explain why the current over is locked even if its opening delivery was a wide. When six legal balls have arrived, compare My picks with This Match and All Time.
+
+## Minutes 3–7 · Lose signal and recover
+
+Take one tab offline for eight seconds. Keep the other online. Show the saved scorecard, then restore connectivity. Expand Back in sync. Check the oldest missed sequence against the number visible before disconnecting.
+
+- In useMatch.ts, find the session cursor and centre request. The snapshot immediately restores the scoreboard and sets a fixed recap boundary.
+- In server.ts, find replay(). Each page reads committed rows strictly after the cursor and checks continuity. If another ball commits during the database read, the loop observes the newer head on its next check. No await separates the final check and live registration.
+- In recovery.ts, explain why the server sync marker must match the cursor. A ball newer than the snapshot updates the score without duplicating an earlier delivery. An interrupted replay restarts from the previously confirmed cursor.
+- Explain the trade-off. A single writer makes ordering straightforward. Redeployments interrupt live connections. The advisory lock prevents a second simulator from writing concurrently.
+
+## Minutes 7–11 · Show the AI boundary
+
+Ask “Who is the top scorer so far in this match?” Compare the answer with the scorecard at the displayed sequence. Ask “How many boundaries have been hit?” Then ask “What was the fastest delivery?” Speed is absent from the simulator.
+
+Trace the immutable request snapshot in ask.ts, the scope checks in grounding.ts and the batting totals in card.ts and workers.ts. A top score uses bat runs only and includes ties. A model label never supplies numbers. Grounded fallback handles known wording when AI is unavailable. Some valid paraphrases still receive refusals.
+
+For commentary, show the separate publish path after persistence and broadcast. Granite selects from factual candidates. A timeout leaves a deterministic fallback line. Chat is withheld when moderation is unavailable. Explain why those failure policies differ.
+
+## Minutes 11–15 · Demonstrate engineering checks
+
+Show the concurrent submissions in judge.ts and the unique key and serialized writer in picks.ts. Explain 10 points for exact, 3 for either adjacent range and no award for void overs. Show the nine combinations in prediction.test.ts. Discuss the per-user rolling chat window across sessions and the difference between a blocked attempt and a sixth attempt.
+
+A real issue to rehearse is the top-scorer question with “so far” before “in this match”. The original parser removed a time suffix only when it came last, then stripped the match qualifier. The remaining time phrase caused a refusal. The regression test checks the combined wording with missing and incorrect labels, plus named-team and past-match refusals.
+
+## Minutes 15–18 · Explain the load tests
+
+Show the external results in RELEASE.md. State where each probe ran. Each test checks 50 identical, consecutive streams and a replay against HTTP. Connection setup and historical replay are measured separately. The single worst live receipt matters for the one-second rule. Clock differences affect raw timestamp subtraction. Share failed runs as well as passed ones.
+
+At 100,000 concurrent fans, estimate outbound payload per second as average serialized delivery bytes × 100,000 ÷ 2.5, then add framing, captions, reconnects and chat. Inspect open sockets, buffered bytes, event-loop delay, egress and database replay latency. Explain how multiple gateways could subscribe before replay, buffer and deduplicate live events by sequence, and use PostgreSQL for recovery if Redis drops a message. That scaling design is prospective.
+
+## Minutes 18–20 · Ownership and next steps
+
+Review the actual commits and AI assistance log. Be ready to explain one generated change you checked against independent evidence. Describe what has been verified on real devices and which checks used simulation. Before submission, verify the repository and public URL in a signed-out browser, close anything displaying secrets, and allow a continuous 20-minute interview window.
