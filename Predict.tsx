@@ -1,0 +1,77 @@
+import React,{useEffect,useState} from 'react'
+import type {Session} from './Account.tsx'
+import type {Ball} from './score.ts'
+import {upcoming,buckets,type Bucket,type PickResult,type Entry} from './prediction.ts'
+
+export function Predict({ball,session,revision,live,expire}:{
+  ball:Ball,session:Session|null,revision:number,live:boolean,expire:()=>void
+}){
+  const window=upcoming(ball)
+  const [picks,store]=useState<PickResult[]>([])
+  const [entries,rank]=useState<Entry[]>([])
+  const [scope,select]=useState('match')
+  const [loading,wait]=useState(true)
+  const [sending,send]=useState(false)
+  const [error,report]=useState('')
+  const [retry,reload]=useState(0)
+  const token=session?.token
+  const url='/api/matches/demo/'
+  const headers=token?{Authorization:'Bearer '+token}:undefined
+  const chosen=picks.find(p=>p.cycle===window.cycle&&p.innings===window.innings&&p.over===window.over)
+  useEffect(()=>{
+    const abort=new AbortController()
+    const signal=abort.signal
+    async function refresh(){
+      report('')
+      wait(true)
+      try{
+        const [board,mine]=await Promise.all([
+          fetch(url+'leaderboard?scope='+scope,{signal}),
+          token?fetch(url+'predictions/me',{signal,headers}):null])
+        if(mine?.status===401){if(!signal.aborted)expire();return}
+        if(!board.ok||mine&&!mine.ok)throw Error()
+        const rows=(await board.json()).leaderboard
+        const history=mine?(await mine.json()).predictions:[]
+        if(!signal.aborted){rank(rows);store(history)}
+      }catch{if(!signal.aborted)report('Could not refresh rankings and picks.')}
+      finally{if(!signal.aborted)wait(false)}
+    }
+    void refresh()
+    return ()=>abort.abort()
+  },[scope,token,revision,retry,ball.cycle])
+  async function submit(bucket:Bucket){
+    send(true)
+    report('')
+    try{
+      const r=await fetch(url+'predictions',{method:'POST',headers:{...headers,'Content-Type':'application/json'},
+        body:JSON.stringify({...window,bucket}),signal:AbortSignal.timeout(8000)})
+      if(r.status===401){expire();return}
+      const result=await r.json()
+      if(!r.ok){report(result.error||'Pick failed.');return}
+      store(old=>[result,...old.filter(p=>p.id!==result.id)].slice(0,40))
+      reload(n=>n+1)
+    }catch{report('Could not confirm your pick. Refresh to check.')}
+    finally{send(false)}
+  }
+  return <div className="predict">
+    <h3>Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
+    <small>Runs including extras · 10 pts exact · 3 adjacent · Incomplete overs void</small>
+    <div className="options">{buckets.map(k=><button key={k} aria-pressed={chosen?.bucket===k}
+      disabled={!live||!session||loading||sending||!!chosen} onClick={()=>submit(k)}>{k}</button>)}</div>
+    <div role="status">{!session?'Sign in above to predict.':!live?'Waiting for live play…':sending?'Saving…':
+      chosen?'Pick saved · '+chosen.bucket+' runs':loading?'Checking picks…':'Choose once before the first delivery.'}</div>
+    {error&&<div role="alert">{error} <button onClick={()=>reload(n=>n+1)}>Refresh</button></div>}
+    {session&&<details><summary>My picks · {picks.length}</summary>
+      {!picks.length&&!loading&&'No picks yet.'}
+      {picks.map(p=><p key={p.id}>Match {p.cycle} · I{p.innings} · Over {p.over} · {p.bucket} runs<br/>
+        <b>{p.status==='void'?'Void · '+p.reason:p.status==='pending'?'Pending':p.actualRuns+' runs · +'+p.points+' pts'}</b></p>)}
+    </details>}
+    <h3>Leaderboard</h3>
+    <div className="options">{['match','all'].map(s=><button key={s} aria-pressed={scope===s}
+      onClick={()=>select(s)}>{s==='match'?'This Match':'All Time'}</button>)}</div>
+    {loading?'Updating…':error?null:!entries.length?'No scored picks yet.':
+      <table aria-label="Leaderboard"><thead><tr><th>Rank · Fan</th><th>Picks</th><th>Exact</th><th>Pts</th></tr></thead>
+      <tbody>{entries.map(r=><tr key={r.userId}><th>{r.rank} · {r.name}{session?.user.id===r.userId?' (you)':''}</th>
+        <td>{r.played}</td><td>{Math.round(100*r.exact/r.played)}%</td><td>{r.points}</td></tr>)}</tbody></table>}
+  </div>
+}

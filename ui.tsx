@@ -1,3 +1,5 @@
+import {Predict} from './Predict.tsx'
+import type {Session} from './Account.tsx'
 import {Account} from './Account.tsx'
 import {Scorecard} from './Scorecard.tsx'
 import {player} from './teams.ts'
@@ -11,6 +13,8 @@ function label(b:Ball){
   return b.dismissal||labels[b.event]||(b.noBall?'No-ball + '+(b.bye?b.bye+' bye':b.legBye?b.legBye+' leg bye':b.bat):b.added+' runs')
 }
 function Match(){
+ const [session,save]=useState<Session|null>(null)
+ const [revision,refresh]=useState(0)
  const [card,show]=useState(false)
  const [feed,set]=useState<(Ball & {line?:string})[]>([])
  const [status,state]=useState('Connecting')
@@ -32,7 +36,9 @@ function Match(){
            set(old=>old.map(x=>x.seq===b.seq?{...x,line:b.line}:x))
            return
          }
+         if(b.type==='leaderboard'){refresh(n=>n+1);return}
          if(b.type==='sync'){
+           refresh(n=>n+1)
            if(buffer.length)recap(buffer)
            first=false;buffer=[];syncing=false;state('Live');return
          }
@@ -49,7 +55,7 @@ function Match(){
    join()
  },[])
  const b=feed[0]
- return <main><header><strong><i>///</i> krikbuzz</strong><span role="status">● {status}</span></header><Account/>
+ return <main><header><strong><i>///</i> krikbuzz</strong><span role="status">● {status}</span></header><Account session={session} save={save}/>
  {!b?<p>Waiting for the match…</p>:<>
  <section><small>T10　 /　 DEMO　 /　 MATCH {b.cycle}</small>
  <h2>{names[b.innings-1]}</h2>
@@ -57,6 +63,7 @@ function Match(){
  <b>{b.result|| (b.ended?'Innings complete':b.target?'Need '+(b.target-b.runs)+' from '+(60-b.legalBalls)+' balls':'Batting first against Delhi Kings')}</b>
  <footer>Run rate　{b.rate?.toFixed(2)??'—'}　　 Innings　{b.innings}</footer>
  {!b.ended&&b.striker!=null&&<footer>{player(b.innings,b.striker).name} *　 {player(b.innings,b.nonStriker).name} {b.nextFreeHit?' · Free hit':''}</footer>}</section>
+ <Predict key={session?.user.id??'guest'} ball={b} live={status==='Live'} session={session} revision={revision} expire={()=>save(null)}/>
  {missed.length>0&&<details><summary>Back in sync · {missed.length} deliveries recovered</summary>{missed.map(x=><p key={x.seq}>#{x.seq} · {names[x.innings-1]} · {label(x)} · {x.runs}/{x.wickets}</p>)}</details>}
  <nav><button aria-pressed={!card} onClick={()=>show(false)}>Live feed</button><button aria-pressed={card} onClick={()=>show(true)}>Scorecard</button></nav>
  {card?<Scorecard ball={b}/>:<><h3>Ball by ball <small>Latest first</small></h3>
