@@ -1,0 +1,83 @@
+import express from 'express'
+import type pg from 'pg'
+import type {Ball} from './score.ts'
+import {authorize} from './auth.ts'
+import {buckets,points,settlement,upcoming} from './prediction.ts'
+
+export async function setupPicks(db:pg.Client){
+  await db.query(`
+    create table if not exists demo_picks(
+      id bigint generated always as identity primary key,
+      user_id uuid not null references users, cycle integer not null,
+      innings integer not null check(innings between 1 and 2),
+      over_no integer not null check(over_no between 1 and 10),
+      bucket text not null check(bucket in ('0-5','6-10','11+')),
+      created_at timestamptz not null default now(),
+      status text not null default 'pending' check(status in ('pending','scored','void')),
+      actual_runs integer, actual_bucket text, points integer check(points in (0,3,10)),
+      reason text, settled_seq bigint, settled_at timestamptz,
+      unique(user_id,cycle,innings,over_no));
+    create index if not exists open_picks on demo_picks(cycle,innings,over_no) where status='pending';
+  `)
+}
+
+// A single match writer owns the advisory lock. Serialize window checks with ticks.
+export function writer(){
+  let tail=Promise.resolve()
+  return function enqueue<T>(task:()=>Promise<T>){
+    const result=tail.then(task)
+    tail=result.then(()=>{},()=>{})
+    return result
+  }
+}
+export async function persist(db:pg.Client,b:Ball,history:Ball[]){
+  const s=settlement(b,history)
+  if(!s){
+    await db.query('insert into demo_balls values ($1,$2)',[b.seq,b])
+    return false
+  }
+  const scores=buckets.map(p=>s.actual?points(p,s.actual):0)
+  await db.query(`with delivery as (
+    insert into demo_balls values ($1,$2) returning seq
+  ) update demo_picks set
+    settled_seq=delivery.seq, settled_at=now(),
+    actual_runs=case when over_no=$5 then $6::int end,
+    actual_bucket=case when over_no=$5 then $7::text end,
+    status=case when over_no=$5 and $7::text is not null then 'scored' else 'void' end,
+    reason=case when over_no<>$5 then 'Over never started' when $7::text is null then 'Incomplete over' end,
+    points=case when over_no<>$5 then 0 when bucket='0-5' then $8::int
+      when bucket='6-10' then $9::int else $10::int end
+    from delivery where cycle=$3 and innings=$4 and status='pending' and (over_no=$5 or $11)`,
+    [b.seq,b,b.cycle,b.innings,b.over,s.runs,s.actual,...scores,b.ended])
+  return true
+}
+const fields='id,cycle,innings,over_no as "over",bucket,status,points,actual_runs as "actualRuns",actual_bucket as "actualBucket",reason'
+export function predictions(db:pg.Client,pool:pg.Pool,head:()=>Ball,enqueue:ReturnType<typeof writer>){
+  const router=express.Router()
+  router.use((_,res,next)=>{res.set('Cache-Control','no-store');next()})
+  router.get('/predictions/me',authorize(pool),async(_,res)=>{
+    const results=await pool.query('select '+fields+' from demo_picks where user_id=$1 order by id desc limit 40',[res.locals.user.id])
+    res.json({predictions:results.rows})
+  })
+  router.post('/predictions',authorize(pool),express.json({limit:'2kb'}),async(req,res)=>{
+    const {cycle,innings,over,bucket}=req.body??{}
+    if(![1,2].includes(innings)||!Number.isInteger(over)||over<1||over>10||
+      !buckets.includes(bucket)||cycle!==undefined&&(!Number.isSafeInteger(cycle)||cycle<1)){
+      res.status(400).json({error:'Invalid prediction.'});return
+    }
+    await enqueue(async()=>{
+      const b=head(), window=upcoming(b)
+      if(cycle!==undefined&&cycle!==window.cycle){
+        res.status(409).json({code:'STALE',error:'Match changed. Refresh your pick.'});return
+      }
+      if(innings!==window.innings||over!==window.over){
+        res.status(409).json({code:'LOCKED',error:'Only the next over is open.'});return
+      }
+      const result=await db.query('insert into demo_picks(user_id,cycle,innings,over_no,bucket) values($1,$2,$3,$4,$5) on conflict do nothing returning '+fields,
+        [res.locals.user.id,window.cycle,innings,over,bucket])
+      if(!result.rowCount){res.status(409).json({code:'DUPLICATE',error:'Already picked this over.'});return}
+      res.json(result.rows[0])
+    })
+  })
+  return router
+}
