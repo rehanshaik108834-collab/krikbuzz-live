@@ -1,0 +1,43 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {createServer} from 'node:http'
+import {WebSocketServer} from 'ws'
+import {execFile} from 'node:child_process'
+import {promisify} from 'node:util'
+import {once} from 'node:events'
+
+for(const lag of [0,1250])test('50-client probe with a 4s clock offset and '+lag+'ms simulated age',async t=>{
+  const serverTime=()=>Date.now()+4000
+  const log:{seq:number,type:string,generatedAt:number}[]=[]
+  const server=createServer((req,res)=>{
+    res.setHeader('X-Server-Time-Ms',serverTime())
+    res.end(JSON.stringify(req.url==='/api/health'?{status:'ok'}:
+      req.url==='/api/matches'?[{id:'demo',lastSeq:0}]:{balls:log}))
+  })
+  const ws=new WebSocketServer({server})
+  t.after(()=>{
+    for(const peer of ws.clients)peer.terminate()
+    ws.close()
+    server.closeAllConnections()
+    server.close()
+  })
+  let connections=0
+  ws.on('connection',socket=>{
+    if(++connections===51){
+      for(const row of log)socket.send(JSON.stringify(row))
+      return
+    }
+    socket.send(JSON.stringify({type:'sync',throughSeq:0}))
+    if(connections===50)setTimeout(()=>{
+      for(const seq of [1,2])log.push({type:'ball',seq,generatedAt:serverTime()-lag})
+      for(const peer of ws.clients)peer.send(JSON.stringify(log[0]))
+    },100)
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const addr=server.address()
+  assert.ok(addr&&typeof addr==='object')
+  const result=promisify(execFile)(process.execPath,['probe.ts','http://127.0.0.1:'+addr.port,'1'],{timeout:12000})
+  if(lag)await assert.rejects(result,/Latency or clock skew outside target/)
+  else assert.match((await result).stdout,/late: 0/)
+})
