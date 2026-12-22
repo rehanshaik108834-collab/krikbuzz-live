@@ -166,6 +166,9 @@ sockets.on('connection',(ws,req)=>{
   const params=new URL(req.url!,'http://localhost').searchParams
   let pos=cursor(params.get('since'))
   if(params.get('matchId')!=='demo'||pos<0){ws.close(1008,'Invalid subscription');return}
+  // Centre already supplies historical lines. Include replayed deliveries and
+  // a short overlap for captions still in flight when the cursor was saved.
+  const firstCaption=Math.max(1,pos-2)
   async function replay(){
     // The durable log doubles as the buffer. Recheck the head after each await.
     while(pos<head!.seq){
@@ -185,7 +188,7 @@ sockets.on('connection',(ws,req)=>{
       const address=typeof forwarded==='string'?forwarded.split(',').at(-1)?.trim():undefined
       live.add(ws,address||req.socket.remoteAddress||'unknown')
       // Include late lines for deliveries received before a disconnect.
-      for(const [seq,c] of recent)ws.send(JSON.stringify({type:'commentary',seq,...c}))
+      for(const [seq,c] of recent)if(seq>=firstCaption)ws.send(JSON.stringify({type:'commentary',seq,...c}))
       if(params.get('sync')==='1')ws.send(JSON.stringify({type:'sync',throughSeq:pos}))
     }
   }
