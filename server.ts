@@ -80,6 +80,7 @@ async function publish(ball:Ball){
   for(const socket of live)if(socket.readyState===WebSocket.OPEN)socket.send(data)
 }
 async function tick(){
+  const previousCycle=head?.cycle
   const ball=next(head)
   await db.query('insert into demo_balls values ($1,$2)',[ball.seq,ball])
   head=ball
@@ -89,6 +90,10 @@ async function tick(){
   for(const socket of live){
     if(socket.bufferedAmount>1048576) socket.terminate()
     else socket.send(data)
+  }
+  if(settled||ball.cycle!==previousCycle){
+    const update=JSON.stringify({type:'leaderboard',matchId:'demo',cycle:ball.cycle,settledSeq:ball.seq})
+    for(const socket of live)if(socket.readyState===WebSocket.OPEN)socket.send(update)
   }
   void publish(ball).catch(()=>console.warn('Caption storage failed',ball.seq))
   setTimeout(()=>enqueue(tick).catch(fatal),Math.max(0,ball.generatedAt+2500-Date.now()))
