@@ -1,3 +1,4 @@
+import {rule,numbered} from './hosted.ts'
 import {readFileSync} from 'node:fs'
 import {next} from './score.ts'
 import {infer,model} from './workers.ts'
@@ -8,7 +9,7 @@ for(const engine of indexed?[model]:[model,'@cf/meta/llama-3.2-1b-instruct','@cf
   for(const {event} of events){
     const options=choices(next(undefined,event,()=>0))
     try{
-      const result=indexed?await infer('Pick the best cricket commentary. Return only its number.',options.map((s,i)=>i+1+'. '+s).join('\n'),5):await infer('Cricket commentator. Repeat one option verbatim. No explanation.',options.join('\n'),24,fetch,engine)
+      const result=indexed?await infer(rule,numbered(options),5):await infer('Cricket commentator. Repeat one option verbatim. No explanation.',options.join('\n'),24,fetch,engine)
       console.log(JSON.stringify({engine,event,...result,valid:indexed?options.some((_,i)=>String(i+1)===result.text):options.includes(result.text)}))
     }catch(e){
       console.log(JSON.stringify({engine,event,error:e instanceof Error?e.message:'error'}))

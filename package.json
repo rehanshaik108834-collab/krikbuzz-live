@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "start": "node server.ts",
-    "test": "node --test test.ts commentary.test.ts workers.test.ts",
+    "test": "node --test test.ts commentary.test.ts workers.test.ts hosted.test.ts",
     "probe": "node probe.ts"
   },
   "dependencies": {
