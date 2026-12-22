@@ -30,6 +30,7 @@ try{
     assert.equal(await glyph.getAttribute('aria-hidden'),'true')
     assert.ok((await glyph.boundingBox()).width>=14)
   }
+  assert.equal(await page.locator('.total small').evaluate(el=>getComputedStyle(el).color),'rgb(240, 246, 255)')
   const paths=await page.evaluate(async()=>{
     const cache=await caches.open((await caches.keys()).find(k=>k.startsWith('krikbuzz-shell-')))
     return (await cache.keys()).map(r=>new URL(r.url).pathname)

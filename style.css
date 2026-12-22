@@ -36,7 +36,7 @@ h1{font-size:clamp(22px,2.5vw,30px);letter-spacing:-.7px;margin-top:14px;line-he
 h1 small{display:inline-block;font-size:16px;letter-spacing:0;margin-left:6px;color:#dae7f5;font-weight:500}
 .total{font-size:clamp(68px,7vw,86px);font-weight:800;letter-spacing:-.055em;line-height:1.15;margin:4px 0 12px}
 .total>span{color:var(--lime)}
-.total small{font-size:21px;letter-spacing:-.5px;margin-left:18px;font-weight:700}
+.total small{color:#f0f6ff;font-size:21px;letter-spacing:-.5px;margin-left:18px;font-weight:700}
 .total small span{font-size:15px;color:#d7e4f0;font-weight:500;letter-spacing:0}
 .chase{color:var(--lime);font-weight:700;gap:14px;flex-wrap:wrap}
 .chase span{border-left:1px solid #ffffff52;color:white;font-weight:550;padding-left:14px;font-size:14px}
