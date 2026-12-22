@@ -1,0 +1,17 @@
+{
+  admin off
+}
+
+{$PUBLIC_HOST} {
+  encode zstd gzip
+  header {
+    -Server
+    X-Content-Type-Options nosniff
+    Referrer-Policy same-origin
+    Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+    Content-Security-Policy "default-src 'self'; connect-src 'self' wss://{$PUBLIC_HOST}; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'"
+  }
+  @dynamic path / /index.html /sw.js /app.webmanifest /api/*
+  header @dynamic Cache-Control "no-store"
+  reverse_proxy web:8080
+}

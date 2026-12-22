@@ -45,6 +45,9 @@ if(head){
   head=history.at(-1)
 }
 const app=express()
+app.disable('x-powered-by')
+// Release Compose publishes only Caddy. Trust exactly one forwarding hop.
+if(process.env.BEHIND_CADDY==='yes')app.set('trust proxy',1)
 const accounts=new pg.Pool()
 await migrate(accounts)
 app.use('/api/matches/demo/wickets',await alerts(accounts))

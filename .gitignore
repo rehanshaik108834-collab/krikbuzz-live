@@ -5,3 +5,10 @@ dist/
 *.log
 *.tsbuildinfo
 
+.env.*
+!.env.example
+*.pem
+*.key
+*.tar.gz
+*.sql
+*.dump

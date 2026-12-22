@@ -4,3 +4,9 @@
 node_modules
 dist
 
+.env.*
+*.pem
+*.key
+*.tar.gz
+*.sql
+*.dump
