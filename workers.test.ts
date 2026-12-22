@@ -52,6 +52,14 @@ test('synthetic transport rejects errors, timeouts, missing output and missing c
   }
   await assert.rejects(infer('rule','text',5,async()=>{throw Error('timeout')}),/timeout/)
   await assert.rejects(infer('rule','text',5,async()=>Response.json({success:true,result:{}})))
+  const granite=(finish_reason:string,refusal:string|null=null)=>async()=>Response.json({success:true,result:{
+    choices:[{message:{content:'ALLOW',refusal},finish_reason}],usage:{neurons:0.15}
+  }})
+  const actual=await infer('rule','text',5,granite('stop'))
+  assert.equal(actual.cost,0.15)
+  assert.equal(actual.text,'ALLOW')
+  await assert.rejects(infer('rule','text',5,granite('length')))
+  await assert.rejects(infer('rule','text',5,granite('stop','declined')))
   const fake=(usage?:object)=>async()=>Response.json({success:true,result:{response:' ALLOW ',usage}})
   assert.equal((await infer('rule','text',5,fake())).cost,null)
   const res=await infer('rule','text',5,fake({prompt_tokens:55,completion_tokens:10}))

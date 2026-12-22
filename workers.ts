@@ -62,12 +62,15 @@ export async function infer(rule:string,input:string,limit:number,request=fetch)
   })
   if(!response.ok)throw Error('Workers AI HTTP '+response.status)
   const data=await response.json()
-  if(data.success!==true||typeof data.result?.response!=='string'||!data.result.response.trim())
+  const choice=data.result?.choices?.[0]
+  const text=choice?choice.message?.content:data.result?.response
+  if(data.success!==true||typeof text!=='string'||!text.trim()||choice && (choice.finish_reason!=='stop'||choice.message.refusal))
     throw Error('Invalid Workers AI response')
   const usage=data.result.usage
-  const cost=Number.isSafeInteger(usage?.prompt_tokens)&&usage.prompt_tokens>0&&
+  const cost=Number.isFinite(usage?.neurons)&&usage.neurons>0?usage.neurons:
+    Number.isSafeInteger(usage?.prompt_tokens)&&usage.prompt_tokens>0&&
     Number.isSafeInteger(usage.completion_tokens)&&usage.completion_tokens>0?
     neurons(usage.prompt_tokens,usage.completion_tokens):null
-  return {text:data.result.response.trim(),ms:Math.round(performance.now()-start),cost}
+  return {text:text.trim(),ms:Math.round(performance.now()-start),cost}
 }
 
