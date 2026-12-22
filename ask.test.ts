@@ -52,3 +52,25 @@ test('rolling session, account and shared network quotas expire at the boundary'
   assert.ok(take('new','ip',3,1000).retry)
   assert.deepEqual(take('guest','ip',3,600000),{remaining:0,retry:0})
 })
+test('never mix cycles or trust a missing prefix or inconsistent running total',()=>{
+  assert.equal(grounded('Score?',null,sample.slice(1)).source,'unavailable')
+  assert.equal(grounded('Score?',null,[{...sample[0],runs:999}]).source,'unavailable')
+  const rows=match(...Array(10).fill('W'),'1','4')
+  assert.equal(grounded('How many fours?',null,rows).answer,'Fours in the match: 1.')
+  assert.equal(grounded('Score?',null,rows).answer,'Mumbai Waves 4/0 after 0.1 overs.')
+})
+test('Ask renders the correct allowance and controls for guests and fans',async()=>{
+  const {createServer}=await import('vite')
+  const {createElement}=await import('react')
+  const {renderToStaticMarkup}=await import('react-dom/server')
+  const v=await createServer({optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false},appType:'custom'})
+  try{
+    const {Ask}=await v.ssrLoadModule('/Ask.tsx')
+    for(const session of [null,{user:{id:'demo'}}]){
+      const html=renderToStaticMarkup(createElement(Ask,{session,live:true}))
+      assert.ok(html.includes(session?'Fans · 20':'Guests · 3'))
+      assert.ok(html.includes('Who is the top scorer?'))
+      assert.ok(html.includes('aria-live="polite"'))
+    }
+  }finally{await v.close()}
+})

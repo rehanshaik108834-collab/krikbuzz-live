@@ -1,0 +1,54 @@
+import React,{useState} from 'react'
+import type {Session} from './Account.tsx'
+
+type Reply={question:string,answer:string,source:string,cycle:number,innings:number,overs:string,throughSeq:number}
+const examples=['Who is the top scorer?','How many sixes?','Current run rate?','Runs needed?']
+export function Ask({session,live,expire}:{session:Session|null,live:boolean,expire:()=>void}){
+  const [draft,write]=useState('')
+  const [busy,wait]=useState(false)
+  const [error,report]=useState('')
+  const [remaining,quota]=useState<number>()
+  const [replies,save]=useState<Reply[]>([])
+  async function submit(question:string){
+    if(!question||busy||!live)return
+    wait(true)
+    report('')
+    try{
+      const response=await fetch('/api/matches/demo/ask',{
+        method:'POST',signal:AbortSignal.timeout(12000),
+        headers:{'Content-Type':'application/json',...(session?{Authorization:'Bearer '+session.token}:{})},
+        body:JSON.stringify({question})
+      })
+      if(response.status===401){expire();return}
+      const data=await response.json()
+      quota(data.remaining)
+      if(response.status===429){
+        report('Question limit reached. Try again in '+response.headers.get('Retry-After')+' seconds.'+
+          (session?'':' Sign in for a higher limit.'))
+        return
+      }
+      if(!response.ok){report(data.error||'Could not answer. Please retry.');return}
+      save(old=>[{...data,question},...old.slice(0,9)])
+      write('')
+    }catch{report('Could not reach Ask the Match. Please retry.')}
+    finally{wait(false)}
+  }
+  return <div className="chat ask">
+    <h3>Ask the Match</h3>
+    <form onSubmit={e=>{e.preventDefault();void submit(draft.trim())}}>
+      <label htmlFor="question">Ask about the score, batting leader, boundaries or chase.</label>
+      <div><input id="question" disabled={busy} maxLength={240} value={draft}
+        placeholder="Who has the most runs?" onChange={e=>write(e.target.value)}/>
+        <button disabled={!live||busy||!draft.trim()}>Ask</button></div>
+      <small>Cloudflare AI may interpret your question. Figures come from the scorecard. Keep personal details private.</small>
+      <div className="suggestions">{examples.map(q=><button key={q} type="button"
+        disabled={!live||busy} onClick={()=>submit(q)}>{q}</button>)}</div>
+      <small>{session?'Fans · 20':'Guests · 3'} questions per 10 minutes{remaining!=null?' · '+remaining+' left at last request':''}</small>
+    </form>
+    {error&&<div role="alert">{error}</div>}
+    <div role="status">{!live?'Waiting for the live feed…':busy?'Checking the scorecard…':''}</div>
+    <div aria-live="polite">{replies.map((r,i)=><p key={i}><small>{r.question}</small><br/>
+      <b>{r.answer}</b><br/><small>Match {r.cycle} · Innings {r.innings} · {r.overs} ov · #{r.throughSeq}
+      {r.source==='unavailable'?' · Try a suggested question':r.source==='cloudflare'?' · AI + scorecard':' · Scorecard'}</small></p>)}</div>
+  </div>
+}
