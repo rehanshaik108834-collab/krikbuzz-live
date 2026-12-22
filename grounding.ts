@@ -7,6 +7,7 @@ const rules:Record<string,RegExp>={
   TOP:/^(?:(?:who (?:is |has |has scored |scored |made |got )?|which (?:player|batter|batsman) (?:has |has scored |scored |made ))?(?:the )?(?:top (?:run )?scorer|top scoring (?:batter|batsman|player)|highest (?:individual )?score|highest (?:run )?scorer|leading run scorer|most runs)|who (?:leads|tops) (?:the )?run charts)$/,
   SCORE:/^(?:(?:what is |show me |give me )?(?:the )?(?:live |current )?score(?: update)?|how many runs (?:have they scored|are on the board))$/,
   WICKETS:/^(?:(?:how many |total |count )?wickets(?: have fallen| fallen| lost| have they lost| are down)?|wicket count)$/,
+  BOUNDARIES:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?boundaries(?: have been hit| were hit| hit| across both teams)?|boundary count)$/,
   SIXES:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?sixes(?: have been hit| were hit| hit| across both teams)?|six count)$/,
   FOURS:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?fours(?: have been hit| were hit| hit| across both teams)?|four count)$/,
   RATE:/^(?:what is )?(?:the )?(?:current )?(?:run rate|runs per over|rr|crr)$/,
@@ -23,7 +24,7 @@ export function scope(question:string){
     const local=['WICKETS','RATE','EXTRAS','SCORE'].includes(key)
     const phrase=local&&key!=='SCORE'?q.replace(/ (?:in )?(?:the current|this) innings$/,''):
       q.replace(/ (?:in |of |for )?(?:this|the) (?:match|game)$/,'')
-    if(rule.test(phrase)||(key==='SCORE'&&rule.test(q.replace(/ (?:in )?(?:the current|this) innings$/,''))))return key
+    if(rule.test(phrase.replace(/ (?:right now|now|so far|currently)$/,''))||(key==='SCORE'&&rule.test(q.replace(/ (?:in )?(?:the current|this) innings$/,''))))return key
   }
   return 'UNKNOWN'
 }
@@ -31,6 +32,7 @@ export function scope(question:string){
 // Less direct paraphrases require both an AI label and an independent scope check.
 const paraphrases:Record<string,RegExp>={
   TOP:/^(?:who|which batter) (?:is leading|leads|is ahead|is on top|is out in front) (?:with the bat|in runs|on runs|in the run charts|with most runs)(?: so far)?$/,
+  BOUNDARIES:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?boundaries(?: have been hit| were hit| hit| across both teams)?|boundary count)$/,
   SIXES:/^(?:how many|count the) (?:maximums|sixes) (?:so far|in total|altogether|in both innings)$/,
   SCORE:/^(?:where does the score stand|what is the score looking like|how is the batting side doing)$/,
   NEED:/^(?:how far (?:away )?are they from (?:victory|the target)|how many more do they need to win)$/

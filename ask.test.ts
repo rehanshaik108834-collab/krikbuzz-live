@@ -74,3 +74,15 @@ test('Ask renders the correct allowance and controls for guests and fans',async(
     }
   }finally{await v.close()}
 })
+
+test('match qualifiers can follow time words without accepting a different scope',()=>{
+  for(const label of ['SIXES','TOP',null]){
+    assert.equal(grounded('Who is the top scorer so far in this match?',label,sample).answer,
+      'Top score in this match: Asha Rao (10 runs).')
+    assert.equal(grounded('How many boundaries have been hit?',label,sample).answer,
+      'Boundaries in the match: 3 (fours: 2, sixes: 1).')
+    for(const q of ['How many boundaries did Delhi hit?','Boundaries this innings?',
+      'Who is the top scorer in the last match?','Boundaries before over 5?'])
+      assert.equal(grounded(q,label,sample).source,'unavailable')
+  }
+})
