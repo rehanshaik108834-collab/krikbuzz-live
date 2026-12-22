@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {next,type Ball} from './score.ts'
 import {answer,allowance,captionInput,captionRule,chatRule,config,dailyBalls,infer,
-  questionInput,model,moderation,neurons,questionRule,snapshot} from './workers.ts'
+  resolveIntent,questionInput,model,moderation,neurons,questionRule,snapshot} from './workers.ts'
 
 const questions=[
  ['TOP','Who has the highest individual score?'],['TOP','Who leads the run charts this game?'],
@@ -63,11 +63,12 @@ async function classify(name:'ask'|'chat',rule:string,cases:string[][]){
   let wrong=0
   for(const [expected,input] of cases){
     const {text,ms,cost}=await infer(rule,name==='ask'?questionInput(input):input,8)
-    if(text!==expected)wrong++
+    const decision=name==='ask'?resolveIntent(input,text):text
+    if(decision!==expected)wrong++
     if(cost!==null)costs[name].push(cost)
     times.push(ms)
-    console.log(JSON.stringify({name,input,expected,text,ms,cost,
-      outcome:name==='ask'?answer(text,card):moderation(text)}))
+    console.log(JSON.stringify({name,input,expected,text,decision,ms,cost,
+      outcome:name==='ask'?answer(decision,card):moderation(text)}))
   }
   errors+=wrong
   console.log(JSON.stringify({name,wrong,total:cases.length,worstMs:Math.max(...times)}))

@@ -1,6 +1,6 @@
 import {scorecard,type Card} from './card.ts'
 import type {Ball} from './score.ts'
-import {player} from './teams.ts'
+import {player,teams} from './teams.ts'
 
 export const model='@cf/ibm-granite/granite-4.0-h-micro'
 export const dailyBalls=34560
@@ -10,6 +10,13 @@ export function neurons(input:number,output:number){
 }
 export const intents=['TOP','SCORE','WICKETS','FOURS','SIXES','EXTRAS','RATE','TARGET','NEED','UNKNOWN']
 const unavailable='That statistic is unavailable for this match.'
+const teamWords=new Set(teams.flatMap(t=>t.name.toLowerCase().split(" ")))
+export function resolveIntent(question:string,label:string){
+  const q=question.trim().toLowerCase()
+  if(q.split(/\W+/).some(word=>teamWords.has(word)))return "UNKNOWN"
+  if(/^(?:what(?: is|'s) (?:the )?)?(?:current |live )?score(?: update)?(?: now| right now)?(?: please)?[?.!]*$/.test(q))return "SCORE"
+  return intents.includes(label)?label:"UNKNOWN"
+}
 export function answer(intent:string,card:Card){
   const last=card.at(-1)
   if(!last||!intents.includes(intent))return unavailable

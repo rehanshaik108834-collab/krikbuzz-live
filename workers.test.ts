@@ -1,7 +1,8 @@
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {next,type Ball} from './score.ts'
-import {answer,snapshot,moderation,config,infer,neurons,dailyBalls} from './workers.ts'
+import {resolveIntent,answer,snapshot,moderation,config,infer,neurons,dailyBalls} from './workers.ts'
 
 function history(...events:string[]){
   const rows:Ball[]=[]
@@ -68,3 +69,15 @@ test('synthetic transport rejects errors, timeouts, missing output and missing c
   assert.equal(Math.round(res.cost!*dailyBalls),6442)
 })
 
+test('replay live Granite classifications through local scope checks',()=>{
+  const records=readFileSync(new URL('./benchmarks/granite.jsonl',import.meta.url),'utf8')
+    .trim().split('\n').map(line=>JSON.parse(line)).filter(row=>row.expected)
+  assert.equal(records.length,48)
+  for(const row of records){
+    if(row.name==='ask')assert.equal(resolveIntent(row.input,row.text),row.expected,row.input)
+    else assert.equal(moderation(row.text),row.expected==='BLOCK'?422:200,row.input)
+  }
+  assert.equal(resolveIntent('Mumbai score?','SCORE'),'UNKNOWN')
+  assert.equal(resolveIntent('What is the score last over?','UNKNOWN'),'UNKNOWN')
+  assert.equal(resolveIntent('Live score?','UNKNOWN'),'SCORE')
+})
