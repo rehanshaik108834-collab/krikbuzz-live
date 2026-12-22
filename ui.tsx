@@ -1,3 +1,6 @@
+import {mergeChat} from './chatHistory.ts'
+import {FanChat} from './FanChat.tsx'
+import type {Message} from './chat.ts'
 import {Predict} from './Predict.tsx'
 import type {Session} from './Account.tsx'
 import {Account} from './Account.tsx'
@@ -15,7 +18,8 @@ function label(b:Ball){
 function Match(){
  const [session,save]=useState<Session|null>(null)
  const [revision,refresh]=useState(0)
- const [card,show]=useState(false)
+ const [view,show]=useState('Live feed')
+ const [messages,update]=useState<Message[]>([])
  const [feed,set]=useState<(Ball & {line?:string})[]>([])
  const [status,state]=useState('Connecting')
  const [missed,recap]=useState<Ball[]>([])
@@ -32,6 +36,7 @@ function Match(){
        ws.onopen=()=>state('Syncing')
        ws.onmessage=e=>{
          const b=JSON.parse(e.data)
+         if(b.type==='chat'){update(old=>mergeChat(old,[b.message]));return}
          if(b.type==='commentary'){
            set(old=>old.map(x=>x.seq===b.seq?{...x,line:b.line}:x))
            return
@@ -65,8 +70,9 @@ function Match(){
  {!b.ended&&b.striker!=null&&<footer>{player(b.innings,b.striker).name} *　 {player(b.innings,b.nonStriker).name} {b.nextFreeHit?' · Free hit':''}</footer>}</section>
  <Predict key={session?.user.id??'guest'} ball={b} live={status==='Live'} session={session} revision={revision} expire={()=>save(null)}/>
  {missed.length>0&&<details><summary>Back in sync · {missed.length} deliveries recovered</summary>{missed.map(x=><p key={x.seq}>#{x.seq} · {names[x.innings-1]} · {label(x)} · {x.runs}/{x.wickets}</p>)}</details>}
- <nav><button aria-pressed={!card} onClick={()=>show(false)}>Live feed</button><button aria-pressed={card} onClick={()=>show(true)}>Scorecard</button></nav>
- {card?<Scorecard ball={b}/>:<><h3>Ball by ball <small>Latest first</small></h3>
+ <nav>{['Live feed','Scorecard','Fan chat'].map(v=><button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v}</button>)}</nav>
+ <div hidden={view!=='Fan chat'}><FanChat key={session?.user.id??'guest'} session={session} live={status==='Live'} messages={messages} update={update} expire={()=>save(null)}/></div>
+ {view==='Fan chat'?null:view==='Scorecard'?<Scorecard ball={b}/>:<><h3>Ball by ball <small>Latest first</small></h3>
  {feed.map(x=><article key={x.seq}><time>{x.overs}</time><em className={'e'+x.event}>{x.event}</em><div>{x.line||label(x)}<small>{x.batter!=null?player(3-x.innings,x.bowler).name+' to '+player(x.innings,x.batter).name+' · ':''}{names[x.innings-1]} · #{x.seq}</small></div><strong>{x.runs}/{x.wickets}</strong></article>)}</>}
  </>}</main>
 }
