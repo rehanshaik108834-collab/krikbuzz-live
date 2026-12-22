@@ -48,7 +48,7 @@ function Match(){
             <nav aria-label="Match views">{['Commentary','Scorecard','Fan chat','Ask'].map(v=>
               <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v==='Ask'&&<span aria-hidden="true">✦ </span>}{v}</button>)}</nav>
             <div hidden={view!=='Fan chat'}><FanChat key={id} session={session} live={live} messages={messages} update={update} expire={expire}/></div>
-            <div hidden={view!=='Ask'}><Ask key={id} session={session} live={live} expire={expire}/></div>
+            <div hidden={view!=='Ask'}><Ask visible={view==='Ask'} key={id} session={session} live={live} expire={expire}/></div>
             {view==='Scorecard'&&<Scorecard current={centre.current}/>}
             {view==='Commentary'&&<Commentary rows={centre.recent}/>}
           </section>

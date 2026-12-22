@@ -1,9 +1,10 @@
+import {Voice} from './Voice.tsx'
 import React,{useState} from 'react'
 import type {Session} from './Account.tsx'
 
 type Reply={question:string,answer:string,source:string,cycle:number,innings:number,overs:string,throughSeq:number}
 const examples=['Who is the top scorer?','How many sixes?','Current run rate?','Runs needed?']
-export function Ask({session,live,expire}:{session:Session|null,live:boolean,expire:()=>void}){
+export function Ask({session,live,expire,visible=true}:{visible?:boolean,session:Session|null,live:boolean,expire:()=>void}){
   const [draft,write]=useState('')
   const [busy,wait]=useState(false)
   const [error,report]=useState('')
@@ -40,6 +41,7 @@ export function Ask({session,live,expire}:{session:Session|null,live:boolean,exp
       <div><input id="question" disabled={busy} maxLength={240} value={draft}
         placeholder="Who has the most runs?" onChange={e=>write(e.target.value)}/>
         <button disabled={!live||busy||!draft.trim()}>Ask</button></div>
+      {visible&&live&&!busy&&<Voice write={write}/>}
       <small>Cloudflare AI may interpret your question. Figures come from the scorecard. Keep personal details private.</small>
       <div className="suggestions">{examples.map(q=><button key={q} type="button"
         disabled={!live||busy} onClick={()=>submit(q)}>{q}</button>)}</div>
