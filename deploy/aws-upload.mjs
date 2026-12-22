@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
 import {execFileSync} from 'node:child_process'
 import {isIPv4} from 'node:net'
 import assert from 'node:assert/strict'
@@ -28,4 +31,10 @@ export async function upload(args,revision,input){
     ec2('revoke-security-group-ingress','--group-id',group,'--security-group-rule-ids',rule)
     console.log('Temporary SSH rule removed')
   }
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  assert.equal(process.argv[2],'--probe')
+  await upload(['run','--rm','-i','--mount','type=bind,source='+resolve('deploy')+',target=/deploy,readonly'],
+    'probe',readFileSync('probe.ts'))
 }
