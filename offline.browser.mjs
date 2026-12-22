@@ -9,6 +9,17 @@ try{
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
   page.setDefaultTimeout(15000)
+  await context.addInitScript(()=>{
+    window.SpeechRecognition=class {
+      start(){
+        if(window.denyVoice)this.onerror({error:'not-allowed'})
+        else this.onresult({results:[[{transcript:'Who is the top scorer?'}]]})
+      }
+      abort(){}
+    }
+  })
+  let sentQuestions=0
+  page.on('request',request=>{if(request.url().endsWith('/ask'))sentQuestions++})
   await page.goto('http://localhost:8080/')
   const live=page.locator('.signal.on')
   await live.waitFor()
@@ -34,6 +45,26 @@ try{
     })
     assert.ok(placement)
   }
+  await button('Speak question').click()
+  assert.equal(await page.locator('#question').inputValue(),'Who is the top scorer?')
+  await page.evaluate(()=>{window.denyVoice=true})
+  await button('Speak question').click()
+  await page.getByText(/Microphone permission denied/).waitFor()
+  assert.equal(sentQuestions,0)
+  const worker=context.serviceWorkers()[0]
+  assert.ok(worker)
+  const alert=await worker.evaluate(async()=>{
+    let notice
+    self.registration.showNotification=async(title,options)=>{notice={title,...options}}
+    const event=new Event('push')
+    event.data={json:()=>({title:'Wicket!',body:'Bowled',seq:123})}
+    event.waitUntil=()=>{}
+    self.dispatchEvent(event)
+    return notice
+  })
+  assert.equal(alert.tag,'demo-wicket-123')
+  assert.equal(alert.body,'Bowled')
+  console.log('Simulated voice, denied permission and push events passed')
   await button('Sign in').click()
   await page.locator('dialog[open]').waitFor()
   await page.keyboard.press('Escape')
