@@ -7,7 +7,7 @@ import './style.css'
 const names=['Mumbai Waves','Delhi Kings']
 const labels:Record<string,string>={W:'Wicket',Wd:'Wide',Nb:'No-ball',B:'Bye',Lb:'Leg bye','0':'Dot ball','1':'Single','2':'Two runs','4':'Four','6':'Six'}
 function label(b:Ball){
-  return b.dismissal||labels[b.event]||(b.noBall?'No-ball + '+b.bat:b.added+' runs')
+  return b.dismissal||labels[b.event]||(b.noBall?'No-ball + '+(b.bye?b.bye+' bye':b.legBye?b.legBye+' leg bye':b.bat):b.added+' runs')
 }
 function Match(){
  const [card,show]=useState(false)

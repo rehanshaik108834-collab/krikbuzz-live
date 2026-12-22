@@ -13,7 +13,7 @@ export function overs(n:number){return Math.floor(n/6)+'.'+n%6}
 function sample(random:()=>number,over:number,free:boolean) {
   const n=random()
   if(n<.035)return 'Wd'
-  if(n<.055)return random()<.5?'Nb':'Nb1'
+  if(n<.055)return ['Nb','Nb','Nb1','Nb4','NbB1'][Math.floor(random()*5)]
   if(n<.07)return 'Lb'
   if(n<.08)return 'B'
   if(!free && n<.14)return 'W'
@@ -39,17 +39,20 @@ export function next(prev?:Ball, forced?:string, random=Math.random):Ball {
   if(target){
     const need=target-(reset?0:prev.runs)
     if(need===1 && /^(Nb|Wd)/.test(event))event=event.slice(0,2)
-    if(/^[123]$/.test(event))event=String(Math.min(need,+event))
+    const running=/^(Nb)?(B|Lb)?([123])$/.exec(event)
+    if(running)event=event.slice(0,-1)+Math.min(need-Number(!!running[1]),+running[3])
+    if(/^Wd[234]$/.test(event))event='Wd'+Math.min(need,+event.slice(2))
   }
-  if(!/^(?:[012346]|W|Wd[1-5]?|Nb[012346]?|Lb[1-4]?|B[1-4]?)$/.test(event))
+  if(!/^(?:[012346]|W|Wd[1-5]?|Nb(?:[012346]|(?:Lb|B)[1-4])?|Lb[1-4]?|B[1-4]?)$/.test(event))
     throw Error('Unsupported event '+event)
   const out=event==='W'
   if(out && freeHit)throw Error('Invalid free-hit dismissal')
   const wide=event.startsWith('Wd')?Number(event.slice(2)||1):0
   const noBall=Number(event.startsWith('Nb'))
-  const bye=event.startsWith('B')?Number(event.slice(1)||1):0
-  const legBye=event.startsWith('Lb')?Number(event.slice(2)||1):0
-  const bat=noBall?Number(event.slice(2)):Number(event)||0
+  const contact=noBall?event.slice(2):event
+  const bye=contact.startsWith('B')?Number(contact.slice(1)||1):0
+  const legBye=contact.startsWith('Lb')?Number(contact.slice(2)||1):0
+  const bat=Number(contact)||0
   const legal=!wide&&!noBall
   const legalBalls=before+Number(legal)
   const added=bat+wide+noBall+bye+legBye

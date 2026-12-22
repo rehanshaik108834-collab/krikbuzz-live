@@ -80,3 +80,20 @@ test('100 seeded T10 matches reconcile at each innings boundary',()=>{
     }
   }
 })
+
+test('compound extras and winning runs',()=>{
+  const one=next(undefined,'NbB1')
+  assert.deepEqual([one.runs,one.striker,one.bat,one.legalBalls],[2,1,0,0])
+  assert.equal(scorecard([one])[0].bowling[0].runs,1)
+  const first=play(['1',...Array(10).fill('W')])
+  for(const e of ['NbLb3','Nb2','Wd3','3','B3'])assert.equal(next(first,e).runs,2)
+  assert.equal(next(first,'Nb4').runs,5)
+})
+test('byes do not break a maiden, illegal balls do not close the over',()=>{
+  const rows:Ball[]=[]
+  for(const e of ['B','Lb','0','0','0','0'])rows.push(next(rows.at(-1),e))
+  assert.equal(scorecard(rows)[0].bowling[0].maidens,1)
+  const b=next(rows[4],'Wd')
+  assert.equal(b.overs,'0.5')
+  assert.equal(next(b,'0').overs,'1.0')
+})
