@@ -53,7 +53,7 @@ export function Predict({ball,session,revision,live,expire,signIn}:{
     }catch{report('Could not confirm your pick. Refresh to check.')}
     finally{send(false)}
   }
-  return <><section className="panel predict">
+  return <><section className="panel predict" id="predict">
     <div className="kicker"><span aria-hidden="true">◎</span> NEXT OVER <small>+10 pts</small></div>
     <h3>Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
     <small>How many runs, including extras?</small>
@@ -67,10 +67,11 @@ export function Predict({ball,session,revision,live,expire,signIn}:{
       {picks.map(p=><p key={p.id}>Match {p.cycle} · I{p.innings} · Over {p.over} · {p.bucket} runs<br/>
         <b>{p.status==='void'?'Void · '+p.reason:p.status==='pending'?'Pending':p.actualRuns+' runs · +'+p.points+' pts'}</b></p>)}
     </details>}
+    <a className="jump" href="#ranks">Leaderboard ↓</a>
     <details className="rules"><summary>Scoring rules</summary><p>10 points for an exact pick, 3 for a neighboring range and 0 otherwise. Incomplete overs are void. Picks lock on the first delivery.</p></details>
   </section>
-  <section className="panel ranks">
-    <h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>Leaderboard</h3>
+  <section className="panel ranks" id="ranks">
+    <h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>Leaderboard<a className="jump" href="#predict">Predict ↑</a></h3>
     <div className="options">{['match','all'].map(s=><button key={s} aria-pressed={scope===s}
       onClick={()=>select(s)}>{s==='match'?'This Match':'All Time'}</button>)}</div>
     {loading?'Updating…':error?null:!entries.length?<p className="emptyBoard">No scored picks yet.</p>:

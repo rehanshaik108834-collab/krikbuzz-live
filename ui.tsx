@@ -5,7 +5,7 @@ import {Predict} from './Predict.tsx'
 import {Ask} from './Ask.tsx'
 import {FanChat} from './FanChat.tsx'
 import {Scorecard} from './Scorecard.tsx'
-import {DeliveryList,Recap,Score} from './MatchView.tsx'
+import {Commentary,Recap,Score} from './MatchView.tsx'
 import {useMatch} from './useMatch.ts'
 import './style.css'
 
@@ -36,7 +36,8 @@ function Match(){
     </dialog>
     <main id="match" className="wrap">
       {offline&&<div className="notice" role="status">{ball?'Last confirmed score · #'+ball.seq:'Match unavailable'} · Retrying connection <button onClick={retry}>Retry now</button></div>}
-      <div role="status" className="sr">{gap?'Recovered '+gap+' missed deliveries.':live&&ball?.event==='W'?'Wicket at '+ball.overs+' overs.':''}</div>
+      <div role="status" className="sr">{gap?'Recovered '+gap+' missed deliveries.':''}</div>
+      <div role="status" className="sr">{live&&ball?.event==='W'?'Wicket at '+ball.overs+' overs.':''}</div>
       {ball&&centre?<div className="layout">
         <div className="primary">
           <Score current={centre.current}/>
@@ -47,7 +48,7 @@ function Match(){
             <div hidden={view!=='Fan chat'}><FanChat key={id} session={session} live={live} messages={messages} update={update} expire={expire}/></div>
             <div hidden={view!=='Ask'}><Ask key={id} session={session} live={live} expire={expire}/></div>
             {view==='Scorecard'&&<Scorecard ball={ball}/>}
-            {view==='Commentary'&&<DeliveryList rows={centre.recent}/>}
+            {view==='Commentary'&&<Commentary rows={centre.recent}/>}
           </section>
         </div>
         <aside className="rail" aria-label="Fan competition">

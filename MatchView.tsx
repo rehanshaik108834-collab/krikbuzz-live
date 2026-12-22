@@ -28,13 +28,14 @@ function Stadium(){
 }
 
 export function Pip({b}:{b:Delivery}){
-  return <em className={b.event==='W'?'out':b.bat===6?'six':b.bat===4?'four':!b.legal?'extra':''}>{b.event==='0'?'•':b.event}</em>
+  return <em aria-label={b.event==='0'?'Dot ball':b.event==='W'?'Wicket':b.event} className={b.event==='W'?'out':b.bat===6?'six':b.bat===4?'four':!b.legal?'extra':''}>{b.event==='0'?'•':b.event}</em>
 }
 export function Score({current}:{current:Delivery[]}){
   const b=current.at(-1)!
   const c=scorecard(current).at(-1)!
   const over=current.filter(x=>x.innings===b.innings&&x.over===b.over)
   const left=60-b.legalBalls
+  const overRuns=c.overTotals.at(-1)?.runs??0
   const name=teams[2-b.innings].name
   return <section className="hero panel" aria-label="Live score">
     <div className="sky"><Stadium/>
@@ -53,14 +54,14 @@ export function Score({current}:{current:Delivery[]}){
     </div>
     <div className="over"><strong>Over {b.over}</strong><div className="balls">
       {over.map(x=><Pip key={x.seq} b={x}/>)}{Array.from({length:b.over*6-b.legalBalls},(_,i)=><em className="empty" key={'e'+i}/>)}
-    </div><b>{c.overTotals.at(-1)?.runs} runs</b>{b.nextFreeHit&&!b.ended&&<small>Free hit</small>}</div>
+    </div><b>{overRuns} run{overRuns===1?'':'s'}</b>{b.nextFreeHit&&!b.ended&&<small>Free hit</small>}</div>
   </section>
 }
 export function Row({b}:{b:Delivery}){
   const bow=b.bowler!=null?player(3-b.innings,b.bowler).name:''
   const bat=b.batter!=null?player(b.innings,b.batter).name:''
   const fallback=b.dismissal||(!b.legal?(b.wide?'Wide':'No-ball')+' · '+b.added+' total':
-    b.bye?'Bye':b.legBye?'Leg bye':b.added===0?'Dot ball':b.added===1?'Single':b.added+' runs')
+    b.bye?b.bye+' bye'+(b.bye===1?'':'s'):b.legBye?b.legBye+' leg bye'+(b.legBye===1?'':'s'):b.added===0?'Dot ball':b.added===1?'Single':b.added+' runs')
   return <article><time>{b.overs}</time><Pip b={b}/><div><strong>{b.line||fallback}</strong>
     <small>{bow?bow+' to '+bat+' · ':''}#{b.seq}</small></div><b>{b.runs}/{b.wickets}</b></article>
 }
@@ -73,12 +74,25 @@ export function DeliveryList({rows}:{rows:Delivery[]}){
     <Row b={b}/>
   </React.Fragment>)}</>
 }
+export function Commentary({rows}:{rows:Delivery[]}){
+  const [frozen,hold]=useState<Delivery[]|null>(null)
+  const count=frozen?rows[0].seq-frozen[0].seq:0
+  return <>
+    <div className="reading">
+      <small>{frozen?'Reading at #'+frozen[0].seq:'Latest first'}</small>
+      <button aria-pressed={!!frozen} onClick={()=>hold(frozen?null:rows)}>
+        {frozen?'Resume live'+(count>0?' · '+count+' new':''):'Pause feed'}
+      </button>
+    </div>
+    <DeliveryList rows={frozen??rows}/>
+  </>
+}
 export function Recap({rows,dismiss}:{rows:Delivery[],dismiss:()=>void}){
   const [limit,more]=useState(30)
   const s=summarize(rows)
   const title=rows.length+' missed '+(rows.length===1?'delivery':'deliveries')
   return <div className="recap panel">
-    <details><summary>Back in sync <span>+{s.runs} runs · {s.wickets} wicket{s.wickets===1?'':'s'}</span></summary>
+    <details><summary>Back in sync · {rows.length} missed <span>+{s.runs} run{s.runs===1?'':'s'} · {s.wickets} wicket{s.wickets===1?'':'s'}</span></summary>
       <div className="range">{title} · {s.before?s.before+' → '+s.after:'Across innings'} · Oldest first</div>
       <DeliveryList rows={rows.slice(0,limit)}/>
       {rows.length>limit&&<button onClick={()=>more(n=>n+30)}>Show more ({rows.length-limit} left)</button>}

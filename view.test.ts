@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createServer} from 'vite'
+import {createElement} from 'react'
+import {renderToStaticMarkup} from 'react-dom/server'
+import {next,type Ball} from './score.ts'
+
+test('score, batter figures, pips and fixed recap render from the same deliveries',async()=>{
+  const v=await createServer({optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,hmr:false},appType:'custom'})
+  try{
+    const {Score,Recap,DeliveryList,Commentary}=await v.ssrLoadModule('/MatchView.tsx')
+    const {Predict}=await v.ssrLoadModule('/Predict.tsx')
+    const {Account}=await v.ssrLoadModule('/Account.tsx')
+    const render=(component:any,props:object)=>renderToStaticMarkup(createElement(component,props))
+    const current:Ball[]=[]
+    const add=(e:string)=>current.push(next(current.at(-1),e,()=>0))
+    ;['4','Wd','0','W','6'].forEach(add)
+    const html=render(Score,{current})
+    assert.match(html,/11<span>\/1/)
+    assert.doesNotMatch(html,/Asha Rao/)
+    assert.match(html,/Neha Roy/)
+    assert.match(html,/6\*/)
+    assert.match(html,/Delhi Kings/)
+    assert.match(html,/16.50/)
+    assert.equal(html.match(/class="empty"/g)?.length,2)
+    assert.match(html,/Dot ball/)
+    const rows=current.slice(1)
+    const recap=render(Recap,{rows})
+    assert.match(recap,/Back in sync · 4 missed/)
+    assert.match(recap,/\+7 runs · 1 wicket/)
+    assert.match(recap,/4\/0 → 11\/1/)
+    assert.ok(recap.indexOf('#2')<recap.indexOf('#5'))
+    assert.match(render(Commentary,{rows}),/Pause feed/)
+    const patched=render(DeliveryList,{rows:[{...rows[0],line:'Delayed <update>'}]})
+    assert.match(patched,/Delayed &lt;update&gt;/)
+    assert.equal(patched.match(/<article>/g)?.length,1)
+    const predict=render(Predict,{ball:current.at(-1),session:null,live:true})
+    for(const label of ['Predict over 2','0–5','6–10','11+','This Match','All Time','href="#ranks"'])assert.ok(predict.includes(label))
+    const account=render(Account,{session:{user:{role:'fan',name:'Test Fan'}}})
+    assert.ok(account.includes('Sign out')&&!account.includes('Password')&&!account.includes('Ensure running'))
+    for(let i=0;i<9;i++)add('W')
+    add('1')
+    assert.match(render(Score,{current}),/Need 11 from 59 balls/)
+    assert.match(render(Recap,{rows:current}),/Across innings/)
+    const more=render(Recap,{rows:Array.from({length:45},(_,i)=>({...current[0],seq:i+1}))})
+    assert.equal(more.match(/<article>/g)?.length,30)
+    assert.match(more,/Show more \(15 left\)/)
+  }finally{await v.close()}
+})
