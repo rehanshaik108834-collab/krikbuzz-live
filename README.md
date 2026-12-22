@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-[Open Krikbuzz Live](https://krikbuzz-13-205-161-132.sslip.io/) on AWS Mumbai. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening passed on the public site in Chromium. See RELEASE.md for external latency measurements.
+[Open Krikbuzz Live](https://krikbuzz-13-205-161-132.sslip.io/) on AWS Mumbai. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening passed on the public site in Chromium. See the [judge simulation](READINESS.md) for current checks, latency results and remaining verification.
 
 ## Run locally
 

@@ -1,10 +1,12 @@
 # Phase 8 handoff
 
+See [Phase 9 verification](READINESS.md) for the latest public tests, clock methodology and unresolved limits. The measurements below are the original deployment record.
+
 ## AWS Mumbai release, 22 December 2026
 
 [Live match](https://krikbuzz-13-205-161-132.sslip.io/) · [Health](https://krikbuzz-13-205-161-132.sslip.io/api/health)
 
-Release c4a5cad runs on a single Ubuntu 24.04 t3.small with standard CPU credits, encrypted 30 GB gp3 disk, Elastic IP and Caddy. The EC2 security group allows public TCP 80 and 443. No instance profile is needed. DNS uses sslip.io. Retain the IP and disk through judging. At launch, the AWS Free Plan had about $100 remaining and expiry in March 2027. Compute at $0.0224/hour, IPv4 at $0.005/hour and storage at $0.0912/GB-month estimate roughly $31 in credits through January, before traffic or other usage. Review remaining credits and the date in Billing. Avoid enabling paid services or upgrading.
+Initial release c4a5cad ran on a single Ubuntu 24.04 t3.small with standard CPU credits, encrypted 30 GB gp3 disk, Elastic IP and Caddy. The EC2 security group allows public TCP 80 and 443. No instance profile is needed. DNS uses sslip.io. Retain the IP and disk through judging. At launch, the AWS Free Plan had about $100 remaining and expiry in March 2027. Compute at $0.0224/hour, IPv4 at $0.005/hour and storage at $0.0912/GB-month estimate roughly $31 in credits through January, before traffic or other usage. Review remaining credits and the date in Billing. Avoid enabling paid services or upgrading.
 
 The VM already exists. Never rerun create to update it. From a clean checkout after checking the plan and Workers Free settings, the following commands rebuild the local SSH helper if needed, upload a committed release and compare the same-host latency separately. Docker volume kb-ec2-key contains the private SSH key. Keep this volume safe. The helper image supplies OpenSSH and needs no Google login.
 
@@ -52,7 +54,7 @@ Skip the Google and Azure steps below for AWS. In PowerShell from the repository
 
 Use the AWS browser login privately. Protect the local Docker volume containing temporary session credentials. The check queries the account plan in us-east-1 and reads Mumbai instance eligibility and default subnet availability. It creates no cloud resources. Review the remaining USD balance against an estimate for on-demand t3.small with standard CPU credits, EBS, public IPv4 and transfer through 31 January IST. Allow headroom for traffic and other usage. Free Tier eligibility still consumes credits. Check the [AWS plan rules](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) and avoid paid upgrades, Organizations, Control Tower and paid-only offers. Exhaustion or expiry ends the Free Plan and can interrupt service.
 
-The Azure and Google commands are alternatives only. The Google release launcher does not deploy to AWS.
+The Azure and Google commands are alternatives only. Use the aws-demo target for AWS. Do not run Google provisioning commands on this path.
 
 ## Google Cloud cost gate
 
