@@ -1,3 +1,5 @@
+import {auth,authorize} from './auth.ts'
+import {migrate} from './accounts.ts'
 import {scorecard} from './card.ts'
 import {dispatcher,fallback,type Caption} from './hosted.ts'
 import {config} from './workers.ts'
@@ -38,6 +40,10 @@ if(head){
   head=history.at(-1)
 }
 const app=express()
+const accounts=new pg.Pool()
+await migrate(accounts)
+app.use('/api/auth',auth(accounts))
+setInterval(()=>accounts.query('delete from sessions where expires_at<=now()').catch(()=>console.warn('Session cleanup failed')),3600000).unref()
 const http=createServer(app)
 const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
 const live=new Set<WebSocket>()
@@ -83,7 +89,13 @@ async function tick(){
   setTimeout(()=>tick().catch(fatal),Math.max(0,ball.generatedAt+2500-Date.now()))
 }
 function fatal(e:unknown){console.error(e);process.exit(1)}
-await tick()
+let started:Promise<void>|undefined
+function ensureRunning(){return started??=tick()}
+await ensureRunning()
+app.post('/api/matches/demo/simulate',authorize(accounts,true),async(_,res)=>{
+  await ensureRunning()
+  res.json({matchId:'demo',running:true,lastSeq:head!.seq})
+})
 function cursor(value:unknown){
   const n=value==null?0:typeof value==='string'&&/^\d+$/.test(value)?Number(value):NaN
   return Number.isSafeInteger(n)&&n<=head!.seq?n:-1
