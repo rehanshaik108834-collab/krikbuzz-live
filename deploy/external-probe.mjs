@@ -21,7 +21,7 @@ cat >/tmp/probe.mjs <<'ENDJS'
 ${source}
 ENDJS
 echo KB-START
-timeout 160 node /tmp/probe.mjs https://krikbuzz-13-205-161-132.sslip.io 36
+timeout 230 node /tmp/probe.mjs https://krikbuzz-13-205-161-132.sslip.io 60
 echo KB-PASS`
 assert.ok(Buffer.byteLength(script)<16384)
 if(process.argv[2]!=='--launch')throw Error('Requires --launch')
