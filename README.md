@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live locally. Chat, Ask the Match, offline reopening and public hosting are pending.
+Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live locally. Fan chat uses Cloudflare moderation when enabled. Ask the Match, offline reopening and public hosting are pending.
 
 ## Run locally
 
@@ -74,3 +74,17 @@ Run pnpm test for scoring rules. With Docker web built and db running, run the f
     docker compose run --rm --no-deps web node --test --test-concurrency=1 auth.integration.ts prediction.integration.ts
 
 Codex assisted with prediction storage, simulation integration, UI and tests. The rankings query aggregates scored rows on demand. At larger scale, measure the burst of reads per settlement before adding shared snapshots.
+
+## Real-time fan chat
+
+On Workers Free only, set WORKERS_FREE_CHAT=yes in .env with the account ID and API token described in benchmarks/workers.md. Run docker compose up -d --build web. Commentary has a separate switch. Without moderation enabled, reading still works and sending returns 503.
+
+Guests can read the latest 50 approved messages at GET /api/matches/demo/chat. The room follows the demo match ID across T10 loops. Fans and admins can POST a JSON text field to the same URL with their bearer token. Send one line of up to 280 characters. Do not share sensitive information. Only normalized message text goes to Workers AI for classification. Approved text and public identity appear in chat. Display names come from the account, outside the message classifier.
+
+Each valid draft reserves one of five slots per fan in a rolling ten seconds across sessions. PostgreSQL serializes reservations before inference. Blocked attempts count. A 429 response includes Retry-After. The chat budget reserves two neurons per attempt against a local 2,000-neuron UTC daily cap and reconciles reported or estimated usage. Failed calls keep their reservation. This accounting is separate from other services on the Cloudflare account.
+
+Only explicit ALLOW passes the model check. A local abuse filter can veto an approval. Blocked messages return 422. Ambiguous responses, provider failure and exhausted quota return 503. Only approved messages are stored and then broadcast as chat events with matchId and message. On reconnect the client merges recent history and live events by message ID. Older messages remain in PostgreSQL. Chat never advances the ball cursor.
+
+Codex assisted with the moderation adapter, chat interface, storage and tests. Run pnpm test for offline checks. The following opt-in Docker test sends synthetic drafts to Cloudflare using the configured credentials and consumes free quota. It creates a temporary database, opens two listeners and verifies approvals, blocked content, rate limits and quota exhaustion.
+
+    docker compose run --rm --no-deps -e RUN_LIVE_CHAT=yes web node --test chat.integration.ts
