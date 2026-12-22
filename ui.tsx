@@ -1,3 +1,4 @@
+import {Account} from './Account.tsx'
 import {Scorecard} from './Scorecard.tsx'
 import {player} from './teams.ts'
 import React,{useEffect,useState} from 'react'
@@ -48,7 +49,7 @@ function Match(){
    join()
  },[])
  const b=feed[0]
- return <main><header><strong><i>///</i> krikbuzz</strong><span role="status">● {status}</span></header>
+ return <main><header><strong><i>///</i> krikbuzz</strong><span role="status">● {status}</span></header><Account/>
  {!b?<p>Waiting for the match…</p>:<>
  <section><small>T10　 /　 DEMO　 /　 MATCH {b.cycle}</small>
  <h2>{names[b.innings-1]}</h2>
