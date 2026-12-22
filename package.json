@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node build-worker.mjs",
     "start": "node server.ts",
     "test": "node --test test.ts commentary.test.ts workers.test.ts hosted.test.ts prediction.test.ts chat.test.ts ask.test.ts recovery.test.ts view.test.ts",
     "probe": "node probe.ts"
