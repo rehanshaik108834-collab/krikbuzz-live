@@ -1,4 +1,6 @@
 import {scorecard} from './card.ts'
+import {dispatcher,fallback,type Caption} from './hosted.ts'
+import {config} from './workers.ts'
 import express from 'express'
 import pg from 'pg'
 import {WebSocketServer,WebSocket} from 'ws'
@@ -39,6 +41,33 @@ const app=express()
 const http=createServer(app)
 const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
 const live=new Set<WebSocket>()
+const enabled=process.env.CF_BENCH_FREE==='yes'
+if(enabled)config(process.env)
+const captions=new pg.Client()
+await captions.connect()
+await captions.query('create table if not exists caption_budget(day date primary key, used numeric not null)')
+await captions.query('create table if not exists demo_captions(seq bigint primary key, line text not null, source text not null)')
+const recent=new Map<number,Caption>()
+for(const row of (await captions.query('select * from demo_captions order by seq desc limit 100')).rows)
+  recent.set(Number(row.seq),{line:row.line,source:row.source})
+let day=''
+const selectLine=dispatcher(async()=>{
+  day=new Date().toISOString().slice(0,10)
+  const debit=await captions.query(
+    'insert into caption_budget values ($1,1) on conflict(day) do update set used=caption_budget.used+1 where caption_budget.used<=6999',[day])
+  return debit.rowCount===1
+},async cost=>{
+  await captions.query('update caption_budget set used=used-1+$2 where day=$1',[day,cost])
+})
+async function publish(ball:Ball){
+  const value=enabled?await selectLine(ball):fallback(ball)
+  await captions.query('insert into demo_captions values ($1,$2,$3)',[ball.seq,value.line,value.source])
+  if(ball.seq<=head!.seq-100)return
+  recent.set(ball.seq,value)
+  for(const seq of recent.keys())if(seq<=head!.seq-100)recent.delete(seq)
+  const data=JSON.stringify({type:'commentary',seq:ball.seq,...value})
+  for(const socket of live)if(socket.readyState===WebSocket.OPEN)socket.send(data)
+}
 async function tick(){
   const ball=next(head)
   await db.query('insert into demo_balls values ($1,$2)',[ball.seq,ball])
@@ -50,6 +79,7 @@ async function tick(){
     if(socket.bufferedAmount>1048576) socket.terminate()
     else socket.send(data)
   }
+  void publish(ball).catch(()=>console.warn('Caption storage failed',ball.seq))
   setTimeout(()=>tick().catch(fatal),Math.max(0,ball.generatedAt+2500-Date.now()))
 }
 function fatal(e:unknown){console.error(e);process.exit(1)}
@@ -112,6 +142,8 @@ sockets.on('connection',(ws,req)=>{
     // No await between the final comparison and registration on this one event loop.
     if(ws.readyState===WebSocket.OPEN){
       live.add(ws)
+      // Include late lines for deliveries received before a disconnect.
+      for(const [seq,c] of recent)ws.send(JSON.stringify({type:'commentary',seq,...c}))
       if(params.get('sync')==='1')ws.send(JSON.stringify({type:'sync',throughSeq:pos}))
     }
   }

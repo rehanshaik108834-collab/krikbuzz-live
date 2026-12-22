@@ -18,6 +18,9 @@ services:
         condition: service_healthy
     environment:
       PGHOST: db
+      CF_BENCH_FREE: ${WORKERS_FREE_COMMENTARY:-no}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
       PGUSER: postgres
       PGPASSWORD: ${POSTGRES_PASSWORD}
     ports: ["127.0.0.1:8080:8080"]

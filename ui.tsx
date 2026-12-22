@@ -11,7 +11,7 @@ function label(b:Ball){
 }
 function Match(){
  const [card,show]=useState(false)
- const [feed,set]=useState<Ball[]>([])
+ const [feed,set]=useState<(Ball & {line?:string})[]>([])
  const [status,state]=useState('Connecting')
  const [missed,recap]=useState<Ball[]>([])
  useEffect(()=>{
@@ -27,6 +27,10 @@ function Match(){
        ws.onopen=()=>state('Syncing')
        ws.onmessage=e=>{
          const b=JSON.parse(e.data)
+         if(b.type==='commentary'){
+           set(old=>old.map(x=>x.seq===b.seq?{...x,line:b.line}:x))
+           return
+         }
          if(b.type==='sync'){
            if(buffer.length)recap(buffer)
            first=false;buffer=[];syncing=false;state('Live');return
@@ -55,7 +59,7 @@ function Match(){
  {missed.length>0&&<details><summary>Back in sync · {missed.length} deliveries recovered</summary>{missed.map(x=><p key={x.seq}>#{x.seq} · {names[x.innings-1]} · {label(x)} · {x.runs}/{x.wickets}</p>)}</details>}
  <nav><button aria-pressed={!card} onClick={()=>show(false)}>Live feed</button><button aria-pressed={card} onClick={()=>show(true)}>Scorecard</button></nav>
  {card?<Scorecard ball={b}/>:<><h3>Ball by ball <small>Latest first</small></h3>
- {feed.map(x=><article key={x.seq}><time>{x.overs}</time><em className={'e'+x.event}>{x.event}</em><div>{label(x)}<small>{x.batter!=null?player(3-x.innings,x.bowler).name+' to '+player(x.innings,x.batter).name+' · ':''}{names[x.innings-1]} · #{x.seq}</small></div><strong>{x.runs}/{x.wickets}</strong></article>)}</>}
+ {feed.map(x=><article key={x.seq}><time>{x.overs}</time><em className={'e'+x.event}>{x.event}</em><div>{x.line||label(x)}<small>{x.batter!=null?player(3-x.innings,x.bowler).name+' to '+player(x.innings,x.batter).name+' · ':''}{names[x.innings-1]} · #{x.seq}</small></div><strong>{x.runs}/{x.wickets}</strong></article>)}</>}
  </>}</main>
 }
 createRoot(document.getElementById('root')!).render(<Match/>)
