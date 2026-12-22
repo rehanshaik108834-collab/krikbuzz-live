@@ -1,3 +1,4 @@
+import {loadSaved,persistScore} from './offline.ts'
 import {useEffect,useState} from 'react'
 import {checkpoint,recovery,type Centre,type Delivery} from './recovery.ts'
 import {mergeChat} from './chatHistory.ts'
@@ -8,11 +9,15 @@ function save(seq:number){try{sessionStorage.setItem(key,String(seq))}catch{}}
 function read(){try{return sessionStorage.getItem(key)}catch{return null}}
 
 export function useMatch(){
-  const [centre,set]=useState<Centre>()
+  const [centre,set]=useState<Centre|undefined>(loadSaved)
   const [messages,update]=useState<Message[]>([])
   const [revision,refresh]=useState(0)
-  const [status,state]=useState('Connecting')
+  const [status,state]=useState(navigator.onLine?'Connecting':'Offline')
   const [missed,recap]=useState<Delivery[]>([])
+  const [saved,stored]=useState(!!centre)
+  useEffect(()=>{
+    if(centre&&status==='Live')stored(persistScore(centre.current))
+  },[centre?.current,status])
   const [attempt,retry]=useState(0)
   useEffect(()=>{
     let stopped=false,ws:WebSocket|undefined,timer:number,watch:number
@@ -93,5 +98,5 @@ export function useMatch(){
       window.removeEventListener('offline',restart)
     }
   },[attempt])
-  return {centre,messages,update,revision,status,missed,dismiss:()=>recap([]),retry:()=>retry(n=>n+1)}
+  return {centre,saved,messages,update,revision,status,missed,dismiss:()=>recap([]),retry:()=>retry(n=>n+1)}
 }

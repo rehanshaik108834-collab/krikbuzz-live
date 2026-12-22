@@ -1,20 +1,9 @@
-import React,{useEffect,useState} from 'react'
-import type {Card} from './card.ts'
+import React from 'react'
+import {scorecard} from './card.ts'
 import type {Ball} from './score.ts'
-export function Scorecard({ball}:{ball:Ball}){
- const [card,set]=useState<{cycle:number;innings:Card;reconstructed:boolean}>()
- const [error,fail]=useState(false)
- useEffect(()=>{
-   let active=true
-   fetch('/api/matches/demo/scorecard').then(r=>{
-     if(!r.ok)throw Error()
-     return r.json()
-   }).then(data=>{if(active){set(data);fail(false)}}).catch(()=>{if(active)fail(true)})
-   return ()=>{active=false}
- },[ball.seq])
- if(!card||card.cycle!==ball.cycle)return <p>{error?'Scorecard unavailable. Retrying…':'Loading scorecard…'}</p>
+export function Scorecard({current}:{current:Ball[]}){
+ const card={innings:scorecard(current),reconstructed:current.some(b=>'reconstructed' in b)}
  return <div className="card">
- {error&&<p role="status">Updating scorecard…</p>}
  {card.reconstructed&&<p>Earlier player assignments reconstructed from the original demo.</p>}
  {card.innings.slice().reverse().map(c=><div key={c.innings}>
  <h3>{c.team} <small>{c.runs}/{c.wickets} · {c.overs} ov</small></h3>

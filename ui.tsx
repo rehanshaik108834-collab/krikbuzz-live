@@ -1,3 +1,4 @@
+import {Install} from './Install.tsx'
 import React,{useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Account,type Session} from './Account.tsx'
@@ -10,9 +11,9 @@ import {useMatch} from './useMatch.ts'
 import './style.css'
 
 function Match(){
-  const {centre,messages,update,revision,status,missed,dismiss,retry}=useMatch()
+  const {centre,saved,messages,update,revision,status,missed,dismiss,retry}=useMatch()
   const [session,save]=useState<Session|null>(null)
-  const [view,show]=useState('Commentary')
+  const [view,show]=useState(navigator.onLine?'Commentary':'Scorecard')
   const [opened,open]=useState(false)
   const dialog=useRef<HTMLDialogElement>(null)
   const signIn=()=>{open(true);dialog.current?.showModal()}
@@ -20,6 +21,7 @@ function Match(){
   const ball=centre?.current.at(-1)
   const live=status==='Live'
   const offline=status==='Reconnecting'||status==='Offline'
+  const cached=offline||status==='Connecting'
   const gap=live?missed.length:0
   const id=session?.user.id??'guest'
   return <>
@@ -28,14 +30,14 @@ function Match(){
       <strong className="brand"><i aria-hidden="true"/>krikbuzz</strong>
       <span className="divider"/> <span className="centre">Match centre</span>
       <span className={'signal '+(live?'on':'')} role="status">{status}</span>
-      <button className="login" onClick={signIn} aria-haspopup="dialog">{session?.user.name||'Sign in'}</button>
+      <button disabled={offline} className="login" onClick={signIn} aria-haspopup="dialog">{session?.user.name||'Sign in'}</button>
     </div></header>
     <dialog ref={dialog} onClose={()=>open(false)} aria-label="Fan account">
       <div className="dialogTitle">Fan account<button aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button></div>
       {opened&&<Account key={id} session={session} save={s=>{save(s);dialog.current?.close()}}/>}
     </dialog>
     <main id="match" className="wrap">
-      {offline&&<div className="notice" role="status">{ball?'Last confirmed score · #'+ball.seq:'Match unavailable'} · Retrying connection <button onClick={retry}>Retry now</button></div>}
+      {cached&&ball&&<div className="notice" role="status">Saved score · {new Date(ball.generatedAt).toLocaleString()} · #{ball.seq} <button onClick={()=>show('Scorecard')}>Scorecard</button> <button onClick={retry}>Retry now</button></div>}
       <div role="status" className="sr">{gap?'Recovered '+gap+' missed deliveries.':''}</div>
       <div role="status" className="sr">{live&&ball?.event==='W'?'Wicket at '+ball.overs+' overs.':''}</div>
       {ball&&centre?<div className="layout">
@@ -47,14 +49,15 @@ function Match(){
               <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v==='Ask'&&<span aria-hidden="true">✦ </span>}{v}</button>)}</nav>
             <div hidden={view!=='Fan chat'}><FanChat key={id} session={session} live={live} messages={messages} update={update} expire={expire}/></div>
             <div hidden={view!=='Ask'}><Ask key={id} session={session} live={live} expire={expire}/></div>
-            {view==='Scorecard'&&<Scorecard ball={ball}/>}
+            {view==='Scorecard'&&<Scorecard current={centre.current}/>}
             {view==='Commentary'&&<Commentary rows={centre.recent}/>}
           </section>
         </div>
         <aside className="rail" aria-label="Fan competition">
-          <Predict key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={signIn}/>
+          {cached?<div className="panel waiting">Predictions and rankings resume when connected.</div>:<Predict key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={signIn}/> }
         </aside>
-      </div>:<div className="panel waiting" role="status">{offline?'Waiting for signal…':'Connecting to the live match…'}</div>}
+      </div>:<div className="panel waiting" role="status">{offline?'No saved match yet. Connect once to save the scorecard.':'Connecting to the live match…'}</div>}
+      <Install saved={saved}/>
     </main>
   </>
 }
