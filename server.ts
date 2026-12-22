@@ -1,0 +1,92 @@
+import express from 'express'
+import pg from 'pg'
+import {WebSocketServer,WebSocket} from 'ws'
+import {createServer} from 'node:http'
+import {once} from 'node:events'
+import {next,type Ball} from './score.ts'
+
+const db=new pg.Client()
+await db.connect()
+db.on('error',err=>{console.error(err.message);process.exit(1)})
+// Exactly one writer for demo. Its entire restart state lives on the latest row.
+if(!(await db.query('select pg_try_advisory_lock(17701) as ok')).rows[0].ok)
+  throw Error('demo already running')
+await db.query('create table if not exists demo_balls(seq bigint primary key, ball jsonb not null)')
+let head:Ball|undefined=(await db.query('select ball from demo_balls order by seq desc limit 1')).rows[0]?.ball
+const app=express()
+const http=createServer(app)
+const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
+const live=new Set<WebSocket>()
+async function tick(){
+  const ball=next(head)
+  await db.query('insert into demo_balls values ($1,$2)',[ball.seq,ball])
+  head=ball
+  const data=JSON.stringify(ball)
+  for(const socket of live){
+    if(socket.bufferedAmount>1048576) socket.terminate()
+    else socket.send(data)
+  }
+  setTimeout(()=>tick().catch(fatal),Math.max(0,ball.generatedAt+2500-Date.now()))
+}
+function fatal(e:unknown){console.error(e);process.exit(1)}
+await tick()
+function cursor(value:unknown){
+  const n=value==null?0:typeof value==='string'&&/^\d+$/.test(value)?Number(value):NaN
+  return Number.isSafeInteger(n)&&n<=head!.seq?n:-1
+}
+async function batch(after:number,end:number):Promise<Ball[]>{
+  const rows=await db.query('select ball from demo_balls where seq>$1 and seq<=$2 order by seq limit 256',[after,end])
+  return rows.rows.map(r=>r.ball)
+}
+app.get('/api/health',(_,res)=>res.json({status:'ok'}))
+app.get('/api/matches',(_,res)=>res.json([{id:'demo',lastSeq:head!.seq,score:head}]))
+app.get('/api/matches/demo/balls',async(req,res)=>{
+  let pos=cursor(req.query.since)
+  if(pos<0){res.sendStatus(400);return}
+  const end=head!.seq
+  res.type('json').write('{"balls":[')
+  let comma=''
+  while(pos<end && !res.destroyed){
+    const page=await batch(pos,end)
+    if(res.destroyed)return
+    pos=page.at(-1)!.seq
+    if(!res.write(comma+JSON.stringify(page).slice(1,-1))){
+      const abort=new AbortController()
+      const stop=()=>abort.abort()
+      res.once('close',stop)
+      await once(res,'drain',{signal:abort.signal}).catch(stop)
+      res.off('close',stop)
+    }
+    comma=','
+  }
+  res.end(']}')
+})
+app.use(express.static('dist'))
+sockets.on('connection',(ws,req)=>{
+  ws.on('error',()=>ws.terminate())
+  ws.on('close',()=>live.delete(ws))
+  const params=new URL(req.url!,'http://localhost').searchParams
+  let pos=cursor(params.get('since'))
+  if(params.get('matchId')!=='demo'||pos<0){ws.close(1008,'Invalid subscription');return}
+  async function replay(){
+    // The durable log doubles as the buffer. Recheck the head after each await.
+    while(pos<head!.seq){
+      const page=await batch(pos,head!.seq)
+      if(ws.readyState!==WebSocket.OPEN)return
+      for(const ball of page){
+        if(ball.seq!==pos+1)throw Error('history gap')
+        ws.send(JSON.stringify(ball))
+        pos=ball.seq
+      }
+      while(ws.bufferedAmount>262144 && ws.readyState===WebSocket.OPEN)
+        await new Promise(resolve=>setTimeout(resolve,20))
+    }
+    // No await between the final comparison and registration on this one event loop.
+    if(ws.readyState===WebSocket.OPEN){
+      live.add(ws)
+      if(params.get('sync')==='1')ws.send(JSON.stringify({type:'sync',throughSeq:pos}))
+    }
+  }
+  replay().catch(()=>ws.close(1011,'Replay failed'))
+})
+http.listen(8080,()=>console.log('demo ready at',head!.seq))
