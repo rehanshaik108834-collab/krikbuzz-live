@@ -1,6 +1,18 @@
 # Phase 8 handoff
 
-## Cost gate
+## AWS Free Plan (current target)
+
+Skip the Google and Azure steps below for AWS. In PowerShell from the repository root run the following.
+
+    docker run --rm -it -v kb-aws:/root/.aws public.ecr.aws/aws-cli/aws-cli:latest login --remote --region ap-south-1
+    node --test deploy/aws-check.test.mjs
+    node deploy/aws-check.mjs
+
+Use the AWS browser login privately. Protect the local Docker volume containing temporary session credentials. The check queries the account plan in us-east-1 and reads Mumbai instance eligibility and default subnet availability. It creates no cloud resources. Review the remaining USD balance against an estimate for on-demand t3.small with standard CPU credits, EBS, public IPv4 and transfer through 31 January IST. Allow headroom for traffic and other usage. Free Tier eligibility still consumes credits. Check the [AWS plan rules](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) and avoid paid upgrades, Organizations, Control Tower and paid-only offers. Exhaustion or expiry ends the Free Plan and can interrupt service.
+
+The Azure and Google commands are alternatives only. The Google release launcher does not deploy to AWS.
+
+## Google Cloud cost gate
 
 Use a dedicated project on an active [Google Cloud Free Trial](https://cloud.google.com/free/docs/free-cloud-features) with sufficient credit and time remaining through 31 January. Check the billing console first. Never upgrade to paid billing. Resources consume credits including VM, disk, external IP and network traffic. Trial expiry or exhaustion can take the site down. The script cannot verify trial status. Check the balance and usage daily. Use Workers Free only, with a scoped Workers AI token. Stop other AI-enabled copies to preserve the shared daily allowance.
 
@@ -51,3 +63,4 @@ For Azure skip the Google provisioning steps. Run from PowerShell at the reposit
     docker run --rm -v kb-azure:/root/.azure --mount "type=bind,source=$((Get-Location).Path)\deploy,target=/deploy,readonly" mcr.microsoft.com/azure-cli:latest bash /deploy/azure-check.sh centralindia
 
 The read-only check requires the default student subscription name, enabled status and an active spending limit. A renamed subscription needs manual review. Check the Education portal balance, expiry, regional restrictions and estimated compute, IP, disk and outbound traffic costs through 31 January before provisioning. The check creates no resources. Protect the login volume.
+
