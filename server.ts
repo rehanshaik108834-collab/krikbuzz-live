@@ -1,3 +1,4 @@
+import {setupChat,chat} from './chat.ts'
 import {setupPicks,predictions,writer,persist} from './picks.ts'
 import {upcoming} from './prediction.ts'
 import {auth,authorize} from './auth.ts'
@@ -52,6 +53,14 @@ setInterval(()=>accounts.query('delete from sessions where expires_at<=now()').c
 const http=createServer(app)
 const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
 const live=new Set<WebSocket>()
+await setupChat(accounts)
+app.use('/api/matches/demo/chat',chat(accounts,message=>{
+  const data=JSON.stringify({type:'chat',matchId:'demo',message})
+  for(const socket of live){
+    if(socket.bufferedAmount>1048576)socket.terminate()
+    else if(socket.readyState===WebSocket.OPEN)socket.send(data)
+  }
+}))
 const enabled=process.env.CF_BENCH_FREE==='yes'
 if(enabled)config(process.env)
 const captions=new pg.Client()
