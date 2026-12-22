@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live locally. Fan chat uses Cloudflare moderation when enabled. Ask the Match, offline reopening and public hosting are pending.
+Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live locally. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening and public hosting are pending.
 
 ## Run locally
 
@@ -88,3 +88,22 @@ Only explicit ALLOW passes the model check. A local abuse filter can veto an app
 Codex assisted with the moderation adapter, chat interface, storage and tests. Run pnpm test for offline checks. The following opt-in Docker test sends synthetic drafts to Cloudflare using the configured credentials and consumes free quota. It creates a temporary database, opens two listeners and verifies approvals, blocked content, rate limits and quota exhaustion.
 
     docker compose run --rm --no-deps -e RUN_LIVE_CHAT=yes web node --test chat.integration.ts
+
+## Ask the Match
+
+Open Ask or POST /api/matches/demo/ask with JSON {"question":"Who is the top scorer?"}. A success includes answer, source, cycle, innings, overs, throughSeq and remaining. The client shows the last ten replies in memory. The answer is a snapshot at request time and may trail the live score when inference takes time.
+
+On Workers Free set WORKERS_FREE_ASK=yes in .env and use the same server credentials as chat. Recreate web with docker compose up -d --build web. Each valid question may send its text to Cloudflare. Keep private data out of questions. The model sees no account details or batting figures. No question history is written to PostgreSQL. The local daily UTC budget is 800 neurons for questions, separate from 2,000 for chat and 7,000 for commentary. Initial reservations cost two neurons and reconcile to measured or estimated usage on success. These local counters cannot enforce account-wide billing.
+
+Guests get three questions per rolling ten minutes per anonymous cookie. Fans and admins get 20 per account, subject to a shared 120 per network. Invalid credentials return 401. A 429 response supplies Retry-After. Counters are in memory and reset on process restart. Clearing cookies can reset guest identity. The network cap remains. Configure the trusted proxy boundary before hosting.
+
+### Walkthrough
+
+1. The server copies current-cycle delivery references before calling the model. The simulator appends only after the PostgreSQL write commits and restores history on restart.
+2. Cloudflare Granite suggests a category. grounding.ts checks the question scope independently. Common direct questions work from the scorecard even if the model disagrees or is offline. Less direct supported paraphrases require agreement. Unexpected labels and generated prose are never interpolated into replies.
+3. card.ts adds only runs off the bat for each player. workers.ts finds the highest score across both innings and lists ties. Match totals cover fours and sixes. Current innings questions cover score, wickets, extras and run rate. Target and runs needed require a chase. Unsupported team or player breakdowns, hypothetical questions, unknown speeds and incomplete data receive a refusal.
+4. Run pnpm test, then the following opt-in live test with a built web image and running db. It uses synthetic questions and consumes Workers AI quota.
+
+    docker compose run --rm --no-deps -e RUN_LIVE_ASK=yes web node --test ask.integration.ts
+
+Codex assisted with the route, scope rules, UI and tests. A live test initially expected both openers' combined 76 as one player's score. Checking strike rotation showed the split was 40 and 36. The corrected test checks Asha Rao at 40, compares other answers against stored deliveries through the cited sequence, checks concurrent guest limits and simulates budget exhaustion. Scope checks prioritize refusing ambiguous requests, so some valid phrasings can be declined.
