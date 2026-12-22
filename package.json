@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build && node build-worker.mjs",
     "start": "node server.ts",
-    "test": "node --test test.ts commentary.test.ts workers.test.ts hosted.test.ts prediction.test.ts chat.test.ts ask.test.ts recovery.test.ts view.test.ts bonus.test.ts",
+    "test": "node --test test.ts commentary.test.ts workers.test.ts hosted.test.ts prediction.test.ts chat.test.ts ask.test.ts recovery.test.ts view.test.ts bonus.test.ts fanout.test.ts",
     "probe": "node probe.ts"
   },
   "dependencies": {

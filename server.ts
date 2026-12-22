@@ -1,3 +1,4 @@
+import {fanout} from './fanout.ts'
 import {alerts,notify} from './wickets.ts'
 import {ask} from './ask.ts'
 import {setupChat,chat} from './chat.ts'
@@ -59,14 +60,11 @@ app.use('/api/auth',auth(accounts))
 setInterval(()=>accounts.query('delete from sessions where expires_at<=now()').catch(()=>console.warn('Session cleanup failed')),3600000).unref()
 const http=createServer(app)
 const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
-const live=new Set<WebSocket>()
+const live=fanout()
 await setupChat(accounts)
 app.use('/api/matches/demo/chat',chat(accounts,message=>{
   const data=JSON.stringify({type:'chat',matchId:'demo',message})
-  for(const socket of live){
-    if(socket.bufferedAmount>1048576)socket.terminate()
-    else if(socket.readyState===WebSocket.OPEN)socket.send(data)
-  }
+  live.broadcast(data)
 }))
 const enabled=process.env.CF_BENCH_FREE==='yes'
 if(enabled)config(process.env)
@@ -93,7 +91,7 @@ async function publish(ball:Ball){
   recent.set(ball.seq,value)
   for(const seq of recent.keys())if(seq<=head!.seq-100)recent.delete(seq)
   const data=JSON.stringify({type:'commentary',seq:ball.seq,...value})
-  for(const socket of live)if(socket.readyState===WebSocket.OPEN)socket.send(data)
+  live.broadcast(data)
 }
 async function tick(){
   const previousCycle=head?.cycle
@@ -103,13 +101,10 @@ async function tick(){
   if(history.at(-1)?.cycle!==ball.cycle)history=[]
   history.push(ball)
   const data=JSON.stringify(ball)
-  for(const socket of live){
-    if(socket.bufferedAmount>1048576) socket.terminate()
-    else socket.send(data)
-  }
+  live.broadcast(data,true)
   if(settled||ball.cycle!==previousCycle){
     const update=JSON.stringify({type:'leaderboard',matchId:'demo',cycle:ball.cycle,settledSeq:ball.seq})
-    for(const socket of live)if(socket.readyState===WebSocket.OPEN)socket.send(update)
+    live.broadcast(update)
   }
   if(ball.event==='W')void notify(accounts,ball).catch(()=>console.warn('Wicket alert unavailable',ball.seq))
   void publish(ball).catch(()=>console.warn('Caption storage failed',ball.seq))
@@ -167,7 +162,7 @@ app.get('/api/matches/demo/balls',async(req,res)=>{
 app.use(express.static('dist'))
 sockets.on('connection',(ws,req)=>{
   ws.on('error',()=>ws.terminate())
-  ws.on('close',()=>live.delete(ws))
+  ws.on('close',()=>live.remove(ws))
   const params=new URL(req.url!,'http://localhost').searchParams
   let pos=cursor(params.get('since'))
   if(params.get('matchId')!=='demo'||pos<0){ws.close(1008,'Invalid subscription');return}
@@ -186,7 +181,9 @@ sockets.on('connection',(ws,req)=>{
     }
     // No await between the final comparison and registration on this one event loop.
     if(ws.readyState===WebSocket.OPEN){
-      live.add(ws)
+      const forwarded=process.env.BEHIND_CADDY==='yes'?req.headers['x-forwarded-for']:undefined
+      const address=typeof forwarded==='string'?forwarded.split(',').at(-1)?.trim():undefined
+      live.add(ws,address||req.socket.remoteAddress||'unknown')
       // Include late lines for deliveries received before a disconnect.
       for(const [seq,c] of recent)ws.send(JSON.stringify({type:'commentary',seq,...c}))
       if(params.get('sync')==='1')ws.send(JSON.stringify({type:'sync',throughSeq:pos}))
