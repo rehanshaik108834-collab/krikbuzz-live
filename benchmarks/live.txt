@@ -1,0 +1,111 @@
+{
+  model: 'qwen2.5:0.5b',
+  warmup: { line: 'Four for Asha Rao!', ms: 710, tokens: 9, loadMs: 3 }
+}
+{"seq":862,"event":"Nb4","line":"No-ball! Kavya Singh scores four.","ms":1196,"tokens":15,"loadMs":1}
+{"seq":863,"event":"Wd","line":"Zoya Mir concedes a wide.","ms":947,"tokens":14,"loadMs":2}
+{"seq":864,"event":"1","line":"Kavya Singh scores a single.","ms":707,"tokens":11,"loadMs":1}
+{"seq":865,"event":"4","line":"Noor Ali scores four.","ms":819,"tokens":10,"loadMs":1}
+{"seq":866,"event":"4","line":"Kavya Singh picks up four.","ms":806,"tokens":12,"loadMs":1}
+{"seq":867,"event":"1","line":"Kavya Singh scores a single.","ms":789,"tokens":12,"loadMs":1}
+{"seq":868,"event":"1","line":"Noor Ali scores a single.","ms":757,"tokens":10,"loadMs":1}
+{"seq":869,"event":"W","line":"Kavya Singh falls to Nia Jain.","ms":844,"tokens":14,"loadMs":1}
+{"seq":870,"event":"0","line":"Nia Jain keeps Meera Raj scoreless here.","ms":930,"tokens":13,"loadMs":1}
+{"seq":871,"event":"2","line":"Meera Raj scores two.","ms":696,"tokens":10,"loadMs":1}
+{"seq":872,"event":"2","line":"Noor Ali picks up two.","ms":845,"tokens":11,"loadMs":1}
+{"seq":873,"event":"1","line":"Noor Ali picks up a single.","ms":840,"tokens":12,"loadMs":1}
+{"seq":874,"event":"1","line":"Meera Raj picks up a single.","ms":990,"tokens":13,"loadMs":1}
+{"seq":875,"event":"4","line":"Noor Ali scores four.","ms":738,"tokens":10,"loadMs":1}
+{"seq":876,"event":"1","line":"Noor Ali picks up a single.","ms":859,"tokens":13,"loadMs":1}
+{"seq":877,"event":"Wd","line":"Sara Joshi concedes a wide.","ms":880,"tokens":14,"loadMs":1}
+{"seq":878,"event":"1","line":"Meera Raj scores a single.","ms":707,"tokens":10,"loadMs":1}
+{"seq":879,"event":"0","line":"Simran Gill keeps Meera Raj scoreless here.","ms":817,"tokens":13,"loadMs":1}
+{"seq":880,"event":"W","line":"Meera Raj falls to Simran Gill.","ms":577,"tokens":13,"loadMs":1}
+{"seq":881,"event":"6","line":"Anya Kapoor scores six.","ms":844,"tokens":10,"loadMs":1}
+{"seq":882,"event":"0","line":"Simran Gill keeps Anya Kapoor scoreless here.","ms":883,"tokens":14,"loadMs":1}
+{"seq":883,"event":"4","line":"Anya Kapoor picks up four.","ms":778,"tokens":12,"loadMs":1}
+{"seq":884,"event":"0","line":"Simran Gill keeps Anya Kapoor scoreless here.","ms":779,"tokens":13,"loadMs":1}
+{"seq":885,"event":"2","line":"Noor Ali picks up two.","ms":803,"tokens":11,"loadMs":1}
+{"seq":886,"event":"1","line":"Noor Ali scores a single.","ms":876,"tokens":13,"loadMs":1}
+{"seq":887,"event":"W","line":"Anya Kapoor falls to Rhea Das.","ms":838,"tokens":13,"loadMs":1}
+{"seq":888,"event":"0","line":"Rhea Das keeps Riya Dev scoreless here.","ms":919,"tokens":13,"loadMs":1}
+{"seq":889,"event":"0","line":"Rhea Das keeps Riya Dev scoreless here.","ms":572,"tokens":13,"loadMs":1}
+{"seq":890,"event":"1","line":"Riya Dev picks up a single.","ms":811,"tokens":12,"loadMs":1}
+{"seq":891,"event":"6","line":"Riya Dev scores six.","ms":771,"tokens":10,"loadMs":1}
+{"seq":892,"event":"4","line":"Riya Dev picks up four.","ms":720,"tokens":11,"loadMs":1}
+{"seq":893,"event":"4","line":"Riya Dev scores four.","ms":429,"tokens":10,"loadMs":1}
+{"seq":894,"event":"1","line":"Riya Dev scores a single.","ms":674,"tokens":10,"loadMs":1}
+{"seq":895,"event":"0","line":"No run for Noor Ali.","ms":895,"tokens":13,"loadMs":1}
+{"seq":896,"event":"2","line":"Noor Ali scores two.","ms":695,"tokens":10,"loadMs":1}
+{"seq":897,"event":"1","line":"Riya Dev scores a single.","ms":727,"tokens":10,"loadMs":1}
+{"seq":898,"event":"0","line":"Simran Gill keeps Noor Ali scoreless here.","ms":883,"tokens":13,"loadMs":1}
+{"seq":899,"event":"1","line":"Noor Ali picks up a single.","ms":840,"tokens":12,"loadMs":1}
+{"seq":900,"event":"W","line":"Riya Dev falls to Simran Gill.","ms":767,"tokens":13,"loadMs":1}
+{"seq":901,"event":"2","line":"Two for Sana Bose!","ms":965,"tokens":12,"loadMs":1}
+{"seq":902,"event":"0","line":"Simran Gill keeps Sana Bose scoreless here.","ms":902,"tokens":14,"loadMs":1}
+{"seq":903,"event":"1","line":"Noor Ali scores a single.","ms":830,"tokens":11,"loadMs":1}
+{"seq":904,"event":"0","line":"Rhea Das keeps Sana Bose scoreless here.","ms":884,"tokens":13,"loadMs":1}
+{"seq":905,"event":"0","line":"Rhea Das keeps Sana Bose scoreless here.","ms":572,"tokens":13,"loadMs":1}
+{"seq":906,"event":"0","line":"Rhea Das keeps Sana Bose scoreless here.","ms":605,"tokens":14,"loadMs":1}
+{"seq":907,"event":"6","line":"Six for Sana Bose!","ms":670,"tokens":9,"loadMs":1}
+{"seq":908,"event":"0","line":"Rhea Das keeps Sana Bose scoreless here.","ms":843,"tokens":13,"loadMs":1}
+{"seq":909,"event":"1","line":"Noor Ali scores a single.","ms":790,"tokens":10,"loadMs":1}
+{"seq":910,"event":"0","line":"Nia Jain keeps Sana Bose scoreless here.","ms":941,"tokens":14,"loadMs":1}
+{"seq":911,"event":"0","line":"Nia Jain keeps Sana Bose scoreless here.","ms":597,"tokens":13,"loadMs":1}
+{"seq":912,"event":"4","line":"Sana Bose picks up four.","ms":815,"tokens":11,"loadMs":1}
+{"seq":913,"event":"1","line":"Sana Bose scores a single.","ms":665,"tokens":9,"loadMs":1}
+{"seq":914,"event":"1","line":"Noor Ali scores a single.","ms":436,"tokens":10,"loadMs":1}
+{"seq":915,"event":"1","line":"Noor Ali scores a single.","ms":750,"tokens":10,"loadMs":1}
+{"seq":916,"event":"0","line":"Leela Khan keeps Asha Rao scoreless here.","ms":807,"tokens":13,"loadMs":1}
+{"seq":917,"event":"4","line":"Asha Rao scores four.","ms":662,"tokens":9,"loadMs":1}
+{"seq":918,"event":"1","line":"Asha Rao scores a single.","ms":722,"tokens":10,"loadMs":1}
+{"seq":919,"event":"Lb","line":"They collect 1 leg bye.","ms":975,"tokens":12,"loadMs":1}
+{"seq":920,"event":"4","line":"Asha Rao scores four.","ms":803,"tokens":11,"loadMs":1}
+{"seq":921,"event":"1","line":"Asha Rao picks up a single.","ms":749,"tokens":11,"loadMs":1}
+{"start":861,"clients":50,"live":true,"transportMs":{"n":3000,"p50":4,"p95":7,"max":9},"interBallMs":{"n":59,"p50":2503,"p95":2504,"max":2506},"inferenceMs":{"n":60,"p50":803,"p95":965,"max":1196},"captionDelayMs":{"n":60,"p50":9588,"p95":55969,"max":61000},"peak":24,"recoveryMs":27345,"capacityPerMinute":76}
+inference sample: 62.79% 1.053GiB / 2GiB
+inference sample: 0.00% 1.053GiB / 2GiB
+inference sample: 45.57% 1.053GiB / 2GiB
+inference sample: 77.39% 1.056GiB / 2GiB
+inference sample: 0.00% 1.056GiB / 2GiB
+inference sample: 47.10% 1.056GiB / 2GiB
+inference sample: 78.03% 1.057GiB / 2GiB
+inference sample: 0.01% 1.057GiB / 2GiB
+inference sample: 41.67% 1.057GiB / 2GiB
+inference sample: 81.07% 1.057GiB / 2GiB
+inference sample: 0.04% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.01% 1.057GiB / 2GiB
+inference sample: 0.01% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 0.01% 1.057GiB / 2GiB
+inference sample: 0.01% 1.057GiB / 2GiB
+inference sample: 0.00% 1.057GiB / 2GiB
+inference sample: 99.61% 1.048GiB / 2GiB
+inference sample: 99.44% 1.057GiB / 2GiB
+inference sample: 100.04% 1.054GiB / 2GiB
+inference sample: 99.80% 1.061GiB / 2GiB
+inference sample: 99.01% 1.048GiB / 2GiB
+inference sample: 99.03% 1.048GiB / 2GiB
+inference sample: 99.41% 1.048GiB / 2GiB
+inference sample: 98.56% 1.048GiB / 2GiB
+inference sample: 76.68% 1.05GiB / 2GiB
+inference sample: 0.00% 1.048GiB / 2GiB
+inference sample: 35.14% 1.048GiB / 2GiB
+inference sample: 65.95% 1.048GiB / 2GiB
+inference sample: 0.00% 1.048GiB / 2GiB
+inference sample: 33.93% 1.048GiB / 2GiB
+inference sample: 65.97% 1.048GiB / 2GiB
+inference sample: 0.01% 1.048GiB / 2GiB
+inference sample: 39.46% 1.048GiB / 2GiB
+inference sample: 74.08% 1.048GiB / 2GiB

@@ -35,3 +35,7 @@ The simulator plays ten six-ball overs per side, ending early on ten wickets or 
 This is a restricted simulated format. Wickets are bowled, caught or LBW on scoreless legal balls. There are no run-outs, stumpings, rain reductions or super overs. Boundaries are fours and sixes. Changes of strike depend on completed runs and the over boundary. The synthetic probabilities are illustrative.
 
 Codex assisted with the engine, scorecard and tests. A failing test revealed that a winning no-ball could incorrectly credit a subsequent boundary. The fix ends play on the penalty when it wins the match. Tests include 100 seeded contests with independent checks of scorecard totals.
+
+## Commentary feasibility
+
+See [local test conditions and evidence](benchmarks/README.md). Codex assisted with the benchmark and review of model outputs. The benchmark is separate from the running match.

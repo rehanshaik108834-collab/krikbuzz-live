@@ -1,0 +1,212 @@
+[
+  {
+    "event": "0",
+    "free": {
+      "line": "The wicket finally fell to Leela Khan as the ball hit the stumps, and both batsmen fell, leaving only Leela Khan to take the wicket. The crowd erupted in cheers as",
+      "ms": 3025,
+      "tokens": 40,
+      "loadMs": 776
+    },
+    "verified": {
+      "line": "Leela Khan keeps Asha Rao scoreless here.",
+      "ms": 514,
+      "tokens": 13,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "1",
+    "free": {
+      "line": "Aashia Rao, the skilled batswoman, continued to make a formidable contribution to the cricket squad, showcasing her skill and poise in every match.",
+      "ms": 1331,
+      "tokens": 32,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Asha Rao scores a single.",
+      "ms": 484,
+      "tokens": 11,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "2",
+    "free": {
+      "line": "Asha Rao and Leela Khan showcased their skillful batting and bowling skills today.",
+      "ms": 933,
+      "tokens": 18,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Asha Rao scores two.",
+      "ms": 464,
+      "tokens": 10,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "3",
+    "free": {
+      "line": "\"Leela Khan bowls well, but she couldn't produce a significant score in her innings.\"",
+      "ms": 997,
+      "tokens": 20,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Asha Rao scores three.",
+      "ms": 429,
+      "tokens": 10,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "4",
+    "free": {
+      "line": "Asha Rao continues to showcase her skills by taking the wickets, showcasing her bat performance and the bowler's limitations. She strikes the ball for wide and misses the ball, leading to no ball",
+      "ms": 1709,
+      "tokens": 40,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Four for Asha Rao!",
+      "ms": 432,
+      "tokens": 9,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "6",
+    "free": {
+      "line": "\"Leela Khan consistently delivered a perfect delivery, leading to a perfect batting partnership of 6 runs.\"",
+      "ms": 1045,
+      "tokens": 22,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Asha Rao scores six.",
+      "ms": 449,
+      "tokens": 11,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "Wd",
+    "free": {
+      "line": "Asha Rao, the bowler, has been delivering a steady barrage of balls, striking the batsman at a pace of 100+ runs per ball. Her powerful swings and precise ball",
+      "ms": 1663,
+      "tokens": 40,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Leela Khan concedes a wide.",
+      "ms": 612,
+      "tokens": 14,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "Wd5",
+    "free": {
+      "line": "Asha Rao was a powerful batsman with a quick strike, showcasing her skills in the middle of the innings. She took a perfect wide and no ball, and played a well-organized innings,",
+      "ms": 1667,
+      "tokens": 40,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Leela Khan gives away 5 wides.",
+      "ms": 594,
+      "tokens": 15,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "Nb",
+    "free": {
+      "line": "Asha Rao, the player, was bowled out for 25 runs by Leela Khan, the bowler.",
+      "ms": 1158,
+      "tokens": 26,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Leela Khan delivers a no-ball.",
+      "ms": 480,
+      "tokens": 12,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "Nb4",
+    "free": {
+      "line": "Asha Rao is batting well with a solid 4 runs, while Leela Khan bowls well with a 1 wide, and the bowler has not dismissed the batsman. The cricket game continues",
+      "ms": 1680,
+      "tokens": 40,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "No-ball! Asha Rao scores four.",
+      "ms": 661,
+      "tokens": 14,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "NbB1",
+    "free": {
+      "line": "Asha Rao bowled well, showcasing her lightning-fast bowling with a couple of strikes before Leela Khan made a quick, well-hit delivery. The batsman couldn't make a significant impact, but",
+      "ms": 1697,
+      "tokens": 40,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "No-ball! They collect 1 bye.",
+      "ms": 885,
+      "tokens": 18,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "B",
+    "free": {
+      "line": "Asha Rao's bat was strong and she made a lovely contribution with 0 wide and leg byes. The bowler, Leela Khan, was skilled and she quickly dismissed the ball with a",
+      "ms": 1634,
+      "tokens": 40,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "1 bye.",
+      "ms": 328,
+      "tokens": 7,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "Lb",
+    "free": {
+      "line": "Asha Rao, the batter, showcased her skillfully with a perfect 0 for 0, effectively playing her part as the bowler in a straightforward and balanced innings. Leela Khan's bowling",
+      "ms": 1555,
+      "tokens": 40,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "1 leg bye.",
+      "ms": 326,
+      "tokens": 7,
+      "loadMs": 1
+    }
+  },
+  {
+    "event": "W",
+    "free": {
+      "line": "\"Leela Khan's powerful delivery left Asha Rao with limited options, but she overcame the challenge with precision to claim her maiden Test match wicket.\"",
+      "ms": 1303,
+      "tokens": 33,
+      "loadMs": 1
+    },
+    "verified": {
+      "line": "Asha Rao falls to Leela Khan.",
+      "ms": 544,
+      "tokens": 13,
+      "loadMs": 1
+    }
+  }
+]
