@@ -82,7 +82,7 @@ async function publish(ball:Ball){
 async function tick(){
   const previousCycle=head?.cycle
   const ball=next(head)
-  await db.query('insert into demo_balls values ($1,$2)',[ball.seq,ball])
+  const settled=await persist(db,ball,history)
   head=ball
   if(history.at(-1)?.cycle!==ball.cycle)history=[]
   history.push(ball)
