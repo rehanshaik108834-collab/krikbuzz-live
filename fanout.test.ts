@@ -8,7 +8,7 @@ function setup(){
   const live=fanout((run,ms)=>tasks.push({run,ms}))
   function connect(ip:string){
     const sent:string[]=[]
-    const peer={sent,readyState:WebSocket.OPEN,bufferedAmount:0,
+    const peer={sent,pongs:0,pong(){this.pongs++},readyState:WebSocket.OPEN,bufferedAmount:0,
       send:(message:unknown)=>{sent.push(String(message))},terminate(){sent.push('closed')}}
     live.add(peer,ip)
     return peer
@@ -22,12 +22,12 @@ test('50 shared clients are spread over 96ms without delaying another address',(
   live.broadcast('ball',true)
   live.broadcast('board')
   live.broadcast('caption')
-  assert.equal(tasks.length,48)
-  assert.equal(tasks.at(-1)?.ms,96)
+  assert.equal(tasks.length,48+3*3)
+  assert.equal(Math.max(...tasks.map(t=>t.ms)),96)
   assert.deepEqual(other.sent,['ball','board','caption'])
   assert.equal(peers[2].sent.length,0)
-  tasks.forEach(t=>t.run())
-  for(const peer of peers)assert.deepEqual(peer.sent,other.sent)
+  while(tasks.length)tasks.shift()!.run()
+  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pongs,3)}
 })
 test('rejoining peers avoid scheduled duplicates and slow peers are disconnected',()=>{
   const {tasks,live,connect}=setup()
@@ -38,8 +38,9 @@ test('rejoining peers avoid scheduled duplicates and slow peers are disconnected
   live.broadcast('ball',true)
   live.remove(old)
   const fresh=connect('shared')
-  tasks.forEach(t=>t.run())
+  while(tasks.length)tasks.shift()!.run()
   assert.deepEqual(slow.sent,['closed'])
+  assert.equal(old.pongs,0)
   assert.deepEqual(old.sent,[])
   assert.deepEqual(fresh.sent,[])
 })
