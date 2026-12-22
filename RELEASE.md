@@ -42,3 +42,12 @@ After the required hosting window, save any needed backups and retire the dedica
 Local Docker with a trusted test CA and Caddy passed the HTTPS contract including admin access, real Workers AI chat and grounded top score. Across 50 clients, 600 live receipts matched with 18 ms maximum observed latency. Reconnect recovered 162 through 164 and continued through 166. A rebuild preserved the database. In a sample of 49 captions, Granite selected 45 and local fallback supplied four. All 44 unit tests and five integration suites passed. Chromium passed offline recovery and layout checks at four widths. Speech and push were simulated.
 
 Public deployment, external latency, physical devices and uninterrupted hosting remain unverified. SUBMISSION.txt is a three-line draft. Recheck against the live product before submitting. Publish the repository only after separate authorization. Preserve genuine commit dates and verify public links before the form locks.
+
+## Azure for Students preflight
+
+For Azure skip the Google provisioning steps. Run from PowerShell at the repository root with Docker Desktop running.
+
+    docker run --rm -it -v kb-azure:/root/.azure mcr.microsoft.com/azure-cli:latest az login --use-device-code
+    docker run --rm -v kb-azure:/root/.azure --mount "type=bind,source=$((Get-Location).Path)\deploy,target=/deploy,readonly" mcr.microsoft.com/azure-cli:latest bash /deploy/azure-check.sh centralindia
+
+The read-only check requires the default student subscription name, enabled status and an active spending limit. A renamed subscription needs manual review. Check the Education portal balance, expiry, regional restrictions and estimated compute, IP, disk and outbound traffic costs through 31 January before provisioning. The check creates no resources. Protect the login volume.
