@@ -3,7 +3,7 @@ import type {User} from './accounts.ts'
 
 export type Session={token:string,user:User}
 export function Account({session,save}:{session:Session|null,save:(s:Session|null)=>void}){
- const [mode,change]=useState<'login'|'signup'|null>('login')
+ const [mode,change]=useState<'login'|'signup'|null>(session?null:'login')
  const [busy,setBusy]=useState(false)
  const [error,report]=useState('')
  const [message,notify]=useState('')
