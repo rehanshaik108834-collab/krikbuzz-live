@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring, chat, Ask the Match, offline reopening and public hosting are pending.
+Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live locally. Chat, Ask the Match, offline reopening and public hosting are pending.
 
 ## Run locally
 
@@ -61,3 +61,16 @@ After building web and starting db, run the isolated integration test. It requir
     docker compose run --rm --no-deps web node --test auth.integration.ts
 
 Codex assisted with account code, permission tests and documentation. Local verification included concurrent signup, login, expiry, role changes, rate limiting, keyboard login and live feed regression checks. See [hosted commentary](benchmarks/hosted.md) for live Cloudflare results.
+## Predictions and leaderboards
+
+GET /api/matches includes nextPrediction. Fans and admins send a bearer token and POST /api/matches/demo/predictions with innings (1 or 2), over (1–10) and bucket (0-5, 6-10 or 11+ as strings). The UI also sends the optional cycle to reject stale submissions across loops. Omission refers to the currently offered window. Only the next over is available. Over ten opens over one of the following innings or match. The first delivery locks the pick, even a wide. Conflicts return 409 with LOCKED, DUPLICATE or STALE.
+
+The single simulator process serializes submissions and ticks. A unique user, cycle, innings and over constraint prevents double picks. The sixth legal ball and all results commit in one PostgreSQL statement. Extras count. An exact pick earns 10, either neighbor earns 3 and opposite buckets earn 0. A partial over or one skipped at innings end is void. Results live on the pick row. GET /api/matches/demo/predictions/me returns the latest 40 private picks.
+
+GET /api/matches/demo/leaderboard defaults to the current cycle. Append ?scope=all for all cycles. Only scored picks count. Ties share rank with stable user ID ordering. Exact percentage is exact picks divided by scored picks. A leaderboard WebSocket event triggers a fresh read after settlement or rollover. Reconnect also refreshes both the selected board and private history. Only ball events advance the replay cursor.
+
+Run pnpm test for scoring rules. With Docker web built and db running, run the following for the isolated API, database and WebSocket tests.
+
+    docker compose run --rm --no-deps web node --test --test-concurrency=1 auth.integration.ts prediction.integration.ts
+
+Codex assisted with prediction storage, simulation integration, UI and tests. The rankings query aggregates scored rows on demand. At larger scale, measure the burst of reads per settlement before adding shared snapshots.
