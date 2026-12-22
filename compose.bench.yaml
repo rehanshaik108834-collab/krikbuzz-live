@@ -1,6 +1,6 @@
 services:
   inference:
-    image: ollama/ollama:latest
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     cpus: 1.0
     mem_limit: 2g
     environment:
@@ -10,3 +10,4 @@ services:
     volumes: ["models:/root/.ollama"]
 volumes:
   models: {}
+
