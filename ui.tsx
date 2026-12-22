@@ -47,7 +47,9 @@ function Match(){
           {!!gap&&<Recap key={missed[0].seq} rows={missed} dismiss={dismiss}/>}
           <section className="panel stream">
             <nav aria-label="Match views">{['Commentary','Scorecard','Fan chat','Ask'].map(v=>
-              <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v==='Ask'&&<span aria-hidden="true">✦ </span>}{v}</button>)}</nav>
+              <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v==='Ask'&&<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                <path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q20 4 24 5Q20 6 19 10Q18 6 14 5Q18 4 19 0"/>
+              </svg>}{v}</button>)}</nav>
             <div hidden={view!=='Fan chat'}><FanChat key={id} session={session} live={live} messages={messages} update={update} expire={expire}/></div>
             <div hidden={view!=='Ask'}><Ask visible={view==='Ask'} key={id} session={session} live={live} expire={expire}/></div>
             {view==='Scorecard'&&<Scorecard current={centre.current}/>}

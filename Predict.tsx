@@ -54,7 +54,9 @@ export function Predict({ball,session,revision,live,expire,signIn}:{
     finally{send(false)}
   }
   return <><section className="panel predict" id="predict">
-    <div className="kicker"><span aria-hidden="true">◎</span> NEXT OVER <small>+10 pts</small></div>
+    <div className="kicker"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" strokeWidth="2" fill="none">
+      <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
+    </svg> NEXT OVER <small>+10 pts</small></div>
     <h3>Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
     <small>How many runs, including extras?</small>
     <div className="options">{buckets.map(k=><button key={k} aria-pressed={chosen?.bucket===k}

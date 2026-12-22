@@ -25,6 +25,11 @@ try{
   await live.waitFor()
   await page.getByText('Offline scorecard ready').waitFor()
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+  for(const icon of ['.kicker svg','nav svg']){
+    const glyph=page.locator(icon)
+    assert.equal(await glyph.getAttribute('aria-hidden'),'true')
+    assert.ok((await glyph.boundingBox()).width>=14)
+  }
   const paths=await page.evaluate(async()=>{
     const cache=await caches.open((await caches.keys()).find(k=>k.startsWith('krikbuzz-shell-')))
     return (await cache.keys()).map(r=>new URL(r.url).pathname)
