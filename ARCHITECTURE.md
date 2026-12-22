@@ -1,0 +1,46 @@
+# Krikbuzz Live architecture
+
+## Single-host release
+
+```mermaid
+flowchart TD
+  Fan[React app and service worker] <-->|HTTPS and WSS| Edge[Caddy]
+  Fan --> Local[Public shell and last cycle on device]
+  Edge <-->|Private Docker network| Node[Express and ws]
+  Tick[T10 timer inside Node] --> Node
+  Node <-->|Transactions and ordered replay| DB[(PostgreSQL 17)]
+  Node -->|Intent, moderation, line choice| AI[Cloudflare Workers AI]
+  Node -->|Opt-in wicket alerts| Push[Browser push service]
+```
+
+Caddy owns ports 80 and 443. The app trusts one proxy in the release configuration. The database and port 8080 have no published ports. Compose keeps PostgreSQL data and certificate volumes across rebuilds. Losing the VM disk can still lose all state.
+
+## Delivery and recovery
+
+The server holds a PostgreSQL advisory lock on a dedicated connection. A single writer schedules deliveries 2.5 seconds apart. It restores the latest committed row and current cycle on startup. Wides and no-balls add runs without incrementing legal balls. Six legal balls complete an over. Each T10 cycle starts afresh while the sequence continues.
+
+1. The writer commits the ball and any prediction settlement before broadcasting. Commentary and push run separately. A process crash after commit leaves a replayable delivery.
+2. A reconnecting tab supplies its last confirmed sequence. The server reads ordered pages strictly after that cursor. It checks continuity and pauses when the socket buffer grows.
+3. Each database wait can let new deliveries arrive. The replay loop checks the current head again and reads those rows before joining the live set. The final comparison and registration run synchronously on one event loop.
+4. The optional sync marker tells the app when replay has caught up. The live score stays visible while the fan reviews missed deliveries. The offline scorecard uses the last synced public cycle. Browser storage may be evicted.
+
+## Data and permissions
+
+| Store | Purpose and boundary |
+| --- | --- |
+| demo_balls | Immutable JSON score and event, keyed by sequence for demo. Historical cycles remain available. |
+| demo_captions | Late lines keyed to their delivery, including source for auditing. |
+| users, sessions | Server roles, salted Argon2id hashes and expiring session token digests. Public signup creates fans only. |
+| demo_picks | Unique fan, cycle, innings and over. Scoring uses 10 for exact, 3 for either neighbor and 0 otherwise. Incomplete and unplayed overs are void. Both boards aggregate the same records. |
+| demo_chat, chat_attempts | Accepted messages and rolling rate checks. A blocked message gets 422. Provider failure closes the posting path. |
+| Budget tables and push state | Daily AI reservations, persistent VAPID keys and expiring subscriptions. Protect backups like credentials. |
+
+## AI boundaries
+
+Ask maps a question to a supported intent. The application checks scope and computes the answer from stored match events at a specific sequence. For top score, sum bat runs by batter across this cycle and return all tied leaders. Extras stay out. Unsupported statistics such as bowling speed receive a refusal. Model-generated prose and numbers never enter the answer. The HTTPS probe independently recomputes the leader from the balls endpoint.
+
+Commentary gives Granite a choice of verified lines based on one delivery. The server validates the choice and falls back locally on errors or budget limits. This constrains creative variety. Moderation requires an explicit allow decision. Daily counters are local to each database, so simultaneous deployments can compete for the same provider quota.
+
+## Capacity and failure modes
+
+At 100,000 fans the first likely limits are socket memory, file descriptors and outbound bandwidth on one host, especially during reconnect storms. Measure event loop delay, open sockets, buffered bytes, slow clients, replay query duration, egress and end-to-end p99 latency. Keep one simulator writer and split fan-out across gateways with Redis pub/sub. Subscribe before replay, buffer by sequence, deduplicate and fill gaps from PostgreSQL. A distributed deployment would need coordinated rate limits and health checks. The current 50-client rehearsal provides no evidence of capacity at that scale.

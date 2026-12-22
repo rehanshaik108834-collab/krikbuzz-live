@@ -141,3 +141,9 @@ Run pnpm test and docker compose up -d --build web first. In PowerShell, run the
     Get-Content offline.browser.mjs -Raw -Encoding utf8 | docker run --rm -i --network "container:$web" krikbuzz-browser-test node --input-type=module
 
 Codex assisted with PWA assets, worker, device controls and tests. Isolated Chromium checked real offline reload and ordered reconnection, the shell allowlist, dialog Escape and horizontal overflow at 320, 390, 768 and 1280 pixels. Speech and push events were simulated. The subscription test used a temporary database without dispatching to a real device. Verify install, microphone input and background push on physical devices using the final HTTPS origin before claiming those bonuses.
+
+## Release and AI usage log
+
+See [architecture](ARCHITECTURE.md), [deployment and rehearsal results](RELEASE.md) and the [submission draft](SUBMISSION.txt). For a fan test login use Create account with a fresh email and a password of your own. Guest viewing requires no credentials. Admin setup is private as described above.
+
+Codex helped prepare Caddy, Docker release configuration, Google Cloud provisioning scripts, contract tests and documentation. During local verification a single transient commentary failure caused a minute of fallback. The dispatcher now retries transient errors with a shorter initial delay and increases backoff for repeated failures. Permission and quota failures retain the longer pause. The rehearsal used real Workers AI for a sample of requests. The deployment scripts have only been checked offline.

@@ -1,0 +1,3 @@
+Fans follow live T10 cricket, catch up on missed balls, predict overs, compare two leaderboards, chat, ask match questions and reopen the scorecard offline.
+React connects through Caddy to Express, TypeScript and ws. PostgreSQL stores ordered deliveries. Cloudflare Workers AI interprets questions, moderates chat and selects verified commentary.
+Next I would split WebSocket delivery across servers with Redis and test mass reconnects against stored history.
