@@ -21,9 +21,9 @@ export function scope(question:string){
     .replace(/ (?:right now|now|so far|currently)$/,'')
   for(const [key,rule] of Object.entries(rules)){
     const local=['WICKETS','RATE','EXTRAS','SCORE'].includes(key)
-    const phrase=local?q.replace(/ (?:in )?(?:the current|this) innings$/,''):
+    const phrase=local&&key!=='SCORE'?q.replace(/ (?:in )?(?:the current|this) innings$/,''):
       q.replace(/ (?:in |of |for )?(?:this|the) (?:match|game)$/,'')
-    if(rule.test(phrase))return key
+    if(rule.test(phrase)||(key==='SCORE'&&rule.test(q.replace(/ (?:in )?(?:the current|this) innings$/,''))))return key
   }
   return 'UNKNOWN'
 }
@@ -42,8 +42,15 @@ export function grounded(question:string,label:string|null,history:Ball[]){
   const inferred=label&&Object.hasOwn(paraphrases,label)&&paraphrases[label].test(normalized)
   const intent=inferred?label:direct
   const rows=history.filter(b=>b.cycle===last?.cycle)
-  const valid=last&&rows[0].innings===1&&!rows.some((b,i)=>
-    'reconstructed' in b||b.batter==null||(i>0&&b.seq!==rows[i-1].seq+1))
+  const valid=last&&rows[0].innings===1&&rows.every((b,i)=>{
+    const prev=rows[i-1]
+    const reset=!prev||prev.ended
+    return !('reconstructed' in b)&&b.batter!=null&&(!prev||b.seq===prev.seq+1)&&
+      b.innings===(reset?(prev?2:1):prev.innings)&&
+      b.runs===(reset?0:prev.runs)+b.added&&
+      b.legalBalls===(reset?0:prev.legalBalls)+Number(b.legal)&&
+      b.wickets===(reset?0:prev.wickets)+Number(!!b.dismissal)
+  })
   // A mismatched label cannot change scope. A known phrase still works offline.
   const source=label===intent?'cloudflare':'local'
   const refusal=answer('UNKNOWN',[])
