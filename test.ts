@@ -41,3 +41,42 @@ test('all out, ties, runs and wicket margins',()=>{
   assert.equal(next(all,'4').result,'Delhi Kings won by 10 wickets')
   assert.equal(play([...Array(60).fill('1'),...Array(60).fill('0')]).result,'Mumbai Waves won by 60 runs')
 })
+
+import {scorecard} from './card.ts'
+test('extras, batter credit, wicket and stand reconcile',()=>{
+  const rows:Ball[]=[]
+  for(const e of ['Wd','Nb4','B','Lb','W','6'])rows.push(next(rows.at(-1),e))
+  const [c]=scorecard(rows)
+  assert.deepEqual(c.extras,{wide:1,noBall:1,bye:1,legBye:1})
+  assert.deepEqual([c.runs,c.bowling[0].runs,c.bowling[0].wickets,c.batting[0].fours],[14,12,1,1])
+  assert.deepEqual(c.partnerships.map(p=>p.runs),[8,6])
+  assert.equal(c.falls[0].score,8)
+})
+test('100 seeded T10 matches reconcile at each innings boundary',()=>{
+  let seed=127, last:Ball|undefined
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32)
+  for(let i=0;i<100;i++){
+    const match:Ball[]=[]
+    do{
+      const b:Ball=next(last,undefined,random)
+      assert.notEqual(b.batter,b.partner)
+      assert.equal(b.seq,(last?.seq??0)+1)
+      assert.equal(b.cycle,i+1)
+      assert(b.legalBalls<=60 && b.wickets<=10 && b.over<=10)
+      if(b.freeHit)assert.equal(b.dismissal,null)
+      match.push(b)
+      last=b
+    }while(!last.result)
+    const cards=scorecard(match)
+    assert.equal(cards.length,2)
+    for(const c of cards){
+      const sums=(arr:{runs:number}[])=>arr.reduce((x,p)=>x+p.runs,0)
+      assert.equal(sums(c.batting)+Object.values(c.extras).reduce((a,n)=>a+n),c.runs)
+      assert.equal(sums(c.bowling)+c.extras.bye+c.extras.legBye,c.runs)
+      assert.equal(sums(c.partnerships),c.runs)
+      assert.equal(sums(c.overTotals),c.runs)
+      assert.equal(c.falls.length,c.wickets)
+      assert.equal(c.bowling.reduce((v,p)=>v+p.wickets,0),c.wickets)
+    }
+  }
+})
