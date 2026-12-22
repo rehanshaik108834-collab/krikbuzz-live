@@ -19,3 +19,19 @@ self.addEventListener('fetch',event=>{
   if(!files.includes(path))return
   event.respondWith(caches.open(version).then(async cache=>(await cache.match(path))||fetch(req)))
 })
+self.addEventListener('push',event=>{
+  if(!event.data)return
+  const {title,body,seq}=event.data.json()
+  event.waitUntil(self.registration.showNotification(title,{
+    body,tag:'demo-wicket-'+seq,icon:'/icon-192.png'
+  }))
+})
+self.addEventListener('notificationclick',event=>{
+  event.notification.close()
+  event.waitUntil((async()=>{
+    const tabs=await self.clients.matchAll({type:'window'})
+    const match=tabs.find(tab=>new URL(tab.url).pathname==='/')
+    if(match)return match.focus()
+    return self.clients.openWindow('/')
+  })())
+})

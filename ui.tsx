@@ -1,3 +1,4 @@
+import {Alerts} from './Alerts.tsx'
 import {Install} from './Install.tsx'
 import React,{useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -57,7 +58,7 @@ function Match(){
           {cached?<div className="panel waiting">Predictions and rankings resume when connected.</div>:<Predict key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={signIn}/> }
         </aside>
       </div>:<div className="panel waiting" role="status">{offline?'No saved match yet. Connect once to save the scorecard.':'Connecting to the live match…'}</div>}
-      <Install saved={saved}/>
+      <Install saved={saved}><Alerts session={session} signIn={signIn} live={live}/></Install>
     </main>
   </>
 }
