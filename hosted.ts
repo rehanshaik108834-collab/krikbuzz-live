@@ -20,18 +20,22 @@ export async function caption(ball:Ball,request=infer){
 }
 
 // Single simulator writer. Debit before requesting so a crash cannot erase usage.
-export function dispatcher(reserve:()=>Promise<boolean>,refund:(cost:number)=>Promise<void>,request=infer){
-  let busy=false, retryAt=0
+export function dispatcher(reserve:()=>Promise<boolean>,refund:(cost:number)=>Promise<void>,request=infer,now=Date.now){
+  let busy=false, retryAt=0, failures=0
   return async(ball:Ball):Promise<Caption>=>{
-    if(busy||Date.now()<retryAt)return fallback(ball)
+    if(busy||now()<retryAt)return fallback(ball)
     busy=true
     try{
       if(!await reserve())return fallback(ball)
       const {verified,cost}=await caption(ball,request)
       if(cost!==null)await refund(cost)
+      failures=0
       return verified
-    }catch{
-      retryAt=Date.now()+60000
+    }catch(error){
+      const restricted=error instanceof Error&&/\b(401|403|429)\b/.test(error.message)
+      const delay=restricted?60000:Math.min(60000,2000*2**Math.min(failures,5))
+      failures++
+      retryAt=now()+delay
       return fallback(ball)
     }finally{busy=false}
   }

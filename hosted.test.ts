@@ -28,3 +28,18 @@ test('quota, concurrency and provider failure bound requests',async()=>{
   assert.deepEqual(await run(ball),fallback(ball))
   assert.equal(calls,1)
 })
+test('a transient provider error can recover by the next ball, while quota failures back off',async()=>{
+  for(const [code,delay] of [[503,2000],[429,60000],[403,60000]]){
+    let time=0,calls=0
+    const run=dispatcher(allow,noop,async()=>{
+      if(!calls++)throw Error('Workers AI HTTP '+code)
+      return {text:'1',cost:0.1,ms:10}
+    },()=>time)
+    assert.equal((await run(ball)).source,'local')
+    time=delay-1
+    assert.equal((await run(ball)).source,'local')
+    time=delay
+    assert.equal((await run(ball)).source,'granite')
+    assert.equal(calls,2)
+  }
+})
