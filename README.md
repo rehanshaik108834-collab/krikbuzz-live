@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live locally. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening and public hosting are pending.
+Local build. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live locally. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening is verified locally in Chromium. Public hosting is pending.
 
 ## Run locally
 
@@ -120,3 +120,24 @@ The live score, batting pair, current over and next pick share one snapshot. The
 With the local container running, run node catchup-probe.ts and node probe.ts. Both also accept a deployed origin. The catch-up probe disconnects for eight seconds and deliberately leaves a second gap between the snapshot and socket handshake. It compares the entire received range with stored history. pnpm test includes rendered component and recovery checks.
 
 Codex assisted with the layout, original inline stadium illustration, replay cursor and tests. Before release, visually check 320 px, 390 px, tablet and desktop widths, keyboard navigation, zoom, screen reader announcements and offline recovery in a browser.
+
+## Offline app, voice and wickets
+
+Build with pnpm build or Docker Compose so the build step generates dist/sw.js. Use localhost for development or HTTPS for deployment. Open the site online, wait for Offline scorecard ready and install from the app button when offered or use the browser's Add to Home Screen option. Close old tabs after an update so the new worker can activate.
+
+The service worker precaches only the public shell, icons, manifest and versioned build assets. The app saves the current cycle of public deliveries in localStorage after sync. It reconstructs batting, bowling, partnerships, extras and dismissals with the same scorecard function used online. Account tokens, picks, questions and chat are excluded. The stored copy is device-local and can be evicted. A first visit needs connectivity. On offline reopening the app labels the saved delivery and its time, opens Scorecard and disables live actions. Reconnecting retrieves a fresh snapshot. Ordered catch-up uses the tab cursor when available.
+
+Ask → Speak question uses browser speech recognition in en-IN when supported. Start explicitly, allow microphone access, review or edit the transcript and press Ask. The recognizer may use an online browser service. Typed questions remain available if voice fails.
+
+Wicket alerts are opt-in for signed-in fans on supported browsers. Enable them below the match on the device to receive public demo wickets for ten minutes, including across loops. Stop alerts there even after sign-out. The simulator sends notifications asynchronously on committed wickets only. Subscriptions are stored in PostgreSQL and inactive entries are cleaned up on subsequent wickets. The server generates a persistent VAPID key pair in PostgreSQL. Keep database backups private. Set VAPID_SUBJECT in .env to a real mailto contact or public HTTPS URL before deployment. Apple rejects the localhost subject. Enabled endpoint hosts are FCM, Mozilla and Apple. Delivery depends on device, permission and push service. Subscriptions expire on the server and pending notifications have a 30-second TTL.
+
+### Phase 7 verification
+
+Run pnpm test and docker compose up -d --build web first. In PowerShell, run the following from the repository root.
+
+    docker compose run --rm --no-deps web node --test alerts.integration.ts
+    docker build -f Dockerfile.browser -t krikbuzz-browser-test .
+    $web = docker compose ps -q web
+    Get-Content offline.browser.mjs -Raw -Encoding utf8 | docker run --rm -i --network "container:$web" krikbuzz-browser-test node --input-type=module
+
+Codex assisted with PWA assets, worker, device controls and tests. Isolated Chromium checked real offline reload and ordered reconnection, the shell allowlist, dialog Escape and horizontal overflow at 320, 390, 768 and 1280 pixels. Speech and push events were simulated. The subscription test used a temporary database without dispatching to a real device. Verify install, microphone input and background push on physical devices using the final HTTPS origin before claiming those bonuses.
