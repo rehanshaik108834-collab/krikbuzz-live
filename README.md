@@ -39,3 +39,7 @@ Codex assisted with the engine, scorecard and tests. A failing test revealed tha
 ## Commentary feasibility
 
 See [local test conditions and evidence](benchmarks/README.md). Codex assisted with the benchmark and review of model outputs. The benchmark is separate from the running match.
+
+## Workers AI evaluation
+
+Codex prepared synthetic intent, moderation and commentary cases plus a token-based cost model. See [benchmark instructions and limitations](benchmarks/workers.md). Local tests use mocked responses and do not establish hosted model quality.
