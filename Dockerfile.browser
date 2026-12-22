@@ -1,0 +1,4 @@
+FROM node:24-bookworm-slim
+WORKDIR /test
+RUN npm install --no-audit --no-fund playwright-core@1.55.0 @sparticuz/chromium@140.0.0
+RUN apt-get update && apt-get install -y --no-install-recommends libnss3 libatk-bridge2.0-0 libx11-6 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2 libcups2 libxkbcommon0 fonts-liberation

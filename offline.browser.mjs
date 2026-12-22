@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import chromium from '@sparticuz/chromium'
+import {chromium as playwright} from 'playwright-core'
+
+const browser=await playwright.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true})
+try{
+  const context=await browser.newContext({viewport:{width:390,height:844}})
+  const page=await context.newPage()
+  const errors=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  page.setDefaultTimeout(15000)
+  await page.goto('http://localhost:8080/')
+  const live=page.locator('.signal.on')
+  await live.waitFor()
+  await page.getByText('Offline scorecard ready').waitFor()
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+  const paths=await page.evaluate(async()=>{
+    const cache=await caches.open((await caches.keys()).find(k=>k.startsWith('krikbuzz-shell-')))
+    return (await cache.keys()).map(r=>new URL(r.url).pathname)
+  })
+  assert.ok(paths.includes('/')&&paths.includes('/app.webmanifest')&&paths.some(p=>p.endsWith('.js'))&&paths.some(p=>p.endsWith('.css')))
+  assert.ok(paths.every(p=>!p.startsWith('/api')))
+  const button=name=>page.getByRole('button',{name,exact:true})
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:840})
+    for(const view of ['Commentary','Scorecard','Fan chat','Ask']){
+      await page.locator('nav button').filter({hasText:view}).click()
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+view)
+    }
+    const placement=await page.evaluate(()=>{
+      const score=document.querySelector('.hero').getBoundingClientRect()
+      const pick=document.querySelector('.predict').getBoundingClientRect()
+      return innerWidth<=860?pick.top>=score.bottom:pick.left>=score.right
+    })
+    assert.ok(placement)
+  }
+  await button('Sign in').click()
+  await page.locator('dialog[open]').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('dialog').waitFor({state:'hidden'})
+  await button('Scorecard').click()
+  await page.locator('.card table').first().waitFor()
+  await context.setOffline(true)
+  await page.locator('.notice').waitFor()
+  const before=await page.locator('.card').innerText()
+  await page.reload({waitUntil:'domcontentloaded'})
+  await page.locator('.notice').waitFor()
+  assert.equal(await page.locator('.signal').innerText().then(s=>s.toLowerCase()),'offline')
+  assert.equal(await page.locator('.card').innerText(),before)
+  assert.equal(await page.locator('.predict').count(),0)
+  await page.waitForTimeout(8200)
+  assert.equal(await page.locator('.card').innerText(),before)
+  await context.setOffline(false)
+  await live.waitFor()
+  await page.locator('.recap summary').click()
+  const ids=await page.locator('.recap article small').allTextContents()
+  const seq=ids.map(x=>Number(x.split('#').pop()))
+  assert.ok(seq.length>=3&&seq.every((n,i)=>!i||n===seq[i-1]+1))
+  assert.deepEqual(errors,[])
+  console.log({shell:paths.length,widths:[320,390,768,1280],offlineReload:true,seq})
+}finally{await browser.close()}
