@@ -10,7 +10,28 @@ async function get(path:string){
   assert.equal(r.status,200)
   return r.json()
 }
-assert.deepEqual(await get('health'),{status:'ok'})
+// Compare timestamps on a monotonic timeline. A server timestamp is taken
+// between request and response. Keep the narrowest interval on each side
+// of the run. Never subtract an assumed half-RTT from a slow receipt.
+const now=()=>performance.timeOrigin+performance.now()
+async function bounds(){
+  let low=-Infinity,high=Infinity
+  for(let i=0;i<5;i++){
+    const before=now()
+    const r=await fetch(origin+'/api/health',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+    const after=now()
+    assert.equal(r.status,200)
+    assert.deepEqual(await r.json(),{status:'ok'})
+    const stamp=Number(r.headers.get('x-server-time-ms'))
+    assert(stamp>0,'Expected server clock header')
+    low=Math.max(low,stamp-after-1)
+    high=Math.min(high,stamp-before+1)
+  }
+  assert(low<=high,'Server clock discontinuity during calibration')
+  return {low,high}
+}
+const beforeRun=await bounds()
+const raw:number[]=[]
 const [match] = await get('matches')
 assert.equal(match.id,'demo')
 const start:number = match.lastSeq
@@ -46,9 +67,9 @@ function receive(after:number, replayEnd?:number){
       assert.equal(b.seq,after+balls.length+1)
       if(measure){
         latest=Math.max(latest,b.seq)
-        const age=Date.now()-b.generatedAt
+        const age=now()-b.generatedAt
         if(baseline===undefined||b.seq<=baseline)joining.push(age)
-        else maxLatency.push(age)
+        else {raw.push(Date.now()-b.generatedAt);maxLatency.push(age)}
       }
       balls.push(b)
       if(b.seq===end()){socket.close();resolve(balls)}
@@ -63,8 +84,15 @@ assert.equal(joining.length,(baseline-start)*50)
 const replay=await receive(start,baseline+count+1)
 const {balls}=await get('matches/demo/balls?since='+start)
 assert.deepEqual(replay,balls.slice(0,replay.length))
+const afterRun=await bounds()
+const low=Math.max(beforeRun.low,afterRun.low),high=Math.min(beforeRun.high,afterRun.high)
+console.log({rawMinMs:Math.min(...raw),rawMaxMs:Math.max(...raw),rawLate:raw.filter(x=>x>1000).length,
+  beforeRun,afterRun})
+assert(low<=high,'Server and client clocks drifted outside the measured uncertainty')
+const upper=Math.max(beforeRun.high,afterRun.high)
+for(let i=0;i<maxLatency.length;i++)maxLatency[i]=Math.ceil(maxLatency[i]+upper)
 maxLatency.sort((a,b)=>a-b)
 const worst=Math.max(...maxLatency)
 console.log({p50:maxLatency[Math.ceil(maxLatency.length*.5)-1],p99:maxLatency[Math.ceil(maxLatency.length*.99)-1],late:maxLatency.filter(ms=>ms>1000).length})
-console.log({clients:50,receipts:maxLatency.length,start,joining:joining.length,joinWorstMs:Math.max(0,...joining),bestMs:Math.min(...maxLatency),end:replay.at(-1)?.seq,worstMs:worst})
+console.log({clients:50,receipts:maxLatency.length,start,joining:joining.length,joinWorstMs:joining.length?Math.ceil(Math.max(...joining)+upper):0,bestUpperMs:Math.min(...maxLatency),end:replay.at(-1)?.seq,worstUpperMs:worst})
 assert(worst<=1000 && Math.min(...maxLatency)>=0,'Latency or clock skew outside target')
