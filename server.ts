@@ -99,6 +99,15 @@ async function publish(ball:Ball){
   const data=JSON.stringify({type:'commentary',seq:ball.seq,...value})
   broadcast(data)
 }
+// Snapshot before the first tick so recovery never races new requests.
+// Repair the same window sent on WebSocket joins, newest first.
+async function recoverCaptions(){
+  const {rows}=await captions.query('select ball from demo_balls where seq<=$1 order by seq desc limit 100',[head?.seq??0])
+  for(const {ball} of rows){
+    if(ball.batter!==undefined&&!recent.has(ball.seq))await publish(ball)
+  }
+}
+void recoverCaptions().catch(()=>console.warn('Caption recovery failed'))
 async function tick(){
   const previousCycle=head?.cycle
   const ball=next(head)
