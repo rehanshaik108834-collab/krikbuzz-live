@@ -69,5 +69,10 @@ assert.ok(balls.length>=count)
 for(const b of balls.slice(0,count))check(b,lines.get(b.seq)!)
 await observe(true)
 clearTimeout(timer)
+const captions=Array.from(lines.entries()).sort(([a],[b])=>a-b).map(([,c])=>c.line)
+const adjacentRepeats=captions.filter((line,i)=>line===captions[i-1]).length
+const sorted=delays.slice().sort((a,b)=>a-b)
+console.log({distinctLines:new Set(captions).size,adjacentRepeats,
+  medianPatchMs:sorted[Math.ceil(count*.5)-1],p95PatchMs:sorted[Math.ceil(count*.95)-1]})
 console.log({lastSeq,count,generated,local:count-generated,replayed:count,maxPatchDelayMs:Math.max(...delays)})
 if(process.argv.includes('--require-ai'))assert.equal(generated,count)

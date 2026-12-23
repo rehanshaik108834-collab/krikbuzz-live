@@ -115,16 +115,19 @@ const low=Math.max(beforeRun.low,afterRun.low),high=Math.min(beforeRun.high,afte
 console.log({rawMinMs:Math.min(...raw),rawMaxMs:Math.max(...raw),rawLate:raw.filter(x=>x>1000).length,
   beforeRun,afterRun})
 assert(low<=high,'Server and client clocks drifted outside the measured uncertainty')
+const lower=Math.min(beforeRun.low,afterRun.low)
 const upper=Math.max(beforeRun.high,afterRun.high)
+const lowerBounds=maxLatency.map(age=>Math.floor(age+lower))
 for(let i=0;i<maxLatency.length;i++)maxLatency[i]=Math.ceil(maxLatency[i]+upper)
 for(const [index,ms] of maxLatency.entries()){
   if(ms<=1000)continue
+  const lowerMs=lowerBounds[index]
   const receipt=receipts[index]
   const sameBall=maxLatency.filter((_,i)=>receipts[i].seq===receipt.seq)
-  console.log({lateReceipt:receipt,ms,fastestPeerMs:Math.min(...sameBall),lateOnBall:sameBall.filter(x=>x>1000).length})
+  console.log({lateReceipt:receipt,lowerMs,ms,fastestPeerMs:Math.min(...sameBall),lateOnBall:sameBall.filter(x=>x>1000).length})
 }
 maxLatency.sort((a,b)=>a-b)
 const worst=Math.max(...maxLatency)
 console.log({p50:maxLatency[Math.ceil(maxLatency.length*.5)-1],p99:maxLatency[Math.ceil(maxLatency.length*.99)-1],late:maxLatency.filter(ms=>ms>1000).length})
-console.log({clients,receipts:maxLatency.length,start,joining:joining.length,catchupWorstMs:joining.length?Math.ceil(Math.max(...joining)+upper):0,bestUpperMs:Math.min(...maxLatency),end:replay.at(-1)?.seq,worstUpperMs:worst})
+console.log({clients,receipts:maxLatency.length,start,joining:joining.length,oldestJoiningBallAgeMs:joining.length?Math.ceil(Math.max(...joining)+upper):0,bestUpperMs:Math.min(...maxLatency),end:replay.at(-1)?.seq,worstUpperMs:worst})
 assert(worst<=1000 && Math.min(...maxLatency)>=0,'Latency or clock skew outside target')
