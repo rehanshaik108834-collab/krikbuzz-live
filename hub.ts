@@ -4,7 +4,8 @@ import pg from 'pg'
 import {broker,channel} from './bus.ts'
 import {deliveryLog} from './delivery-log.ts'
 import {fanout} from './fanout.ts'
-import {attach} from './replay.ts'
+import {monitorEventLoopDelay} from 'node:perf_hooks'
+import {attach,sharedPage} from './replay.ts'
 import type {Caption} from './hosted.ts'
 import type {Ball} from './score.ts'
 
@@ -48,14 +49,17 @@ setInterval(async()=>{
   busy=true
   try{await log.refresh();checked=Date.now()}catch{failed()}finally{busy=false}
 },350)
+const loop=monitorEventLoopDelay({resolution:10})
+loop.enable()
 const http=createServer((req,res)=>{
   if(req.url!=='/ready'){res.writeHead(404).end();return}
   res.writeHead(Date.now()-checked<6000?200:503,{'Content-Type':'application/json'})
-  res.end(JSON.stringify({id,subscribed,seq:log.head()}))
+  res.end(JSON.stringify({id,subscribed,seq:log.head(),clients:sockets.clients.size,
+    rssMiB:Math.round(process.memoryUsage().rss/1048576),loopP99Ms:loop.percentile(99)/1e6,loopMaxMs:loop.max/1e6}))
 })
 const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
 sockets.on('headers',headers=>{
   headers.push('X-Krikbuzz-Hub: '+id,'X-Krikbuzz-Transport: '+(subscribed?'redis':'recovery'))
 })
-attach(sockets,live,log.head,batch,recent,log.refresh)
+attach(sockets,live,log.head,sharedPage(batch),recent,log.refresh)
 http.listen(8080,()=>console.log('Hub ready',id,log.head()))

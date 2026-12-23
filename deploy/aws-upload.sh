@@ -14,6 +14,17 @@ if [[ $revision == admin-check ]]; then
 fi
 if [[ $revision == hub-status ]]; then
   ssh -T "${opts[@]}" "ubuntu@$ip" 'free -m; df -h /; sudo docker stats --no-stream --format "{{.Name}} {{.MemUsage}}"; if sudo docker inspect krikbuzz-redis-1 >/dev/null 2>&1; then sudo docker exec krikbuzz-redis-1 redis-cli pubsub numsub demo:events; sudo docker exec krikbuzz-redis-1 redis-cli info commandstats | grep cmdstat_publish; fi'
+  ssh -T "${opts[@]}" "ubuntu@$ip" 'sudo docker exec -i krikbuzz-web-1 node --input-type=module -' <<'NODE'
+import pg from 'pg'
+for(const id of ['a','b'])console.log(await (await fetch('http://hub-'+id+':8080/ready')).json())
+const db=new pg.Client()
+await db.connect()
+console.log((await db.query('select source,count(*) from (select source from demo_captions order by seq desc limit 2048) recent group by source')).rows)
+for(const table of ['caption_budget','ask_budget']){
+  console.log(table,(await db.query('select day,used from '+table+' order by day desc limit 2')).rows)
+}
+await db.end()
+NODE
   exit
 fi
 if [[ $revision == probe ]]; then

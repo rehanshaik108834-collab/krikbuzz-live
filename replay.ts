@@ -46,3 +46,16 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
     replay().catch(()=>ws.close(1011,'Replay failed'))
   })
 }
+
+// Share identical in-flight reads only. Cursors and backpressure stay per socket.
+export function sharedPage(read:(after:number,end:number)=>Promise<Ball[]>){
+  const pending=new Map<string,Promise<Ball[]>>()
+  return (after:number,end:number)=>{
+    const key=after+':'+end
+    const existing=pending.get(key)
+    if(existing)return existing
+    const page=read(after,end).finally(()=>pending.delete(key))
+    pending.set(key,page)
+    return page
+  }
+}

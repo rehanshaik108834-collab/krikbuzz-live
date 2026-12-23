@@ -27,3 +27,21 @@ test('fail closed at a missing sequence then catch up on a healthy read',async()
   await log.refresh()
   assert.deepEqual(sent,[1,2,3])
 })
+
+import {sharedPage} from './replay.ts'
+test('100 reconnects share one pending read per range and retry after failures',async()=>{
+  let reads=0
+  const page=sharedPage(async(a,b)=>{
+    reads++
+    if(reads===1)throw Error('outage')
+    return rows.slice(a,b)
+  })
+  await assert.rejects(page(1,4),/outage/)
+  const results=await Promise.all(Array.from({length:100},()=>page(1,4)).concat(page(1,3),page(2,4)))
+  assert.equal(reads,4)
+  assert.ok(results.slice(0,100).every(batch=>batch===results[0]))
+  assert.deepEqual(results[100],rows.slice(1,3))
+  assert.deepEqual(results[101],rows.slice(2,4))
+  await page(1,4)
+  assert.equal(reads,5)
+})
