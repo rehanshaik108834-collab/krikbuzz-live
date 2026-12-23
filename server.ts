@@ -162,7 +162,7 @@ app.get('/api/matches/demo/scorecard',(_,res)=>{
 })
 app.get('/api/matches/demo/balls',async(req,res)=>{
   let pos=cursor(req.query.since)
-  if(pos<0){res.sendStatus(400);return}
+  if(pos<0){res.status(400).json({error:'Invalid delivery cursor.'});return}
   const end=head!.seq
   res.type('json').write('{"balls":[')
   let comma=''
@@ -181,6 +181,13 @@ app.get('/api/matches/demo/balls',async(req,res)=>{
   }
   res.end(']}')
 })
+app.use('/api',(_,res)=>{res.status(404).json({error:'API route not found.'})})
+const apiFailure:express.ErrorRequestHandler=(error,_,res,next)=>{
+  if(res.headersSent){next(error);return}
+  const status=[400,413,415].includes(error.status)?error.status:503
+  res.status(status).json({error:status===503?'Service temporarily unavailable.':'Invalid request body.'})
+}
+app.use('/api',apiFailure)
 app.use(express.static('dist'))
 if(sockets)attach(sockets,live,()=>head!.seq,batch,recent)
 http.listen(8080,()=>console.log('demo ready at',head!.seq))

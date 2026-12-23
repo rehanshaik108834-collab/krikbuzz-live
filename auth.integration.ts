@@ -45,6 +45,14 @@ test('isolated PostgreSQL and HTTP authentication lifecycle',{timeout:45000},asy
   }
   await call('auth/signup',413,{...fan,name:'x'.repeat(5000)})
   const a=await call('auth/signup',200,fan)
+  await call('matches/demo/predictions',400,'{',a.token)
+  await call('matches/demo/wickets',400,'{',a.token)
+  await call('matches/demo/predictions',413,{text:'x'.repeat(3000)},a.token)
+  for(const [path,status] of [['demo/balls?since=-1',400],['missing/balls',404]] as const){
+    const response=await fetch('http://127.0.0.1:8080/api/matches/'+path)
+    assert.equal(response.status,status)
+    assert.equal(typeof (await response.json()).error,'string')
+  }
   assert.deepEqual(a.user,{id:a.user.id,email:'fan@example.org',name:fan.name,role:'fan'})
   assert.match(a.token,/^[\w-]{43}$/)
   await call('auth/signup',409,{...fan,email:a.user.email})
