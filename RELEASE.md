@@ -107,3 +107,19 @@ For Azure skip the Google provisioning steps. Run from PowerShell at the reposit
     docker run --rm -v kb-azure:/root/.azure --mount "type=bind,source=$((Get-Location).Path)\deploy,target=/deploy,readonly" mcr.microsoft.com/azure-cli:latest bash /deploy/azure-check.sh centralindia
 
 The read-only check requires the default student subscription name, enabled status and an active spending limit. A renamed subscription needs manual review. Check the Education portal balance, expiry, regional restrictions and estimated compute, IP, disk and outbound traffic costs through 31 January before provisioning. The check creates no resources. Protect the login volume.
+
+## G2 production check · 23 December 2026 IST
+
+Release 8f9f596 was deployed to the existing Mumbai VM. The [summary endpoint](https://krikbuzz-13-205-161-132.sslip.io/api/matches/demo/summaries) returns a moving window of two innings. Subsequent commits strengthen the probes and document the results.
+
+- Startup recovered both completed innings of match 192. Match 193 produced two live Granite summaries, each with three distinct highlights. Mumbai Waves scored 107/4 and Delhi Kings replied with 89/2. The winning margin was 18 runs. Both reports matched HTTP history and the corresponding WebSocket events. Play continued through deliveries 23711 and 23772 respectively.
+- Chromium displayed the first report at 23710 without a reload and restored it on refresh. Both reports could be navigated by keyboard at 320, 390, 768 and 1280 pixels. The offline scorecard reopened and replayed 23728–23730.
+- The 50-client public test covered deliveries 23701–23736, including the innings break. All 1,800 live receipts matched, with a 462 ms raw maximum and a 265 ms clock-adjusted upper estimate. A separate reconnect recovered 23739–23741. These samples do not guarantee future network latency.
+- The API regression tests checked 512 deliveries, simultaneous picks, moderation, rate limits, account roles for guests and fans, Ask, and per-ball commentary. Local tests passed across 54 application cases and four AWS checks.
+- G2 uses the existing Workers Free allocation. No new host was provisioned. The temporary deployment SSH rule was removed.
+
+Repeat the live checks from PowerShell with the repository root as the working directory.
+
+    $site = 'https://krikbuzz-13-205-161-132.sslip.io'
+    node summary-probe.ts $site --live --require-ai
+    Get-Content summary.browser.mjs -Raw -Encoding utf8 | docker run --rm -i -e TEST_ORIGIN=$site -e WAIT_FOR_FINISH=yes krikbuzz-browser-test node --input-type=module
