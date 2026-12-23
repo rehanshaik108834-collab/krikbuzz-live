@@ -2,7 +2,24 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
-## Physical phone checks still pending
+## Phase 11 complete
+
+Rehan tested the [live demo](https://krikbuzz-13-205-161-132.sslip.io/) on a physical Android phone using Chrome and reported **8/8 passed** with no issues.
+
+| Manual check | Result |
+|---|---|
+| Installed the PWA on the phone | Pass |
+| Closed and reopened the app offline and viewed the saved scorecard | Pass |
+| Reconnected and saw smart catch-up restore live play | Pass |
+| Spoke a question and verified the transcript | Pass |
+| Received a correct answer to the spoken question | Pass |
+| Received a background wicket notification with the phone locked | Pass |
+| Tapped the notification and opened the app | Pass |
+| Checked mobile layout and interactions | Pass |
+
+## Repeat testing
+
+The procedure below also includes screen-reader and microphone denial checks. These were outside the eight reported results.
 
 Open the site online and complete any pending update prompt before testing offline access. Record device, OS, browser version, time and observed result. Keep credentials and subscription data private.
 
@@ -63,6 +80,6 @@ All streams matched stored sequence history. The longer clock-checked run failed
 
 - Account, picks, moderation, Ask and notification integration tests run in isolated PostgreSQL databases. Cloudflare was enabled for Ask and moderation. The daily database counters are estimates. Multiple deployments share the provider allowance.
 - Granite writes each call from a role and outcome. A failed check, quota cap or provider failure produces a labelled local fallback. The constrained format limits creative variation. Ask intentionally refuses unsupported scopes.
-- Microphone input and push events were simulated. Test native installation, speech and background alerts on supported physical devices before claiming those bonuses. The later G1 release adds two Redis-backed WebSocket gateways while keeping one simulator. See RELEASE.md.
+- Microphone input and push events were simulated. Rehan later verified these features on Android Chrome. The later G1 release adds two Redis-backed WebSocket gateways while keeping one simulator. See RELEASE.md.
 - Keep the reserved IP, database volume and Free Plan active through 31 January. Monitor actual credits, disk and lastSeq. A single server can be interrupted by restarts.
 - No Git push, repository publication or form submission was performed. Current commits cover 22 and 23 December IST. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.

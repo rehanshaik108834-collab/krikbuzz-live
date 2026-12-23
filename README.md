@@ -162,7 +162,7 @@ Run pnpm test and docker compose up -d --build web first. In PowerShell, run the
     $web = docker compose ps -q web
     Get-Content offline.browser.mjs -Raw -Encoding utf8 | docker run --rm -i --network "container:$web" krikbuzz-browser-test node --input-type=module
 
-Codex assisted with PWA assets, worker, device controls and tests. Isolated Chromium checked real offline reload and ordered reconnection, the shell allowlist, dialog Escape and horizontal overflow at 320, 390, 768 and 1280 pixels. Speech and push events were simulated. The subscription test used a temporary database without dispatching to a real device. Verify install, microphone input and background push on physical devices using the final HTTPS origin before claiming those bonuses.
+Codex assisted with PWA assets, worker, device controls and tests. Isolated Chromium checked real offline reload and ordered reconnection, the shell allowlist, dialog Escape and horizontal overflow at 320, 390, 768 and 1280 pixels. Speech and push events were simulated. The subscription test used a temporary database without dispatching to a real device. Rehan separately confirmed installation, voice input and locked-screen wicket alerts on Android Chrome. See the [eight manual checks](READINESS.md#phase-11-complete).
 
 ## Release and AI usage log
 
