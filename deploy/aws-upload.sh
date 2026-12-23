@@ -12,6 +12,10 @@ if [[ $revision == admin-check ]]; then
   ssh -T "${opts[@]}" "ubuntu@$ip" "sudo docker exec -i krikbuzz-web-1 node --input-type=module - https://$host"
   exit
 fi
+if [[ $revision == hub-status ]]; then
+  ssh -T "${opts[@]}" "ubuntu@$ip" 'free -m; df -h /; sudo docker stats --no-stream --format "{{.Name}} {{.MemUsage}}"; if sudo docker inspect krikbuzz-redis-1 >/dev/null 2>&1; then sudo docker exec krikbuzz-redis-1 redis-cli pubsub numsub demo:events; sudo docker exec krikbuzz-redis-1 redis-cli info commandstats | grep cmdstat_publish; fi'
+  exit
+fi
 if [[ $revision == probe ]]; then
   ssh -T "${opts[@]}" "ubuntu@$ip" "sudo docker exec -i krikbuzz-web-1 node --input-type=module-typescript - https://$host 12"
   exit
