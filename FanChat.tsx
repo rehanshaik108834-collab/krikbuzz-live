@@ -4,7 +4,8 @@ import type {Session} from './Account.tsx'
 
 import {mergeChat} from './chatHistory.ts'
 const url='/api/matches/demo/chat'
-export function FanChat({session,live,messages,update,expire}:{
+export function FanChat({session,live,messages,update,expire,signIn}:{
+  signIn:()=>void,
   session:Session|null,live:boolean,messages:Message[],
   update:React.Dispatch<React.SetStateAction<Message[]>>,expire:()=>void
 }){
@@ -36,7 +37,7 @@ export function FanChat({session,live,messages,update,expire}:{
     report('')
     try{
       const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+session.token,
-        'Content-Type':'application/json'},body:JSON.stringify({text:draft}),signal:AbortSignal.timeout(12000)})
+        'Content-Type':'application/json'},body:JSON.stringify({text:draft}),signal:AbortSignal.timeout(20000)})
       if(r.status===401){expire();return}
       const data=await r.json()
       if(!r.ok){
@@ -56,13 +57,13 @@ export function FanChat({session,live,messages,update,expire}:{
         onChange={e=>write(e.target.value)} placeholder="Join the conversation"/>
         <button disabled={!live||sending||!draft.trim()}>{sending?'Checking…':'Send'}</button></div>
       <small>Cloudflare AI checks messages before they appear. Keep personal details private.</small>
-    </form>:<p>Sign in above to send messages.</p>}
+    </form>:<button className="join" disabled={!live} onClick={signIn}>Sign in to chat</button>}
     {error&&<div role="alert">{error}</div>}
     <div role="status">{live?history:'Reconnecting…'}{live&&history==='Could not load chat.'&&
       <button onClick={()=>reload(n=>n+1)}>Retry</button>}</div>
     {!history&&!messages.length&&<p>No messages yet. Start the conversation.</p>}
     <div role="log" aria-label="Approved messages" aria-relevant="additions">
-      {messages.map(m=><p key={m.id}><strong>{m.name}{session?.user.id===m.userId?' (you)':''}</strong>
+      {messages.map(m=><p key={m.id}><span className="avatar" aria-hidden="true">{Array.from(m.name)[0]?.toUpperCase()}</span><strong>{m.name}{session?.user.id===m.userId?' (you)':''}</strong>
         <small> · {new Date(m.sentAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small><br/>{m.text}</p>)}
     </div>
   </div>

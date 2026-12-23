@@ -63,8 +63,8 @@ em{display:inline-grid;place-items:center;height:36px;min-width:36px;padding:0 4
 .extra{background:#fff2cd;color:#835412}
 .empty{border:1px dashed #b8c8d6;background:none}
 .predict,.ranks{padding:var(--pad)}
-.predict{background:linear-gradient(120deg,#f4ffe9,#fff 72%);border-color:#c7e3c9}
-.kicker{color:var(--green);gap:7px}
+.predict{background:linear-gradient(150deg,#eaf0ff 0%,white 52%);border-color:#cdd9f4}
+.kicker{color:var(--accent);gap:7px;letter-spacing:0;text-transform:none;font-size:14px}
 .kicker svg{flex:none}
 .kicker small{margin-left:auto;background:#d9fac2;color:#195633;padding:4px 10px;border-radius:24px;letter-spacing:0;text-transform:none;font-weight:700}
 h3{justify-content:space-between;font-size:20px;letter-spacing:-.5px;gap:6px}
@@ -72,9 +72,13 @@ small{color:var(--muted);font-size:13px;letter-spacing:0;font-weight:450}
 .predict h3{margin:14px 0 2px;font-size:24px}
 .options{gap:8px;margin:18px 0 12px}
 .options button,.account button{flex:1}
-.predict .options button{padding:6px;background:white;border:1px solid #bbcec6;font-size:19px;min-height:54px}
-.predict .options button:not(:disabled):hover{background:var(--lime)}
-.predict .options button[aria-pressed=true],.account button[aria-expanded=true]{background:var(--ink);color:var(--lime)}
+.predict .options button{padding:6px;background:white;border:1px solid #bdcae3;font-size:19px;min-height:52px}
+.predict .options button:not(:disabled):hover{border-color:var(--accent);color:var(--accent);background:var(--tint)}
+.predict .options button[aria-pressed=true]{border-color:var(--accent);color:#1539c7;box-shadow:inset 0 0 0 1px var(--accent);background:#e7eeff}
+.lock,.locked,.join{display:grid;place-items:center;width:100%;border-radius:10px;min-height:44px;font-weight:700;color:white;background:var(--accent)}
+.lock:disabled{background:#e7ecf6;color:var(--muted)}
+.locked{color:var(--green);background:#dcf9eb}
+.account button[aria-expanded=true]{background:var(--ink);color:var(--lime)}
 .predict [role=status],details,.ranks,.chat label{font-size:14px}
 .predict details{border-top:1px solid var(--rule);margin-top:14px}
 summary{padding:12px 0}
@@ -90,12 +94,19 @@ th,td{padding:12px 5px;text-align:right;border-bottom:1px solid var(--rule)}
 th:first-child{text-align:left;overflow-wrap:anywhere}
 th small,article small{display:block}
 thead{font-size:12px;color:var(--muted)}
-.ranks tbody tr:first-child{background:#f0fbe9}
+.emptyBoard small{display:block;margin-top:4px}
+.rankno,.avatar{display:inline-grid;place-items:center;height:28px;min-width:28px;margin-right:6px;border-radius:50%;font-weight:750;background:#eef2fa;color:var(--muted)}
+tr:first-child .rankno{background:#fff0b7;color:#79510b}
+tr:nth-child(2) .rankno{background:#dde6f4;color:#3f5273}
+tr:nth-child(3) .rankno{background:#f9ded0;color:#8a4626}
+.ranks .mine{background:var(--mint)}
+.ranks td:last-child{color:var(--accent)}
 .ranks td:last-child{font-weight:bold}
 nav{padding:0 12px;border-bottom:1px solid var(--rule)}
 nav button{flex:auto;border-radius:0;background:white;color:var(--muted);padding:14px 5px;border-bottom:3px solid transparent;min-height:56px}
-nav [aria-pressed=true]{color:var(--ink);border-color:#25826a}
-nav svg{color:var(--green);vertical-align:-2px;margin-right:3px}
+nav [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+nav svg{vertical-align:-3px;margin-right:6px}
+@media(max-width:560px){nav .navicon{display:none}nav svg{margin-right:2px}}
 .group{background:#f6f8fa;color:var(--muted);font-size:11px;letter-spacing:1px;justify-content:space-between;padding:10px var(--pad)}
 article{margin:0 var(--pad);border-bottom:1px solid var(--rule);gap:16px;padding:16px 0;font-size:15px}
 article time{font-size:14px;width:32px;color:var(--muted)}
@@ -122,11 +133,18 @@ p{font-size:14px;padding:12px 0;overflow-wrap:anywhere}
 .chat form div,.account>div{gap:8px;margin:10px 0;flex-wrap:wrap}
 .chat input{flex:1;min-width:0}
 input{border:1px solid #9eb1c3;border-radius:10px;background:white;padding:12px}
-.chat form button,.account button[type=submit]{background:var(--ink);color:var(--lime)}
+.chat form button,.account button[type=submit]{background:var(--accent);color:white}
+.chat [role=log] p{padding-left:46px;position:relative}
+.avatar{position:absolute;left:0;top:13px;height:34px;min-width:34px;color:#2946bb;background:var(--tint)}
+.chat [role=log] p:nth-child(even) .avatar{color:var(--green);background:var(--mint)}
+.older{display:block;margin:12px auto;color:var(--accent);background:var(--tint)}
+.stream{scroll-padding-top:64px}
+.wicket-row strong{color:#a61d45}
+.boundary-row strong{color:#1c45ba}
 .chat button:disabled{opacity:.6}
 .chat [role=status],.chat [role=alert]{margin-top:12px}
 .chat .suggestions{display:grid;grid-template-columns:1fr 1fr}
-.ask .suggestions button{background:#edf5f4;color:#105b52}
+.ask .suggestions button{background:var(--tint);color:#1e40b3;text-align:left}
 .ask [aria-live] p:first-child{background:var(--mint);border-radius:12px;padding:14px}
 [role=alert]{color:#a32240}
 dialog{border:0;border-radius:20px;padding:24px;color:var(--ink);width:min(420px,94%);max-width:94%}
@@ -142,7 +160,7 @@ dialog::backdrop{background:#071832a8}
  .layout{display:flex;flex-direction:column;align-items:stretch;gap:14px}
  .primary,.rail{display:contents}
  .hero{order:1}.recap{order:2}.predict{order:3}.stream{order:4}.ranks{order:5}
- .stream{max-height:66vh;overflow:auto}
+ .stream{max-height:74vh;max-height:74svh;overflow:auto}
  nav{position:sticky;top:0;background:white;z-index:1}
  .predict h3{margin:6px 0 0;font-size:20px}
  .predict .options{margin:10px 0}
@@ -199,13 +217,13 @@ dialog::backdrop{background:#071832a8}
 .install button{background:#10243b;color:var(--lime)}.notice{overflow-wrap:anywhere}.notice button{font-size:13px}.login:disabled{opacity:.65}
 .voice small{flex:1;min-width:140px}.ask .voice button{background:#e5f7ee;color:#075f4f}
 
-.innings-review{order:3;border-color:#b9dcd5}
-.innings-review summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:13px var(--pad);background:#f1faf7}
+.innings-review{border-color:#cdd9f4}
+.innings-review summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:13px var(--pad);background:linear-gradient(110deg,#f9fbff,#ecf2ff)}
 .innings-review summary::-webkit-details-marker{display:none}
 .innings-review summary:focus-visible{outline-offset:-4px}
-.innings-review summary small{display:block;color:var(--green);font-size:12px;font-weight:650}
+.innings-review summary small{display:block;color:#3751ab;font-size:12px;font-weight:650}
 .innings-review summary strong{display:block;font-size:15px;margin-top:3px}
-.innings-review summary>span:last-child{margin-left:auto;color:var(--green);font-size:13px;white-space:nowrap}
+.innings-review summary>span:last-child{margin-left:auto;color:var(--accent);font-size:13px;white-space:nowrap}
 .innings-review summary>span:last-child:after{content:'';display:inline-block;margin:0 2px 3px 9px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .innings-review[open] summary>span:last-child:after{transform:rotate(225deg);margin-bottom:0}
 .review-body{padding:14px var(--pad)}
@@ -228,4 +246,47 @@ dialog::backdrop{background:#071832a8}
  .signal{overflow-wrap:anywhere}
  .install{grid-template-columns:1fr;gap:12px}
  .install>div+div{border-top:1px solid var(--rule);padding-top:12px}
+}
+
+/* Scorecard, controls and live state changes */
+.card h3 .crest{width:25px;vertical-align:-6px;margin-right:7px}
+.card table{margin-top:12px}
+.card thead,.ranks thead{background:#f5f7fc}
+.card th:first-child,.ranks th:first-child{padding-left:8px}
+.card td:last-child,.card thead th:last-child{padding-right:8px}
+.card tbody td:nth-child(2){font-weight:750}
+.chart{margin:18px 0}
+.chart figcaption{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}
+.chart figcaption small{color:#a61d45;font-size:12px}
+.chart ol{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.chart li{text-align:center;position:relative}
+.chart li div{height:110px;background:#f3f6fb;border-radius:6px;display:flex;align-items:end;justify-content:center}
+.chart b{display:block;position:relative;background:#4263dc;color:var(--ink);width:70%;border-radius:4px 4px 0 0;min-height:3px;max-width:32px}
+.chart b span{position:absolute;font-size:12px;top:-21px;inset-inline:0}
+.chart i{position:absolute;right:-4px;top:-4px;background:#b71847;color:white;font:700 10px/15px "DM Sans",sans-serif;width:15px;border-radius:100%;box-shadow:0 0 0 1px white}
+.chart small{font-size:12px}
+input:focus-visible{border-color:var(--accent)}
+dialog{max-height:90svh;box-shadow:0 20px 96px #08173342}
+.dialogTitle{border-bottom:1px solid var(--rule);padding-bottom:8px}
+.account button[aria-expanded=false]{color:var(--muted)}
+.account button[type=submit]{min-width:120px}
+button:disabled:not([aria-pressed=true]){cursor:not-allowed}
+nav button:focus-visible{outline-color:var(--accent)}
+.chat .suggestions button:hover{background:#dee7ff}
+@media(max-width:560px){
+ .card h3{font-size:17px;flex-wrap:wrap}
+ .card h3 small{font-size:12px}
+ .chart li div{height:88px}
+ .chart b span{font-size:11px}
+ .ranks .rankno{min-width:21px;height:21px;margin-right:2px}
+ .install,dialog{padding:16px}
+ .rules summary,.jump{min-height:44px}
+ .chat .suggestions{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+ main.wrap{padding-bottom:max(32px,env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ .view:not([hidden]),dialog[open],.locked,.recap,.review-body,.card,.install,.balls em:not(.empty){animation:reveal .18s ease-out}
+ button:not(:disabled):active{transform:scale(.98)}
+ .options button,.lock{transition:color .15s,background .15s,border-color .15s,transform .15s}
 }

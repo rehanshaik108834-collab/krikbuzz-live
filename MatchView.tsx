@@ -67,15 +67,31 @@ export function DeliveryList({rows}:{rows:Delivery[]}){
 }
 export function Commentary({rows}:{rows:Delivery[]}){
   const [frozen,hold]=useState<Delivery[]|null>(null)
+  const [limit,expand]=useState(18)
+  function resume(){
+    hold(null)
+    expand(18)
+  }
+  const visible=frozen??rows
   const count=frozen?rows[0].seq-frozen[0].seq:0
   return <>
     <div className="reading">
       <small>{frozen?'Reading at #'+frozen[0].seq:'Latest first'}</small>
-      <button aria-pressed={!!frozen} onClick={()=>hold(frozen?null:rows)}>
+      <button aria-pressed={!!frozen} onClick={()=>frozen?resume():hold(rows)}>
         {frozen?'Resume live'+(count>0?' · '+count+' new':''):'Pause feed'}
       </button>
     </div>
-    <DeliveryList rows={frozen??rows}/>
+    <DeliveryList rows={visible.slice(0,limit)}/>
+    {limit<visible.length&&<button className="older" onClick={()=>{
+      if(!frozen)hold(rows)
+      expand(n=>n+18)
+    }}>Show earlier balls · {visible.length-limit} remaining</button>}
+    {frozen&&<button className="older" onClick={e=>{
+      const stream=e.currentTarget.closest('.stream')
+      stream?.querySelector<HTMLButtonElement>('nav [aria-pressed=true]')?.focus()
+      stream?.scrollTo(0,0)
+      resume()
+    }}>Return to live feed ↑</button>}
   </>
 }
 export function Recap({rows,dismiss}:{rows:Delivery[],dismiss:()=>void}){

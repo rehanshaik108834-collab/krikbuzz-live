@@ -4,6 +4,7 @@ import {Install} from './Install.tsx'
 import React,{useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Account,type Session} from './Account.tsx'
+import type {Bucket,Window} from './prediction.ts'
 import {Predict} from './Predict.tsx'
 import {Ask} from './Ask.tsx'
 import {FanChat} from './FanChat.tsx'
@@ -15,7 +16,17 @@ import './style.css'
 function Match(){
   const {centre,saved,reports,messages,update,revision,status,missed,dismiss,retry}=useMatch()
   const [session,save]=useState<Session|null>(null)
-  const [view,show]=useState(navigator.onLine?'Commentary':'Scorecard')
+  const [draft,choose]=useState<(Window & {bucket:Bucket})|null>(null)
+  const [view,selectView]=useState(navigator.onLine?'Commentary':'Scorecard')
+  const stream=useRef<HTMLElement>(null)
+  function show(next:string){
+    selectView(next)
+    const panel=stream.current
+    if(!panel)return
+    panel.scrollTop=0
+    const {top}=panel.getBoundingClientRect()
+    if(top<0||top>window.innerHeight*.55)panel.scrollIntoView({block:'start'})
+  }
   const [tools,toggleTools]=useState(false)
   const [opened,open]=useState(false)
   const dialog=useRef<HTMLDialogElement>(null)
@@ -44,7 +55,7 @@ function Match(){
     </div></header>
     <dialog ref={dialog} onClose={()=>open(false)} aria-label="Fan account">
       <div className="dialogTitle">Fan account<button aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button></div>
-      {opened&&<Account key={id} session={session} save={s=>{save(s);dialog.current?.close()}}/>}
+      {opened&&<Account key={id} session={session} save={s=>{if(!s)choose(null);save(s);dialog.current?.close()}}/>}
     </dialog>
     <section id="device" className="wrap" hidden={!tools} aria-label="Match on this device">
       <Install saved={saved}><Alerts session={session} signIn={signIn} live={live}/></Install>
@@ -58,19 +69,22 @@ function Match(){
           <Score current={centre.current} saved={cached}/>
           {!!gap&&<Recap key={missed[0].seq} rows={missed} dismiss={dismiss}/>}
           {live&&<InningsReview reports={reports}/>}
-          <section className="panel stream">
+          <section ref={stream} className="panel stream" aria-label="Match details">
             <nav aria-label="Match views">{['Commentary','Scorecard','Fan chat','Ask'].map(v=>
-              <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v==='Ask'&&<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+              <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>
+                {v!=='Ask'&&<svg className="navicon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={v==='Commentary'?'M4 6h16M4 12h12M4 18h8':v==='Scorecard'?'M4 4h16v16H4zM4 10h16M10 10v10':'M5 4h14q2 0 2 2v10q0 2-2 2h-9l-5 3v-3q-2 0-2-2V6q0-2 2-2M8 10h8M8 14h4'}/>
+                </svg>}{v==='Ask'&&<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
                 <path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q20 4 24 5Q20 6 19 10Q18 6 14 5Q18 4 19 0"/>
               </svg>}{v}</button>)}</nav>
-            <div hidden={view!=='Fan chat'}><FanChat key={id} session={session} live={live} messages={messages} update={update} expire={expire}/></div>
-            <div hidden={view!=='Ask'}><Ask visible={view==='Ask'} key={id} session={session} live={live} expire={expire}/></div>
+            <div className="view" hidden={view!=='Fan chat'}><FanChat signIn={signIn} key={id} session={session} live={live} messages={messages} update={update} expire={expire}/></div>
+            <div className="view" hidden={view!=='Ask'}><Ask visible={view==='Ask'} key={id} session={session} live={live} expire={expire}/></div>
             {view==='Scorecard'&&<Scorecard current={centre.current}/>}
             {view==='Commentary'&&<Commentary rows={centre.recent}/>}
           </section>
         </div>
         <aside className="rail" aria-label="Fan competition">
-          {cached?<div className="panel waiting">Predictions and rankings resume when connected.</div>:<Predict key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={signIn}/> }
+          {cached?<div className="panel waiting">Predictions and rankings resume when connected.</div>:<Predict draft={draft} choose={choose} key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={signIn}/> }
         </aside>
       </div>:<div className="panel waiting" role="status">{offline?'No saved match yet. Connect once to save the scorecard.':'Connecting to the live match…'}</div>}
       {ball&&<a className="back" href="#match">Back to score ↑</a>}
