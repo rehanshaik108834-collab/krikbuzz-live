@@ -27,7 +27,7 @@ test('50 shared clients are spread over 196ms without delaying another address',
   assert.deepEqual(other.sent,['ball','board','caption'])
   assert.equal(peers[2].sent.length,0)
   while(tasks.length)tasks.shift()!.run()
-  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pings,4)}
+  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pings,8)}
 })
 test('rejoining peers avoid scheduled duplicates and slow peers are disconnected',()=>{
   const {tasks,live,connect}=setup()
@@ -67,7 +67,21 @@ test('two balanced hubs schedule 50 distinct slots within 100ms',()=>{
     const {tasks,live,connect}=setup(offset)
     const peers=Array.from({length:25},()=>connect('shared'))
     live.broadcast('ball',true)
-    return [...peers.filter(p=>p.sent.length).map(()=>0),...tasks.filter(t=>t.ms!==15).map(t=>t.ms)]
+    return [...peers.filter(p=>p.sent.length).map(()=>0),...tasks.slice(peers.filter(p=>p.sent.length).length).map(t=>t.ms)]
   })
   assert.deepEqual(slots.sort((a,b)=>a-b),Array.from({length:50},(_,i)=>i*2))
+})
+test('unconfirmed writes keep probing into the latency tail with a fixed deadline',()=>{
+  const {tasks,live,connect}=setup()
+  const peer=connect('one')
+  live.broadcast('ball',true)
+  let elapsed=0
+  while(tasks.length){
+    const task=tasks.shift()!
+    elapsed+=task.ms
+    task.run()
+  }
+  assert.equal(elapsed,610)
+  assert.equal(peer.pings,8)
+  assert.deepEqual(peer.sent,['ball'])
 })

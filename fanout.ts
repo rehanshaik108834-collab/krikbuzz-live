@@ -1,6 +1,8 @@
 import {WebSocket} from 'ws'
 
 type Peer=Pick<WebSocket,'readyState'|'bufferedAmount'|'send'|'terminate'|'ping'>
+// Cumulative probe times are 12, 40, 72, 115, 180, 275, 415 and 610 ms.
+const intervals=[12,28,32,43,65,95,140,195]
 type Schedule=(fn:()=>void,ms:number)=>void
 // A burst into a shared access link can drop packets across many TCP flows.
 // Stagger the hubs sharing that link, with bounded delay even on a single hub.
@@ -22,8 +24,9 @@ export function fanout(schedule:Schedule=setTimeout,offset=0){
       schedule(()=>{
         if(waiting.get(peer)!==tag||peer.readyState!==WebSocket.OPEN)return
         if(!peer.bufferedAmount)peer.ping(tag)
-        if(index<3)probe(index+1)
-      },[15,50,95,170][index])
+        if(index+1<intervals.length)probe(index+1)
+        else waiting.delete(peer)
+      },intervals[index])
     }
     probe(0)
   }
