@@ -134,3 +134,13 @@ Release f68a737 introduced two WebSocket processes and Redis on the existing Mum
 - Isolated failure injection stopped only the local rehearsal broker. Both hubs delivered the next three balls in order from PostgreSQL. Both subscriptions recovered, and stopping hub B routed reconnects to A. The local 50-client run split 25/25 with 400 receipts and an 85 ms maximum upper estimate.
 - The public regression checks passed for chat, rate limits, concurrent picks, scoring, AI questions, summaries, offline reload and catch-up. The build, 57 application tests and four account preflight tests passed.
 - The Mumbai VM reached the public TLS endpoint with 25 clients on each hub. All 600 receipts passed, with a 59 ms maximum upper estimate. This same-host measurement excludes the external client path.
+
+## M6(a) original commentary verification
+
+Runtime revision 661a8bb on the AWS Mumbai demo. Granite Micro writes the primary clause directly. Names, grammatical articles and penalty labels are resolved locally. Equal outcomes may produce equal wording. The strict check rejects unsupported claims such as the invented dismissal observed when an early prompt supplied zero runs.
+
+- Production prompt trials on 15 synthetic deliveries used about 0.107–0.132 neurons each. At 34,560 deliveries/day that range projects to about 3,700–4,562 neurons. These are short sample estimates. The deployed commentary ledger read 1,185.17 at the check, including earlier activity. The cap remains 6,500.
+- Public caption-probe with 50 --require-ai checked #24350 through #24399. All 50 were granite-generated with zero local lines. HTTP delivery checks and exact reconnect comparison passed. The maximum delay from receiving a ball to its patch was 3,012 ms.
+- Local isolated Compose with AI off delivered and replayed three fallback lines. With the writer stopped, removing test caption #5 and restarting recovered #5 alongside #6 and #7. The build and 59 tests passed.
+- Both public hubs served 25 clients each. The first measured run had 2 late deliveries among 1,200 receipts, worst upper bound 1,183 ms. The second had 0 late among 1,200, p99 348 ms, worst upper bound 452 ms. Its separate joining window reached 1,030 ms. The external one-second target remains variable.
+- The first abuse check failed closed with HTTP 503. The repeat returned 422 and passed the API checks including a grounded top scorer and a void prediction. Admin simulation, revocation, cross-hub recovery, stored summaries, four browser widths and offline reload passed. Temporary administrator and SSH access removed.
