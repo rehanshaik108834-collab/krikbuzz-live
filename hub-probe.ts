@@ -69,6 +69,22 @@ try{
   await until(()=>a.balls.length>=3&&b.balls.length>=3&&a.captions.has(start+1)&&b.captions.has(start+1))
   assert.deepEqual(a.balls.slice(0,3),b.balls.slice(0,3))
   assert.equal(a.captions.get(start+1),b.captions.get(start+1))
+  if(process.argv.includes('--events')){
+    // Observe activity from the normal contract probe and the next innings end.
+    const expected=['chat','leaderboard','summary']
+    const deadline=Date.now()+220000
+    for(const type of expected){
+      let common:string|undefined
+      while(Date.now()<deadline){
+        common=a.events.find(e=>JSON.parse(e).type===type&&b.events.includes(e))
+        if(common)break
+        await wait(250)
+      }
+      assert.ok(common,'Missing shared '+type)
+      for(const client of [a,b])assert.equal(client.events.filter(e=>e===common).length,1)
+      console.log(type,'identical on both hubs')
+    }
+  }
   if(chaos){
     const baseline=b.balls.length
     try{
