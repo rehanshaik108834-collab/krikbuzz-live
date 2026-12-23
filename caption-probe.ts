@@ -1,19 +1,73 @@
 import assert from 'node:assert/strict'
 import {choices} from './commentary.ts'
+import {player} from './teams.ts'
 import type {Ball} from './score.ts'
+import type {Caption} from './hosted.ts'
 const origin=process.argv[2]??'http://127.0.0.1:8080'
-const [match]=await (await fetch(origin+'/api/matches')).json()
-const socket=new WebSocket(origin.replace(/^http/,'ws')+'/ws?matchId=demo&since='+match.lastSeq)
-const timer=setTimeout(()=>{throw Error('No matching commentary')},20000)
-const balls=new Map<number,Ball>()
-let count=0
-socket.onmessage=e=>{
-  const data=JSON.parse(e.data)
-  if(data.type==='ball')balls.set(data.seq,data)
-  if(data.type!=='commentary'||data.seq<=match.lastSeq)return
-  const b=balls.get(data.seq)
-  assert.ok(b&&choices(b).includes(data.line))
-  console.log(data.seq,data.source,data.line)
-  balls.delete(data.seq)
-  if(++count===3){clearTimeout(timer);socket.close()}
+const count=Number(process.argv[3]??3)
+assert.ok(Number.isInteger(count)&&count>0&&count<=80)
+const [{lastSeq}]=await (await fetch(origin+'/api/matches')).json()
+const url=origin.replace(/^http/,'ws')+'/ws?matchId=demo&since='+lastSeq
+const timer=setTimeout(()=>{throw Error('Missing commentary')},count*3000+30000)
+const seen=new Map<number,number>()
+const lines=new Map<number,Caption>()
+const delays:number[]=[]
+let generated=0
+function check(b:Ball,c:Caption){
+  if(c.source==='local')return assert.ok(choices(b).includes(c.line))
+  assert.equal(c.source,'granite-generated')
+  const bat=player(b.innings,b.batter).name
+  const bow=player(3-b.innings,b.bowler).name
+  const line=c.line
+  assert.doesNotMatch(line,/[0-9\r\n]/)
+  assert.equal(line.includes('No-ball!'),!!b.noBall&&b.added>1)
+  if(b.dismissal){
+    assert.ok(line.includes(bat)&&line.toLowerCase().includes(b.dismissal.toLowerCase()))
+  }else if(b.bye||b.legBye||b.wide>1||b.bat){
+    const amount=b.bye||b.legBye||b.wide||b.bat
+    assert.ok(line.includes(['','single','two','three','four','five','six'][amount])||amount===1&&line.includes('one run'))
+    if(b.bat)assert.ok(line.includes(bat))
+    else assert.ok(line.includes(b.bye?'Bye':b.legBye?'Leg bye':'Wide')&&!line.includes(bat))
+  }else{
+    assert.ok(line.includes(bow))
+    assert.match(line,b.wide?/Wide!/:b.noBall?/no-ball/:/dot ball|no runs/)
+  }
+  generated++
 }
+async function observe(replay:boolean){
+  const socket=new WebSocket(url+(replay?'&sync=1':''))
+  const received=new Set<number>()
+  await new Promise<void>((resolve,reject)=>{
+    socket.onerror=()=>reject(Error('socket error'))
+    socket.onmessage=e=>{
+      const data=JSON.parse(e.data)
+      if(data.type==='sync'){
+        assert.equal(received.size,count)
+        socket.close()
+        resolve()
+        return
+      }
+      const {seq,line,source}=data
+      if(seq<=lastSeq||seq>lastSeq+count)return
+      if(data.type==='ball'&&!replay){
+        assert.equal(seq,lastSeq+seen.size+1)
+        seen.set(seq,performance.now())
+      }
+      if(data.type!=='commentary')return
+      assert.ok(!received.has(seq)&&seen.has(seq))
+      received.add(seq)
+      if(replay)return assert.deepEqual({line,source},lines.get(seq))
+      delays.push(Math.round(performance.now()-seen.get(seq)!))
+      lines.set(seq,{line,source})
+      if(lines.size===count){socket.close();resolve()}
+    }
+  })
+}
+await observe(false)
+const {balls}=await (await fetch(origin+'/api/matches/demo/balls?since='+lastSeq)).json()
+assert.ok(balls.length>=count)
+for(const b of balls.slice(0,count))check(b,lines.get(b.seq)!)
+await observe(true)
+clearTimeout(timer)
+console.log({lastSeq,count,generated,local:count-generated,replayed:count,maxPatchDelayMs:Math.max(...delays)})
+if(process.argv.includes('--require-ai'))assert.equal(generated,count)
