@@ -1,7 +1,7 @@
 import {InningsReview} from './InningsReview.tsx'
 import {Alerts} from './Alerts.tsx'
 import {Install} from './Install.tsx'
-import React,{useRef,useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Account,type Session} from './Account.tsx'
 import type {Bucket,Window} from './prediction.ts'
@@ -29,6 +29,39 @@ function Match(){
   }
   const [tools,toggleTools]=useState(false)
   const [opened,open]=useState(false)
+  const [updateReady,ready]=useState(false)
+  useEffect(()=>{
+    if(!('serviceWorker' in navigator))return
+    const sw=navigator.serviceWorker
+    let lastCheck=0
+    const check=()=>{
+      if(document.hidden||!navigator.onLine||Date.now()-lastCheck<15000)return
+      lastCheck=Date.now()
+      void sw.getRegistration().then(reg=>reg?.update()).catch(()=>{})
+    }
+    function receive(event:MessageEvent){
+      if(event.data?.type!=='shell-ready'||!Array.isArray(event.data.files)||!event.ports[0])return
+      event.ports[0].postMessage('received')
+      const script=document.querySelector<HTMLScriptElement>('script[type=module][src]')
+      if(script&&!event.data.files.includes(new URL(script.src).pathname))ready(true)
+    }
+    const timer=setInterval(check,60000)
+    sw.addEventListener('message',receive)
+    document.addEventListener('visibilitychange',check)
+    window.addEventListener('online',check)
+    window.addEventListener('pageshow',check)
+    return ()=>{
+      clearInterval(timer)
+      sw.removeEventListener('message',receive)
+      document.removeEventListener('visibilitychange',check)
+      window.removeEventListener('online',check)
+      window.removeEventListener('pageshow',check)
+    }
+  },[])
+  useEffect(()=>{
+    if(!updateReady||session||opened||draft)return
+    if(!Array.from(document.querySelectorAll('input')).some(input=>input.value))location.reload()
+  },[updateReady,session,opened,draft])
   const dialog=useRef<HTMLDialogElement>(null)
   const signIn=()=>{open(true);dialog.current?.showModal()}
   const expire=()=>{save(null);signIn()}
@@ -61,6 +94,7 @@ function Match(){
       <Install saved={saved}><Alerts session={session} signIn={signIn} live={live}/></Install>
     </section>
     <main id="match" className="wrap" tabIndex={-1}>
+      {updateReady&&<div className="notice" role="status">Update ready. Reloading clears drafts{session?' and signs you out':''}. <button onClick={()=>location.reload()}>Reload now</button></div>}
       {cached&&ball&&<div className="notice" role="status">Saved score · {new Date(ball.generatedAt).toLocaleString()} · #{ball.seq} <button onClick={()=>show('Scorecard')}>Scorecard</button> <button onClick={retry}>Retry now</button></div>}
       <div role="status" className="sr">{gap?'Recovered '+gap+' missed deliveries.':''}</div>
       <div role="status" className="sr">{live&&ball?.event==='W'?'Wicket at '+ball.overs+' overs.':''}</div>
