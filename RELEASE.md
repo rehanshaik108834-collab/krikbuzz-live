@@ -176,3 +176,25 @@ Public runtime 7892f3e. The production build and 65 automated tests passed. See 
 Release 9ea6419. Two Chromium tabs controlled by the prior public shell 176979c7e97c3af5 stayed open during deployment. The test requested browser update discovery with registration.update() and did not reload either tab during the switch. Both displayed the new module and scorecard chart. The only remaining app cache was f94fb4ccd18f38cb. The chart then reopened offline.
 
 Production build and 67 local checks passed. On the public link the offline journey verified all ten cached resources, saved score and ordered catch-up from 36291 through 36294. The eight-width test, keyboard and fan journeys, prediction confirmation and cross-hub replay passed. Legacy pages need browser discovery before activation. Background throttling and loss of connectivity can delay updates.
+
+## Phase 11 engineering audit · 23 December 2026 IST
+
+The deployed revision is bf9c1c6. A fresh local clone using the frozen lockfile built offline, passed 67 application tests and four AWS preflight tests. Six isolated PostgreSQL integration suites passed, including real Workers Free moderation and questions. The production package audit reported zero known advisories at the time of review. This is a scoped engineering check, not a security certification.
+
+### Changes and production evidence
+
+- Reject invisible names, invalid Unicode and control characters in account identifiers before storage. Malformed JSON, invalid cursors and missing API routes now give JSON errors. Tested malformed and oversized bodies in isolated HTTP tests. Public checks verified invalid cursors, duplicate query parameters, missing routes, signup, login, fan restrictions, admin simulation, logout and revocation.
+- Move paged historical reads off the match writer connection. The extended public judge test recomputed scores and chase targets over 2,048 deliveries with 16 cycle transitions, 66 wides and 39 no-balls. Cross-hub replay and independent catch-up each recovered three deliveries. Chromium recovered a simulated delayed frame in 363 ms without a duplicate commit. Offline reload preserved the card and recovered deliveries 36486–36488. Voice and notification events were simulated. Real phone checks remain open.
+- One of three concurrent picks succeeded. A separate settlement awarded 10 points. Five abusive messages returned 422 and the sixth hit the rate limit. No blocked message entered history. The chat flow verified a separate model-only rejection and approved message delivery. Top scorer and boundaries agreed with stored facts. Unsupported and adversarial questions were declined.
+- The database check skipped the ten newest rows to allow outstanding requests to finish. Across 2,048 deliveries spanning 17 cycles it found no missing sequences or captions. 2,044 lines were Granite-generated and four were fallback lines. The independent live sample had 15 of 15 generated and replayed, slowest patch 3,130 ms. Both stored summaries for match 297 contained three verified highlights.
+
+### Resource snapshot
+
+The AWS Free Plan check reported USD 119.53 remaining and plan expiry on 24 March 2027. The VM reported 24 GiB free disk, about 1 GiB available RAM, 37 MB database size and two Redis subscribers. The production UTC counters recorded 2,600.51 neurons for commentary, 13.28 for questions, 5.26 for chat and 55.66 for innings summaries. These are local counters, not account-wide Cloudflare usage. The temporary administrator and temporary SSH rules were removed. Continue checking credits and the live sequence through 31 January.
+
+### Delivery timing and limits
+
+- The three simulator intervals over 3,000 ms in the 2,048-row history ended on #34466 (14,669 ms), #36272 (13,954 ms) and #36470 (12,615 ms). These align with release restarts. A later sample after #36478 through #36583 had a maximum of 2,504 ms. The single writer pauses during replacement. Avoid changes during judging.
+- Before deployment, a public 50-client run had three late receipts in 3,600, all on #36409. Median 98 ms, p99 384 ms, maximum upper estimate 1,924 ms. After deployment, the second run exceeded the target and reported 3,602 receipts including two after the measurement window. Its reported maximum was 8,928 ms. The count is invalid for an exact 3,600-receipt comparison. It still demonstrates external timing risk.
+- Probe 14a93bb stops recording a socket exactly at the requested sequence. A synthetic test sends extra frames during closure and checks the exact count. A separate 1,250 ms simulated lag still fails the unchanged one-second gate. No receipt within the requested sequence window is dropped.
+- Corrected public run from cursor 36594 across 72 live balls, 25 clients per hub, 3,600 receipts. All synchronized in 526 ms. Median 97 ms, p99 229 ms, maximum upper estimate 504 ms, zero late. Replay through #36667 matched HTTP. A successful sample does not guarantee future external delivery times.

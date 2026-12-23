@@ -26,6 +26,8 @@ Caddy owns ports 80 and 443. The app trusts one proxy in the release configurati
 
 The server holds a PostgreSQL advisory lock on a dedicated connection. A single writer schedules deliveries 2.5 seconds apart. It restores the latest committed row and current cycle on startup. Wides and no-balls add runs without incrementing legal balls. Six legal balls complete an over. Each T10 cycle starts afresh while the sequence continues.
 
+The API uses a separate read-only PostgreSQL pool capped at four connections for paged history and centre snapshots. The dedicated writer connection does not queue those reads ahead of a new delivery. This isolates the client query queue. Database CPU, disk and network remain shared. The public history response has a fixed upper sequence and observes response backpressure.
+
 1. The writer commits the ball and any prediction settlement before broadcasting. Commentary and push run separately. A process crash after commit leaves a replayable delivery.
 2. A reconnecting tab supplies its last confirmed sequence. The server reads ordered pages strictly after that cursor. It checks continuity and pauses when the socket buffer grows.
 3. Each database wait can let new deliveries arrive. The replay loop checks the current head again and reads those rows before joining the live set. The final comparison and registration run synchronously on one event loop.

@@ -175,7 +175,7 @@ Codex helped prepare Caddy, Docker release configuration, Google Cloud provision
 Use Node 24 with dependencies installed. PowerShell examples below run against the live service. The two write tests create disposable fan records and predictions. Verify also sends a benign chat message. Run them only on a deployment you operate.
 
     $site = 'https://krikbuzz-13-205-161-132.sslip.io'
-    node judge.ts $site
+    node judge.ts $site --extended
     node verify.ts $site
     node caption-probe.ts $site
     node catchup-probe.ts $site
@@ -183,6 +183,8 @@ Use Node 24 with dependencies installed. PowerShell examples below run against t
     docker build -f Dockerfile.browser -t krikbuzz-browser-test .
     Get-Content fan.browser.mjs -Raw -Encoding utf8 | docker run --rm -i -e TEST_ORIGIN=$site krikbuzz-browser-test node --input-type=module
     Get-Content offline.browser.mjs -Raw -Encoding utf8 | docker run --rm -i -e TEST_ORIGIN=$site krikbuzz-browser-test node --input-type=module
+
+The extended judge check verifies up to 2,048 deliveries and requires two cycle transitions. Use the default without --extended on a fresh database. The check reports intervals over three seconds, including server restarts, separately from WebSocket receipt latency.
 
 The fan browser journey creates an account and tests blocked chat. The offline journey simulates speech and notification events. Real-device behavior requires separate verification.
 
