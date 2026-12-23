@@ -1,3 +1,4 @@
+import {publisher} from './bus.ts'
 import {attach} from './replay.ts'
 import {summaries} from './summaries.ts'
 import {fanout} from './fanout.ts'
@@ -61,16 +62,17 @@ app.use('/api/matches/demo',predictions(db,accounts,()=>head!,enqueue))
 app.use('/api/auth',auth(accounts))
 setInterval(()=>accounts.query('delete from sessions where expires_at<=now()').catch(()=>console.warn('Session cleanup failed')),3600000).unref()
 const http=createServer(app)
-const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
+const sockets=process.env.REDIS_URL?null:new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
 const live=fanout()
+const broadcast=publisher(process.env.REDIS_URL,live.broadcast)
 await setupChat(accounts)
 app.use('/api/matches/demo/chat',chat(accounts,message=>{
   const data=JSON.stringify({type:'chat',matchId:'demo',message})
-  live.broadcast(data)
+  broadcast(data)
 }))
 const enabled=process.env.CF_BENCH_FREE==='yes'
 if(enabled)config(process.env)
-const reports=await summaries(accounts,summary=>live.broadcast(JSON.stringify({type:'summary',summary})),enabled)
+const reports=await summaries(accounts,summary=>broadcast(JSON.stringify({type:'summary',summary})),enabled)
 app.get('/api/matches/demo/summaries',async(_,res)=>{
   res.set('Cache-Control','no-store').json({summaries:await reports.latest()})
 })
@@ -97,7 +99,7 @@ async function publish(ball:Ball){
   recent.set(ball.seq,value)
   for(const seq of recent.keys())if(seq<=head!.seq-100)recent.delete(seq)
   const data=JSON.stringify({type:'commentary',seq:ball.seq,...value})
-  live.broadcast(data)
+  broadcast(data)
 }
 async function tick(){
   const previousCycle=head?.cycle
@@ -107,10 +109,10 @@ async function tick(){
   if(history.at(-1)?.cycle!==ball.cycle)history=[]
   history.push(ball)
   const data=JSON.stringify(ball)
-  live.broadcast(data,true)
+  broadcast(data,true)
   if(settled||ball.cycle!==previousCycle){
     const update=JSON.stringify({type:'leaderboard',matchId:'demo',cycle:ball.cycle,settledSeq:ball.seq})
-    live.broadcast(update)
+    broadcast(update)
   }
   if(ball.event==='W')void notify(accounts,ball).catch(()=>console.warn('Wicket alert unavailable',ball.seq))
   if(ball.ended)void reports.finish(history.filter(b=>b.innings===ball.innings))
@@ -169,5 +171,5 @@ app.get('/api/matches/demo/balls',async(req,res)=>{
   res.end(']}')
 })
 app.use(express.static('dist'))
-attach(sockets,live,()=>head!.seq,batch,recent)
+if(sockets)attach(sockets,live,()=>head!.seq,batch,recent)
 http.listen(8080,()=>console.log('demo ready at',head!.seq))

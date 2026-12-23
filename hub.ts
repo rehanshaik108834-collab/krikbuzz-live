@@ -1,0 +1,61 @@
+import {createServer} from 'node:http'
+import {WebSocketServer} from 'ws'
+import pg from 'pg'
+import {broker,channel} from './bus.ts'
+import {deliveryLog} from './delivery-log.ts'
+import {fanout} from './fanout.ts'
+import {attach} from './replay.ts'
+import type {Caption} from './hosted.ts'
+import type {Ball} from './score.ts'
+
+const id=process.env.HUB_ID
+if(!id||!process.env.REDIS_URL)throw Error('Hub needs HUB_ID and REDIS_URL')
+const pool=new pg.Pool({max:6,options:'-c default_transaction_read_only=on',connectionTimeoutMillis:3000,query_timeout:5000})
+pool.on('error',()=>console.warn('Idle database connection lost'))
+async function batch(after:number,end=Number.MAX_SAFE_INTEGER):Promise<Ball[]>{
+  const result=await pool.query('select ball from demo_balls where seq>$1 and seq<=$2 order by seq limit 256',[after,end])
+  return result.rows.map(row=>row.ball)
+}
+const live=fanout()
+const recent=new Map<number,Caption>()
+const initial=Number((await pool.query('select max(seq) as seq from demo_balls')).rows[0].seq)
+const log=deliveryLog(initial,batch,b=>live.broadcast(JSON.stringify(b),true))
+for(const row of (await pool.query('select * from demo_captions order by seq desc limit 100')).rows)
+  recent.set(Number(row.seq),{line:row.line,source:row.source})
+const sub=broker(process.env.REDIS_URL)
+let subscribed=false
+sub.on('close',()=>{subscribed=false})
+sub.on('ready',()=>{
+  sub.subscribe(channel).then(()=>{subscribed=true}).catch(()=>sub.disconnect(true))
+})
+const failed=()=>console.warn('Failed to synchronize delivery log')
+sub.on('message',(_,data)=>{
+  let event
+  try{event=JSON.parse(data)}catch{return}
+  if(event.type==='ball'){void log.receive(event).catch(failed);return}
+  if(event.type==='commentary'){
+    recent.set(event.seq,{line:event.line,source:event.source})
+    for(const seq of recent.keys())if(seq<=log.head()-100)recent.delete(seq)
+  }
+  live.broadcast(data)
+})
+// Redis Pub/Sub has no history. Poll per hub, never per socket. Also covers
+// a publisher outage while the subscriber still appears connected.
+await log.refresh()
+let checked=Date.now(),busy=false
+setInterval(async()=>{
+  if(busy)return
+  busy=true
+  try{await log.refresh();checked=Date.now()}catch{failed()}finally{busy=false}
+},350)
+const http=createServer((req,res)=>{
+  if(req.url!=='/ready'){res.writeHead(404).end();return}
+  res.writeHead(Date.now()-checked<6000?200:503,{'Content-Type':'application/json'})
+  res.end(JSON.stringify({id,subscribed,seq:log.head()}))
+})
+const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
+sockets.on('headers',headers=>{
+  headers.push('X-Krikbuzz-Hub: '+id,'X-Krikbuzz-Transport: '+(subscribed?'redis':'recovery'))
+})
+attach(sockets,live,log.head,batch,recent,log.refresh)
+http.listen(8080,()=>console.log('Hub ready',id,log.head()))
