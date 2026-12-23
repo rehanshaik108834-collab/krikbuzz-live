@@ -123,3 +123,14 @@ Repeat the live checks from PowerShell with the repository root as the working d
     $site = 'https://krikbuzz-13-205-161-132.sslip.io'
     node summary-probe.ts $site --live --require-ai
     Get-Content summary.browser.mjs -Raw -Encoding utf8 | docker run --rm -i -e TEST_ORIGIN=$site -e WAIT_FOR_FINISH=yes krikbuzz-browser-test node --input-type=module
+
+## G1 production check · 23 December 2026 IST
+
+Release f68a737 introduced two WebSocket processes and Redis on the existing Mumbai VM. The later test and documentation commits do not change the running application. No additional paid infrastructure was provisioned.
+
+- Private Redis inspection showed two demo:events subscribers and 53 successful publish calls at the sample time. The two hubs used 35.93 and 35.62 MiB, Redis used 3.57 MiB and the VM reported 1,147 MiB available. Only TCP 80 and 443 were exposed after temporary administration.
+- Public replay switched from A at 24011 to B for three missed deliveries and 24015 live. A second pair saw identical chat, leaderboard and innings-summary events, then switched hubs from 24085 through 24089 without a gap or duplicate.
+- The first public workstation run split 25/25. Of 3,000 receipts, one exceeded a second. Median 81 ms, p99 309 ms, worst upper estimate 1,092 ms. The repeat split 25/25 with four late receipts out of 1,200. Median 86 ms, p99 503 ms, worst upper estimate 2,585 ms. Both passed sequence and HTTP replay comparison and failed the strict latency assertion.
+- Isolated failure injection stopped only the local rehearsal broker. Both hubs delivered the next three balls in order from PostgreSQL. Both subscriptions recovered, and stopping hub B routed reconnects to A. The local 50-client run split 25/25 with 400 receipts and an 85 ms maximum upper estimate.
+- The public regression checks passed for chat, rate limits, concurrent picks, scoring, AI questions, summaries, offline reload and catch-up. The build, 57 application tests and four account preflight tests passed.
+- The Mumbai VM reached the public TLS endpoint with 25 clients on each hub. All 600 receipts passed, with a 59 ms maximum upper estimate. This same-host measurement excludes the external client path.
