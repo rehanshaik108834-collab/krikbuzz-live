@@ -5,14 +5,14 @@ import type {Ball} from './score.ts'
 // The model may select only a statistic whose scope the question supports.
 // Full-string checks keep player, team, over and time qualifiers out of match totals.
 const rules:Record<string,RegExp>={
-  LEADER:/^(?:who (?:has |has hit |hit |scored )?|which batter hit )(?:the )?most boundaries$/,
+  BOUNDARYLEAD:/^(?:who (?:has |has hit |hit |scored )?|which batter hit )(?:the )?most boundaries$/,
   STRIKE:/^(?:who has |which batter has )?(?:the )?(?:highest|best) (?:batting )?strike rate$/,
   EXPENSIVE:/^(?:which over (?:was|is|has been) (?:the )?(?:most expensive|highest scoring)|most expensive over)$/,
   LAST12:/^(?:how many )?runs (?:in|from|off) (?:the )?last (?:12|twelve) legal balls$/,
   PAIR:/^(?:what is )?(?:the )?(?:current |live )?partnership$/,
   REQUIRED:/^(?:what is )?(?:the )?(?:required run rate|required rate|rrr)$/,
   FAST20:/^(?:who (?:got to|reached|scored|made) (?:the )?fastest 20(?: runs)?|who reached 20(?: runs)? fastest)$/,
-  TOP:/^(?:(?:who (?:is |has |has scored |scored |made |got )?|which (?:player|batter|batsman) (?:has |has scored |scored |made ))?(?:the )?(?:top (?:run )?scorer|top scoring (?:batter|batsman|player)|highest (?:individual )?score|highest (?:run )?scorer|leading run scorer|most runs)|who (?:leads|tops) (?:the )?run charts)$/,
+  TOP:/^(?:(?:who (?:is |has |has scored |scored |made |got )?|which (?:player|batter|batsman) (?:has |has scored |scored |made ))?(?:the )?(?:top (?:run )?scorer|top scoring (?:batter|batsman|player)|highest (?:individual )?score|highest (?:run )?scorer|leading run scorer|most runs)|who (?:leads|tops) (?:the )?run charts|(?:who|which batter) (?:leads|is leading) in runs)$/,
   SCORE:/^(?:(?:what is |show me |give me )?(?:the )?(?:live |current )?score(?: update)?|how many runs (?:have they scored|are on the board))$/,
   WICKETS:/^(?:(?:how many |total |count )?wickets(?: have fallen| fallen| lost| have they lost| are down)?|wicket count)$/,
   BOUNDARIES:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?boundaries(?: have been hit| were hit| hit| across both teams)?|boundary count)$/,

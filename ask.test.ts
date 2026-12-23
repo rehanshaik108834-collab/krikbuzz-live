@@ -28,10 +28,16 @@ test('only stored numbers reach a reply, regardless of injected or mismatched la
     }
   }
 })
+test('explicit run leader wording survives missing and incorrect provider labels',()=>{
+  for(const label of [null,'LEADER','SIXES','TOP']){
+    assert.equal(grounded('Who leads in runs?',label,sample).answer,'Top score in this match: Asha Rao (10 runs).')
+    assert.equal(grounded('Who leads in runs for Delhi?',label,sample).source,'unavailable')
+  }
+})
 test('model-dependent paraphrases need exact scope agreement',()=>{
-  assert.equal(grounded('Who leads in runs?',null,sample).source,'unavailable')
-  assert.equal(grounded('Who leads in runs?','TOP',sample).source,'cloudflare')
-  assert.equal(grounded('Who leads in runs?','SIXES',sample).source,'unavailable')
+  assert.equal(grounded('Who is ahead with the bat?',null,sample).source,'unavailable')
+  assert.equal(grounded('Who is ahead with the bat?','TOP',sample).source,'cloudflare')
+  assert.equal(grounded('Who is ahead with the bat?','SIXES',sample).source,'unavailable')
 })
 test('withhold unavailable facts, incomplete histories and pre-chase statistics',()=>{
   const rows=match('Wd')
