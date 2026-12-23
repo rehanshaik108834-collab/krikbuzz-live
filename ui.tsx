@@ -55,7 +55,7 @@ function Match(){
       <div role="status" className="sr">{live&&ball?.event==='W'?'Wicket at '+ball.overs+' overs.':''}</div>
       {ball&&centre?<div className="layout">
         <div className="primary">
-          <Score current={centre.current}/>
+          <Score current={centre.current} saved={cached}/>
           {!!gap&&<Recap key={missed[0].seq} rows={missed} dismiss={dismiss}/>}
           {live&&<InningsReview reports={reports}/>}
           <section className="panel stream">

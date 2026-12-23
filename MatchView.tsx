@@ -27,21 +27,27 @@ function Stadium(){
   </svg>
 }
 
+const count=(n:number,unit:string)=>n+' '+unit+(n===1?'':'s')
 export function Pip({b}:{b:Delivery}){
-  return <em aria-label={b.event==='0'?'Dot ball':b.event==='W'?'Wicket':b.event} className={b.event==='W'?'out':b.bat===6?'six':b.bat===4?'four':!b.legal?'extra':''}>{b.event==='0'?'•':b.event}</em>
+
+  const label=b.dismissal?'Wicket, '+b.dismissal:b.wide?count(b.wide,'wide'):
+    [b.noBall?'No-ball':'',b.bye?count(b.bye,'bye'):b.legBye?count(b.legBye,'leg bye'):
+      b.bat?count(b.bat,'run'):b.noBall?'':'Dot ball'].filter(Boolean).join(', ')
+  return <em role="img" aria-label={label} className={b.event==='W'?'out':b.bat===6?'six':b.bat===4?'four':!b.legal?'extra':''}>{b.event==='0'?'•':b.event}</em>
 }
-export function Score({current}:{current:Delivery[]}){
+export function Score({current,saved=false}:{current:Delivery[],saved?:boolean}){
   const b=current.at(-1)!
   const c=scorecard(current).at(-1)!
   const over=current.filter(x=>x.innings===b.innings&&x.over===b.over)
   const left=60-b.legalBalls
   const overRuns=c.overTotals.at(-1)?.runs??0
   const name=teams[2-b.innings].name
-  return <section className="hero panel" aria-label="Live score">
+  return <section className="hero panel" aria-label={saved?'Saved score':'Live score'}>
     <div className="sky"><Stadium/>
       <div className="eyebrow">T10 <span> / </span> MATCH {b.cycle} <span> / </span> {b.innings===1?'1ST':'2ND'} INNINGS</div>
       <h1>{c.team} <small>vs {name}</small></h1>
-      <div className="total">{b.runs}<span>/{b.wickets}</span><small>{b.overs} <span>/ 10 ov</span></small></div>
+      <span className="sr">{count(b.runs,'run')} for {count(b.wickets,'wicket')} after {count(Math.floor(b.legalBalls/6),'over')} and {count(b.legalBalls%6,'ball')}.</span>
+      <div className="total" aria-hidden="true">{b.runs}<span>/{b.wickets}</span><small>{b.overs} <span>/ 10 ov</span></small></div>
       <div className="chase">{b.result|| (b.ended?'Innings complete':b.target?'Need '+(b.target-b.runs)+' from '+left+' ball'+(left===1?'':'s'):'Batting first')}
         <span>{b.target?'Target '+b.target:'CRR '+(b.rate?.toFixed(2)??'—')}</span></div>
     </div>
@@ -53,7 +59,7 @@ export function Score({current}:{current:Delivery[]}){
       <div>{b.target?'CRR':'Bowling'} <b>{b.target?b.rate?.toFixed(2)??'—':player(3-b.innings,b.bowler).name}</b></div>
     </div>
     <div className="over"><strong>Over {b.over}</strong><div className="balls">
-      {over.map(x=><Pip key={x.seq} b={x}/>)}{Array.from({length:b.over*6-b.legalBalls},(_,i)=><em className="empty" key={'e'+i}/>)}
+      {over.map(x=><Pip key={x.seq} b={x}/>)}{Array.from({length:b.over*6-b.legalBalls},(_,i)=><em aria-hidden="true" className="empty" key={'e'+i}/>)}
     </div><b>{overRuns} run{overRuns===1?'':'s'}</b>{b.nextFreeHit&&!b.ended&&<small>Free hit</small>}</div>
   </section>
 }
