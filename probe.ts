@@ -38,10 +38,12 @@ const [match] = await get('matches')
 assert.equal(match.id,'demo')
 const start:number = match.lastSeq
 const maxLatency:number[] = []
+const receipts:{seq:number,hub:string,client:number}[]=[]
 const connectedAt=Date.now()
 let ready=0,latest=start,baseline:number|undefined
 const joining:number[]=[]
-function receive(after:number, replayEnd?:number){
+function receive(after:number, replayEnd?:number,client=0){
+  let hub='unknown'
   const measure=replayEnd===undefined
   let synced=false
   const end=()=>replayEnd??(baseline===undefined?Infinity:baseline+count)
@@ -52,6 +54,7 @@ function receive(after:number, replayEnd?:number){
     if(measure)socket.on('upgrade',response=>{
       const id=String(response.headers['x-krikbuzz-hub']??'standalone')
       if(requireTwo)assert.equal(response.headers['x-krikbuzz-transport'],'redis')
+      hub=id
       hubs.set(id,(hubs.get(id)??0)+1)
     })
     socket.on('error',reject)
@@ -76,14 +79,18 @@ function receive(after:number, replayEnd?:number){
         latest=Math.max(latest,b.seq)
         const age=now()-b.generatedAt
         if(baseline===undefined||b.seq<=baseline)joining.push(age)
-        else {raw.push(Date.now()-b.generatedAt);maxLatency.push(age)}
+        else {
+          receipts.push({seq:b.seq,hub,client})
+          raw.push(Date.now()-b.generatedAt)
+          maxLatency.push(age)
+        }
       }
       balls.push(b)
       if(b.seq===end()){socket.close();resolve(balls)}
     })
   })
 }
-const streams=await Promise.all(Array.from({length:50},()=>receive(start)))
+const streams=await Promise.all(Array.from({length:50},(_,i)=>receive(start,undefined,i+1)))
 console.log({hubs:Object.fromEntries(hubs)})
 if(requireTwo)assert.deepEqual([...hubs.keys()].sort(),['a','b'])
 for(const stream of streams)assert.deepEqual(stream,streams[0])
@@ -100,6 +107,12 @@ console.log({rawMinMs:Math.min(...raw),rawMaxMs:Math.max(...raw),rawLate:raw.fil
 assert(low<=high,'Server and client clocks drifted outside the measured uncertainty')
 const upper=Math.max(beforeRun.high,afterRun.high)
 for(let i=0;i<maxLatency.length;i++)maxLatency[i]=Math.ceil(maxLatency[i]+upper)
+for(const [index,ms] of maxLatency.entries()){
+  if(ms<=1000)continue
+  const receipt=receipts[index]
+  const sameBall=maxLatency.filter((_,i)=>receipts[i].seq===receipt.seq)
+  console.log({lateReceipt:receipt,ms,fastestPeerMs:Math.min(...sameBall),lateOnBall:sameBall.filter(x=>x>1000).length})
+}
 maxLatency.sort((a,b)=>a-b)
 const worst=Math.max(...maxLatency)
 console.log({p50:maxLatency[Math.ceil(maxLatency.length*.5)-1],p99:maxLatency[Math.ceil(maxLatency.length*.99)-1],late:maxLatency.filter(ms=>ms>1000).length})
