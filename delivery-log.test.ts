@@ -28,7 +28,7 @@ test('fail closed at a missing sequence then catch up on a healthy read',async()
   assert.deepEqual(sent,[1,2,3])
 })
 
-import {sharedPage} from './replay.ts'
+import {sharedPage,drainReplay} from './replay.ts'
 test('100 reconnects share one pending read per range and retry after failures',async()=>{
   let reads=0
   const page=sharedPage(async(a,b)=>{
@@ -44,4 +44,18 @@ test('100 reconnects share one pending read per range and retry after failures',
   assert.deepEqual(results[101],rows.slice(2,4))
   await page(1,4)
   assert.equal(reads,5)
+})
+
+test('stalled replay releases its page while a progressing slow reader remains connected',async()=>{
+  for(const drains of [true,false]){
+    let elapsed=0,closed=false
+    const ws={readyState:1 as const,bufferedAmount:400000,terminate(){closed=true}}
+    const ok=await drainReplay(ws,()=>elapsed,async()=>{
+      elapsed+=10000
+      if(drains)ws.bufferedAmount-=30000
+    })
+    assert.equal(ok,drains)
+    assert.equal(closed,!drains)
+    assert.equal(elapsed,drains?50000:30000)
+  }
 })

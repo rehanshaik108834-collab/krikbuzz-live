@@ -21,7 +21,7 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
       // The durable log doubles as the buffer. Recheck the head after each await.
       if(pos>head())await refresh()
       if(pos>head()){ws.close(1008,'Invalid cursor');return}
-      while(pos<head()){
+      while(ws.readyState===WebSocket.OPEN&&pos<head()){
         const page=await batch(pos,head())
         if(ws.readyState!==WebSocket.OPEN)return
         if(!page.length)throw Error('history gap')
@@ -30,8 +30,7 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
           ws.send(JSON.stringify(ball))
           pos=ball.seq
         }
-        while(ws.bufferedAmount>262144 && ws.readyState===WebSocket.OPEN)
-          await new Promise(resolve=>setTimeout(resolve,20))
+        if(ws.bufferedAmount>262144&&!await drainReplay(ws))return
       }
       // No await between the final comparison and registration on this one event loop.
       if(ws.readyState===WebSocket.OPEN){
@@ -58,4 +57,20 @@ export function sharedPage(read:(after:number,end:number)=>Promise<Ball[]>){
     pending.set(key,page)
     return page
   }
+}
+
+// A suspended reader must not hold a polling timer and replay page forever.
+// Measure lack of progress, allowing slow readers that are still draining.
+export async function drainReplay(ws:Pick<WebSocket,'bufferedAmount'|'readyState'|'terminate'>,
+  now=()=>performance.now(),pause=()=>new Promise<void>(resolve=>setTimeout(resolve,20))){
+  let pending=ws.bufferedAmount
+  let changed=now()
+  while(ws.readyState===WebSocket.OPEN&&pending>262144){
+    await pause()
+    if(ws.readyState!==WebSocket.OPEN)return false
+    if(ws.bufferedAmount<pending)changed=now()
+    else if(now()-changed>=30000){ws.terminate();return false}
+    pending=ws.bufferedAmount
+  }
+  return ws.readyState===WebSocket.OPEN
 }
