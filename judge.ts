@@ -129,7 +129,7 @@ try{
     else if(question.includes('12')){
       const before=current.filter(b=>b.legal).at(-13)
       if(last.legalBalls<12)unavailable()
-      else numbers(sum(current.filter(b=>b.seq>(before?.seq??0))))
+      else numbers(12,sum(current.filter(b=>b.seq>(before?.seq??0))))
     }else if(question.startsWith('Required')){
       if(!last.target||last.ended)unavailable()
       else numbers(Number(((last.target-sum(current))*6/(60-last.legalBalls)).toFixed(2)))
