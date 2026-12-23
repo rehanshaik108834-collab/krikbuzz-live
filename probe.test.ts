@@ -6,7 +6,7 @@ import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {once} from 'node:events'
 
-for(const lag of [0,1250])test('50-client probe with a 4s clock offset and '+lag+'ms simulated age',async t=>{
+for(const [lag,size] of [[0,50],[1250,50],[0,100]])test(size+'-client probe with a 4s clock offset and '+lag+'ms simulated age',async t=>{
   const serverTime=()=>Date.now()+4000
   const log:{seq:number,type:string,generatedAt:number}[]=[]
   const server=createServer((req,res)=>{
@@ -23,12 +23,12 @@ for(const lag of [0,1250])test('50-client probe with a 4s clock offset and '+lag
   })
   let connections=0
   ws.on('connection',socket=>{
-    if(++connections===51){
+    if(++connections===size+1){
       for(const row of log)socket.send(JSON.stringify(row))
       return
     }
     socket.send(JSON.stringify({type:'sync',throughSeq:0}))
-    if(connections===50)setTimeout(()=>{
+    if(connections===size)setTimeout(()=>{
       for(const seq of [1,2])log.push({type:'ball',seq,generatedAt:serverTime()-lag})
       // Deliver one extra frame immediately, before the close handshake finishes.
       for(const peer of ws.clients)for(const row of log)peer.send(JSON.stringify(row))
@@ -38,11 +38,11 @@ for(const lag of [0,1250])test('50-client probe with a 4s clock offset and '+lag
   await once(server,'listening')
   const addr=server.address()
   assert.ok(addr&&typeof addr==='object')
-  const result=promisify(execFile)(process.execPath,['probe.ts','http://127.0.0.1:'+addr.port,'1'],{timeout:12000})
+  const result=promisify(execFile)(process.execPath,['probe.ts','http://127.0.0.1:'+addr.port,'1',size===100?'--capacity':''],{timeout:12000})
   if(lag)await assert.rejects(result,/Latency or clock skew outside target/)
   else {
     const {stdout}=await result
     assert.match(stdout,/late: 0/)
-    assert.match(stdout,/receipts: 50,/)
+    assert.match(stdout,new RegExp('receipts: '+size+','))
   }
 })

@@ -33,10 +33,12 @@ async function bounds(){
 const beforeRun=await bounds()
 const raw:number[]=[]
 const hubs=new Map<string,number>()
+const clients=process.argv.includes('--capacity')?100:50
+const reconnect=process.argv.includes('--reconnect')
 const requireTwo=process.argv.includes('--two-hubs')
 const [match] = await get('matches')
 assert.equal(match.id,'demo')
-const start:number = match.lastSeq
+const start:number = reconnect?Math.max(0,match.lastSeq-12):match.lastSeq
 const maxLatency:number[] = []
 const receipts:{seq:number,hub:string,client:number}[]=[]
 const connectedAt=Date.now()
@@ -68,7 +70,7 @@ function receive(after:number, replayEnd?:number,client=0){
         assert(!synced)
         assert.equal(b.throughSeq,after+balls.length)
         synced=true
-        if(++ready===50){
+        if(++ready===clients){
           baseline=latest
           console.log({allSyncedMs:Date.now()-connectedAt,baseline})
         }
@@ -97,15 +99,16 @@ function receive(after:number, replayEnd?:number,client=0){
     socket.on('message',onFrame)
   })
 }
-const streams=await Promise.all(Array.from({length:50},(_,i)=>receive(start,undefined,i+1)))
+const streams=await Promise.all(Array.from({length:clients},(_,i)=>receive(start,undefined,i+1)))
 console.log({hubs:Object.fromEntries(hubs)})
 if(requireTwo)assert.deepEqual([...hubs.keys()].sort(),['a','b'])
 for(const stream of streams)assert.deepEqual(stream,streams[0])
 assert.ok(baseline!==undefined)
-assert.equal(maxLatency.length,count*50)
-assert.equal(joining.length,(baseline-start)*50)
+assert.equal(maxLatency.length,count*clients)
+assert.equal(joining.length,(baseline-start)*clients)
 const replay=await receive(start,baseline+count+1)
 const {balls}=await get('matches/demo/balls?since='+start)
+assert.deepEqual(streams[0],replay.slice(0,streams[0].length))
 assert.deepEqual(replay,balls.slice(0,replay.length))
 const afterRun=await bounds()
 const low=Math.max(beforeRun.low,afterRun.low),high=Math.min(beforeRun.high,afterRun.high)
@@ -123,5 +126,5 @@ for(const [index,ms] of maxLatency.entries()){
 maxLatency.sort((a,b)=>a-b)
 const worst=Math.max(...maxLatency)
 console.log({p50:maxLatency[Math.ceil(maxLatency.length*.5)-1],p99:maxLatency[Math.ceil(maxLatency.length*.99)-1],late:maxLatency.filter(ms=>ms>1000).length})
-console.log({clients:50,receipts:maxLatency.length,start,joining:joining.length,joinWorstMs:joining.length?Math.ceil(Math.max(...joining)+upper):0,bestUpperMs:Math.min(...maxLatency),end:replay.at(-1)?.seq,worstUpperMs:worst})
+console.log({clients,receipts:maxLatency.length,start,joining:joining.length,catchupWorstMs:joining.length?Math.ceil(Math.max(...joining)+upper):0,bestUpperMs:Math.min(...maxLatency),end:replay.at(-1)?.seq,worstUpperMs:worst})
 assert(worst<=1000 && Math.min(...maxLatency)>=0,'Latency or clock skew outside target')
