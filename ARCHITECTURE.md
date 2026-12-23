@@ -73,3 +73,9 @@ PostgreSQL stores each report in demo_summaries with a unique cycle and innings 
 Each hub groups peers by forwarded address behind Caddy. With a balanced 25/25 split, hub A schedules deliveries at 0, 4, …, 96 ms and B at 2, 6, …, 98 ms relative to their own Redis arrival. A single hub with 50 clients can schedule up to 196 ms. Later messages queue behind each paced ball. The delay wraps every 50 connections to bound the wait.
 
 A tagged WebSocket Ping follows each write after 12 ms. A matching Pong cancels further probes. Unconfirmed writes get up to seven additional probes at about 40, 72, 115, 180, 275, 415 and 610 ms after send. This can help TCP detect lost segments while limiting traffic on healthy connections. A Pong indicates transport progress only. Client sequence checks and PostgreSQL replay remain responsible for recovery. External timing includes application, network and client delays.
+
+### Overdue browser deliveries
+
+The demo writer aims for a 2,500 ms interval. After initial sync the browser schedules a single history read at 2,825 ms from the last ball's server timestamp. The centre response supplies the server clock reference. The browser uses elapsed monotonic time, so a wrong device clock does not trigger a flood of requests. A normal on-time ball cancels the pending read. Delayed HTTP and socket copies go through the same contiguous sequence check. Only WebSocket traffic resets the socket watchdog. If that connection stays silent, normal reconnect and ordered replay still run.
+
+This protects the displayed score when a single socket stalls. It adds a database read for each overdue client and cannot guarantee delivery under a full network outage. The raw 50-socket probe never uses this fallback to meet its timing assertion. Run late-ball.browser.mjs in the Chromium test image with TEST_ORIGIN set to the site to hold one incoming frame for 1.8 seconds and verify a single cursor advance.
