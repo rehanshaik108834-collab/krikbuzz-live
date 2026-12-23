@@ -50,7 +50,7 @@ Codex assisted with the engine, scorecard and tests. A failing test revealed tha
 
 Enable WORKERS_FREE_COMMENTARY=yes only on Workers Free with the Cloudflare settings below. The writer sends a compact role and outcome to Granite Micro after broadcasting each delivery. For example, given “Batter: two runs”, Granite wrote “Batter scores two runs.” The server checks the complete sentence, fills the name from the ball and labels penalties separately. A single event may repeat the same wording. No response cache or list of choices is used for generation.
 
-The commentary WebSocket patch includes seq, line and source. New model lines use granite-generated. Older granite records came from the retired selection experiment. A rejected line, outage, concurrency or budget limit produces local text. Each request reserves one neuron against 6,500 per UTC day and returns unused capacity on known cost. Failures retain the debit. This counter cannot account for other applications on the same account.
+The commentary WebSocket patch includes seq, line and source. New model lines use granite-generated. Older granite records came from the retired selection experiment. A rejected line, outage, concurrency or budget limit produces local text. Each request reserves one neuron against 6,500 per UTC day and returns unused capacity on known cost. Failures retain the debit. A network error, timeout or HTTP 5xx can trigger one separately reserved retry, limited to one retry per minute across the writer. A restricted response such as 429 starts a one-minute cooldown. The writer logs the fallback category without the model output. This counter cannot account for other applications on the same account.
 
 Run node caption-probe.ts $site 50 --require-ai to check live coverage, HTTP facts and matching replay. Omit --require-ai to allow verified local fallbacks. Codex helped test prompts, reject invented totals and dismissals, and implement these checks.
 
@@ -121,7 +121,7 @@ Guests get three questions per rolling ten minutes per anonymous cookie. Fans an
 
 1. The server copies current-cycle delivery references before calling the model. The simulator appends only after the PostgreSQL write commits and restores history on restart.
 2. Cloudflare Granite suggests a category. grounding.ts checks the question scope independently. Common direct questions work from the scorecard even if the model disagrees or is offline. Less direct supported paraphrases require agreement. Unexpected labels and generated prose are never interpolated into replies.
-3. card.ts adds only runs off the bat for each player. workers.ts finds the highest score across both innings and lists ties. Match totals cover fours, sixes and their combined boundary count. Once a chase ends, a runs-needed question returns the result. Current innings questions cover score, wickets, extras and run rate. Target and runs needed require a chase. Unsupported team or player breakdowns, hypothetical questions, unknown speeds and incomplete data receive a refusal.
+3. card.ts adds only runs off the bat for each player. workers.ts finds the highest score across both innings and lists ties. Match totals cover fours, sixes and their combined boundary count. Once a chase ends, a runs-needed question returns the result. Current innings questions cover score, wickets, extras and run rate. Target, required rate and runs needed require a chase. Ask also supports the active partnership, runs in the last twelve legal balls, most boundaries by a batter, highest batting strike rate, most expensive over and fastest to twenty. Unsupported team or player breakdowns, hypothetical questions, unknown speeds and incomplete data receive a refusal.
 4. Run pnpm test, then the following opt-in live test with a built web image and running db. It uses synthetic questions and consumes Workers AI quota.
 
     docker compose run --rm --no-deps -e RUN_LIVE_ASK=yes web node --test ask.integration.ts
@@ -232,3 +232,17 @@ From a normal terminal, use the public probes below. The first test verifies tha
 For an event comparison, start hub-probe.ts with --events, then run verify.ts against the same origin from another terminal to trigger a chat message and prediction. The observer waits for the next live innings finish. Only the contract test creates fan activity.
 
 Codex assisted with separating the single writer from the gateways, Redis integration, cursor tests, Docker routing and deployment verification. See ARCHITECTURE.md for failure behavior and RELEASE.md for observed results.
+
+## Phase 12 verification
+
+Run the probes separately to keep capacity tests distinct from the 50-client measurement. Set $site to the public HTTPS origin. The extended judge creates a synthetic account and submits a pick. The other probes below read the live stream and stored history.
+
+    node probe.ts $site 60 --two-hubs --reconnect
+    node probe.ts $site 20 --two-hubs --capacity --reconnect
+    node probe.ts $site 60 --two-hubs
+    node caption-probe.ts $site 40 --require-ai
+    node judge.ts $site --extended
+
+The reconnect flag starts each client twelve deliveries behind. All streams must match replay and HTTP. Delivery age for the historical prefix is reported separately. Synchronized live receipts still have a hard 1,000 ms upper bound. Capacity mode uses 100 sockets.
+
+Codex assisted with concurrent replay reads, slow-reader recovery, commentary retry limits, Ask scopes, the evaluation suite and live checks. The first integration run caught a run-leader refusal. A live wording check exposed another refusal for a twelve-ball question. Regression tests now cover both. See [release evidence](RELEASE.md).
