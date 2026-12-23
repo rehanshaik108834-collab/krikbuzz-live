@@ -44,3 +44,9 @@ Commentary gives Granite a choice of verified lines based on one delivery. The s
 ## Capacity and failure modes
 
 At 100,000 fans the first likely limits are socket memory, file descriptors and outbound bandwidth on one host, especially during reconnect storms. Measure event loop delay, open sockets, buffered bytes, slow clients, replay query duration, egress and end-to-end p99 latency. Keep one simulator writer and split fan-out across gateways with Redis pub/sub. Subscribe before replay, buffer by sequence, deduplicate and fill gaps from PostgreSQL. A distributed deployment would need coordinated rate limits and health checks. The current 50-client rehearsal provides no evidence of capacity at that scale.
+
+## Completed innings
+
+After committing the final ball and scheduling fan-out, the simulator passes the completed innings to summaries.ts. It runs outside the delivery writer. The summary worker checks continuity and recomputes totals, then builds independent batting, bowling, over, partnership, boundary and extras facts as available. The Workers AI request has a timeout. A failed request retains its budget reservation.
+
+PostgreSQL stores each report in demo_summaries with a unique cycle and innings and a foreign key to the final delivery. summary_budget tracks UTC usage. An index of innings-ending rows supports startup recovery of the two latest completed innings. Repeated reads incur no inference. A crash before saving can cause a second AI call on restart, but only one row per innings can be saved. The UI subscribes before fetching the latest two rows and merges them by final sequence so a stale HTTP response cannot replace a newer finish.

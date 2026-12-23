@@ -93,7 +93,7 @@ Codex assisted with the moderation adapter, chat interface, storage and tests. R
 
 Open Ask or POST /api/matches/demo/ask with JSON {"question":"Who is the top scorer?"}. A success includes answer, source, cycle, innings, overs, throughSeq and remaining. The client shows the last ten replies in memory. The answer is a snapshot at request time and may trail the live score when inference takes time.
 
-On Workers Free set WORKERS_FREE_ASK=yes in .env and use the same server credentials as chat. Recreate web with docker compose up -d --build web. Each valid question may send its text to Cloudflare. Keep private data out of questions. The model sees no account details or batting figures. No question history is written to PostgreSQL. The local daily UTC budget is 800 neurons for questions, separate from 2,000 for chat and 7,000 for commentary. Initial reservations cost two neurons and reconcile to measured or estimated usage on success. These local counters cannot enforce account-wide billing.
+On Workers Free set WORKERS_FREE_ASK=yes in .env and use the same server credentials as chat. Recreate web with docker compose up -d --build web. Each valid question may send its text to Cloudflare. Keep private data out of questions. The model sees no account details or batting figures. No question history is written to PostgreSQL. The local daily UTC budget is 800 neurons for questions, separate from 2,000 for chat, 6,500 for commentary and 500 for innings summaries. Initial reservations cost two neurons and reconcile to measured or estimated usage on success. These local counters cannot enforce account-wide billing.
 
 Guests get three questions per rolling ten minutes per anonymous cookie. Fans and admins get 20 per account, subject to a shared 120 per network. Invalid credentials return 401. A 429 response supplies Retry-After. Counters are in memory and reset on process restart. Clearing cookies can reset guest identity. The network cap remains. Configure the trusted proxy boundary before hosting.
 
@@ -165,3 +165,21 @@ Use Node 24 with dependencies installed. PowerShell examples below run against t
 The fan browser journey creates an account and tests blocked chat. The offline journey simulates speech and notification events. Real-device behavior requires separate verification.
 
 Phase 9 AI usage included Codex-assisted test design, production checks, a fix for rejected questions about batting leaders and boundaries, completed chase answers, SVG icon rendering and walkthrough preparation. Independent checks recomputed statistics from the HTTP delivery log, exercised duplicate predictions and moderation limits, and tested the committed code from a clean local clone.
+
+## G2 · Innings summaries
+
+Open **3 highlights** under the live score to review either of the last two completed innings. Each card identifies the match, innings, team, score, target or result, and source delivery range. The newest finish becomes the default selection. A scorecard fallback is explicitly labeled.
+
+G2 shares the existing Workers Free commentary credentials and opt-in. No extra account, paid model or server is required. The daily UTC allocation across AI features stays at 9,800 neurons plus a 200-neuron buffer. Summaries reserve two per request and reconcile cost when available. Model input contains only the computed score and candidate facts from this innings. Granite selects and orders three facts by ID. The server writes the score line and resolves IDs to verified text. No model-generated number or player name is displayed. Failure, invalid IDs or budget exhaustion selects three deterministic facts instead.
+
+GET /api/matches/demo/summaries returns the two latest persisted reports in descending throughSeq order. WebSocket subscribers receive a summary event after persistence. The feed and Ask continue independently. A fresh local database needs a completed innings before a card appears.
+
+    pnpm test
+    docker compose build web
+    docker compose up -d db
+    docker compose run --rm --no-deps web node --test summaries.integration.ts
+    node summary-probe.ts http://127.0.0.1:8080 --live
+
+For live release verification use the deployed HTTPS origin with --live --require-ai to require Granite at the next finish. With two saved reports, run summary.browser.mjs like offline.browser.mjs, using the same TEST_ORIGIN variable. Both tests read public data only.
+
+Codex assisted with the extractive summarizer, budget and restart handling, responsive card and checks. Development tests used a local PostgreSQL instance seeded with real public demo rows and a live Cloudflare model. Tests cover short chases, ties, incomplete histories, corrupted totals, invalid AI selections, provider failure, duplicate work and exhausted budgets.
