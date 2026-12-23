@@ -107,6 +107,61 @@ try{
     }
     console.log(question,a.answer)
   }
+  if(depth===2048)for(const question of ['Current partnership?','How many runs came from extras?',
+    'Who hit the most boundaries?','Which over was the most expensive?','Runs in the last 12 legal balls?',
+    'Who has the highest strike rate?','Who scored the fastest 20 runs?','Required run rate?']){
+    const r=await request(demo+'ask',{question},token)
+    assert.equal(r.status,200)
+    const a=await r.json()
+    const rows:Ball[]=(await get(demo+'balls?since='+Math.max(0,a.throughSeq-256))).balls
+      .filter((b:Ball)=>b.cycle===a.cycle&&b.seq<=a.throughSeq)
+    const last=rows.at(-1)!
+    assert.equal(last.seq,a.throughSeq)
+    const current=rows.filter(b=>b.innings===last.innings)
+    const sum=(balls:Ball[])=>balls.reduce((n,b)=>n+b.added,0)
+    const numbers=(...expected:number[])=>assert.deepEqual(a.answer.match(/\d+(?:\.\d+)?/g)?.map(Number),expected,question)
+    const unavailable=()=>{assert.equal(a.source,'unavailable');assert.doesNotMatch(a.answer,/\d/)}
+    if(question.startsWith('Current')){
+      const pair=current.slice(current.findLastIndex(b=>!!b.dismissal)+1)
+      if(last.ended)unavailable()
+      else numbers(sum(pair),pair.filter(b=>b.legal).length)
+    }else if(question.includes('extras'))numbers(current.reduce((n,b)=>n+b.added-b.bat,0))
+    else if(question.includes('12')){
+      const before=current.filter(b=>b.legal).at(-13)
+      if(last.legalBalls<12)unavailable()
+      else numbers(sum(current.filter(b=>b.seq>(before?.seq??0))))
+    }else if(question.startsWith('Required')){
+      if(!last.target||last.ended)unavailable()
+      else numbers(Number(((last.target-sum(current))*6/(60-last.legalBalls)).toFixed(2)))
+    }else if(question.includes('expensive')){
+      const totals=rows.map(b=>sum(rows.filter(c=>c.innings===b.innings&&c.over===b.over)))
+      const best=Math.max(...totals)
+      assert.ok(a.answer.includes('('+best+' runs including extras)'))
+      for(const [i,b] of rows.entries())if(totals[i]===best)assert.ok(a.answer.includes('innings '+b.innings+' over '+b.over))
+    }else{
+      const fastest=question.includes('fastest')
+      const stats=new Map<string,number>()
+      for(const b of rows){
+        const faced=rows.filter(x=>x.innings===b.innings&&x.batter===b.batter&&!x.wide)
+        if(!faced.length)continue
+        const name=player(b.innings,b.batter).name
+        if(fastest){
+          let runs=0
+          const index=faced.findIndex(x=>(runs+=x.bat)>=20)
+          if(index>=0)stats.set(name,index+1)
+        }else stats.set(name,question.includes('boundaries')?faced.filter(x=>x.bat>=4).length:
+          faced.reduce((n,x)=>n+x.bat,0)/faced.length*100)
+      }
+      const best=(fastest?Math.min:Math.max)(...stats.values())
+      if(!stats.size||(!best&&question.includes('boundaries')))unavailable()
+      else{
+        for(const [name,value] of stats)if(value===best)assert.ok(a.answer.includes(name))
+        if(fastest)numbers(20,best)
+        else numbers(Number(best.toFixed(2)))
+      }
+    }
+    console.log(a.throughSeq,question,a.source,a.answer)
+  }
 }finally{
   assert.equal((await request('auth/logout',{},token)).status,204)
 }
