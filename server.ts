@@ -1,3 +1,4 @@
+import {attach} from './replay.ts'
 import {summaries} from './summaries.ts'
 import {fanout} from './fanout.ts'
 import {alerts,notify} from './wickets.ts'
@@ -12,7 +13,7 @@ import {dispatcher,fallback,type Caption} from './hosted.ts'
 import {config} from './workers.ts'
 import express from 'express'
 import pg from 'pg'
-import {WebSocketServer,WebSocket} from 'ws'
+import {WebSocketServer} from 'ws'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {next,type Ball} from './score.ts'
@@ -168,38 +169,5 @@ app.get('/api/matches/demo/balls',async(req,res)=>{
   res.end(']}')
 })
 app.use(express.static('dist'))
-sockets.on('connection',(ws,req)=>{
-  ws.on('error',()=>ws.terminate())
-  ws.on('close',()=>live.remove(ws))
-  const params=new URL(req.url!,'http://localhost').searchParams
-  let pos=cursor(params.get('since'))
-  if(params.get('matchId')!=='demo'||pos<0){ws.close(1008,'Invalid subscription');return}
-  // Centre already supplies historical lines. Include replayed deliveries and
-  // a short overlap for captions still in flight when the cursor was saved.
-  const firstCaption=Math.max(1,pos-2)
-  async function replay(){
-    // The durable log doubles as the buffer. Recheck the head after each await.
-    while(pos<head!.seq){
-      const page=await batch(pos,head!.seq)
-      if(ws.readyState!==WebSocket.OPEN)return
-      for(const ball of page){
-        if(ball.seq!==pos+1)throw Error('history gap')
-        ws.send(JSON.stringify(ball))
-        pos=ball.seq
-      }
-      while(ws.bufferedAmount>262144 && ws.readyState===WebSocket.OPEN)
-        await new Promise(resolve=>setTimeout(resolve,20))
-    }
-    // No await between the final comparison and registration on this one event loop.
-    if(ws.readyState===WebSocket.OPEN){
-      const forwarded=process.env.BEHIND_CADDY==='yes'?req.headers['x-forwarded-for']:undefined
-      const address=typeof forwarded==='string'?forwarded.split(',').at(-1)?.trim():undefined
-      live.add(ws,address||req.socket.remoteAddress||'unknown')
-      // Include late lines for deliveries received before a disconnect.
-      for(const [seq,c] of recent)if(seq>=firstCaption)ws.send(JSON.stringify({type:'commentary',seq,...c}))
-      if(params.get('sync')==='1')ws.send(JSON.stringify({type:'sync',throughSeq:pos}))
-    }
-  }
-  replay().catch(()=>ws.close(1011,'Replay failed'))
-})
+attach(sockets,live,()=>head!.seq,batch,recent)
 http.listen(8080,()=>console.log('demo ready at',head!.seq))
