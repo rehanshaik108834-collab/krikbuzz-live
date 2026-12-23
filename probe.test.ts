@@ -30,7 +30,8 @@ for(const lag of [0,1250])test('50-client probe with a 4s clock offset and '+lag
     socket.send(JSON.stringify({type:'sync',throughSeq:0}))
     if(connections===50)setTimeout(()=>{
       for(const seq of [1,2])log.push({type:'ball',seq,generatedAt:serverTime()-lag})
-      for(const peer of ws.clients)peer.send(JSON.stringify(log[0]))
+      // Deliver one extra frame immediately, before the close handshake finishes.
+      for(const peer of ws.clients)for(const row of log)peer.send(JSON.stringify(row))
     },100)
   })
   server.listen(0,'127.0.0.1')
@@ -39,5 +40,9 @@ for(const lag of [0,1250])test('50-client probe with a 4s clock offset and '+lag
   assert.ok(addr&&typeof addr==='object')
   const result=promisify(execFile)(process.execPath,['probe.ts','http://127.0.0.1:'+addr.port,'1'],{timeout:12000})
   if(lag)await assert.rejects(result,/Latency or clock skew outside target/)
-  else assert.match((await result).stdout,/late: 0/)
+  else {
+    const {stdout}=await result
+    assert.match(stdout,/late: 0/)
+    assert.match(stdout,/receipts: 50,/)
+  }
 })

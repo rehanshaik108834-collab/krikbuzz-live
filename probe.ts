@@ -62,7 +62,7 @@ function receive(after:number, replayEnd?:number,client=0){
       clearTimeout(timer)
       if(balls.length!==end()-after)reject(Error('Incomplete stream'))
     })
-    socket.on('message',data=>{
+    function onFrame(data:WebSocket.RawData){
       const b=JSON.parse(data.toString())
       if(measure&&b.type==='sync'){
         assert(!synced)
@@ -86,8 +86,15 @@ function receive(after:number, replayEnd?:number,client=0){
         }
       }
       balls.push(b)
-      if(b.seq===end()){socket.close();resolve(balls)}
-    })
+      if(b.seq===end()){
+        // A slow closing handshake can still deliver queued frames. Freeze the
+        // completed sample before comparing it with replay and clock bounds.
+        socket.off('message',onFrame)
+        socket.close()
+        resolve(balls)
+      }
+    }
+    socket.on('message',onFrame)
   })
 }
 const streams=await Promise.all(Array.from({length:50},(_,i)=>receive(start,undefined,i+1)))
