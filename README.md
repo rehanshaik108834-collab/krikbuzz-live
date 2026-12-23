@@ -2,6 +2,12 @@
 
 [Open Krikbuzz Live](https://krikbuzz-13-205-161-132.sslip.io/) on AWS Mumbai. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening passed on the public site in Chromium. See the [judge simulation](READINESS.md) for current checks, latency results and remaining verification.
 
+## Judge access and feature status
+
+The demo opens as a guest. For a fan test login choose Sign in → Create account with a unique email, display name and new password of 8–128 characters. Reuse those credentials to log in. Admin setup is private.
+
+The deployment includes two Redis-backed WebSocket hubs and three AI-selected innings highlights. The header bell opens installation help and opt-in wicket alerts. Ask supports voice input where available. Real-device validation and intermittent external latency remain open checks. See [submission readiness](READINESS.md).
+
 ## Run locally
 
 Use Docker Desktop with Linux containers. For a new checkout copy .env.example to .env and replace POSTGRES_PASSWORD with a random password before the first start. Leave existing .env files intact. Run:
@@ -25,6 +31,8 @@ Stop with docker compose stop. The database uses a persistent volume. Do not pub
 ## AI usage log
 
 22 December 2026. Codex assisted with the design, scoring function, Docker setup, TypeScript implementation, client and tests. Verification covers selected scoring cases and a local transport probe. Human review and the deployed evaluation are still required.
+
+23 December 2026. Codex assisted with device controls, screen-reader labels, automated checks and deployment verification. Browser automation simulated speech and push events. These results do not establish real microphone capture or OS notification delivery.
 
 ## Cricket engine
 

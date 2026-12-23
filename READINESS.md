@@ -1,4 +1,28 @@
-# Judge simulation · 22 December 2026 IST
+# Submission readiness · 23 December 2026 IST
+
+[Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
+
+## Physical phone checks still pending
+
+Close old tabs first to pick up the current service worker. Record device, OS, browser version, time and observed result. Keep credentials and subscription data private.
+
+| Check | Steps | Pass condition |
+|---|---|---|
+| Install | Open the header bell. Wait for Offline scorecard ready. Choose Install app if available or How to install. Launch from the home screen. | The standalone match centre opens and receives new deliveries. |
+| Offline recovery | Note the latest delivery number. Switch on airplane mode and disable Wi-Fi. Reopen the app, then restore connectivity after ten seconds. | The saved score and timestamp remain visible offline. Back in sync shows every missed sequence in order and live play resumes. |
+| Voice | Open Ask and select Speak question. Say “Who is the top scorer?” Review the text and press Ask. | The transcript appears before submission. Check the answer against the batting table for that delivery. Typed input works after permission denial. |
+| Wicket push | Sign in, open the bell, enable alerts and allow notifications. Background the app without force-stopping it. Follow the same match on another screen. | A confirmed wicket during the ten-minute window produces an OS notification. Tap it to return to the match. Stop alerts afterwards. If no wicket falls, repeat the test. |
+| Accessibility | Enable TalkBack or VoiceOver. Read the score and an extra. Navigate to predictions. Open and close the account dialog. | The reader distinguishes runs from wickets, identifies delivery types and labels controls. Repeat with a saved score. |
+
+## Before locking the form links
+
+- Run `node readiness.mjs https://krikbuzz-13-205-161-132.sslip.io`. It checks tracked documents, form length, public assets, push configuration and advancing ball history. The reported remotes and dates cannot establish public repository visibility.
+- The dashboard asks for five genuine work days. Current author dates cover 22 and 23 December IST. Continue documenting real work. Never backdate commits.
+- Publish only when authorized. Confirm the fresh repository and history are public, repeat the secret scan, clone into a clean directory and run the README setup. Check both links while signed out.
+- Plan for 26 December before 11:59 PM IST because the supplied deadlines conflict. Review the three-line draft, declarations and code yourself. Prepare camera, microphone and 20 uninterrupted minutes for the single walkthrough attempt.
+- Keep the AWS Free Plan, IP and database volume active through 31 January. Check credits, disk, AI usage and sequence advancement regularly.
+
+## Earlier judge simulation · 22 December 2026 IST
 
 [Open the demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Health](https://krikbuzz-13-205-161-132.sslip.io/api/health) · [Architecture](ARCHITECTURE.md) · [Walkthrough rehearsal](WALKTHROUGH.md)
 
@@ -41,4 +65,4 @@ All streams matched stored sequence history. The longer clock-checked run failed
 - Granite writes each call from a role and outcome. A failed check, quota cap or provider failure produces a labelled local fallback. The constrained format limits creative variation. Ask intentionally refuses unsupported scopes.
 - Microphone input and push events were simulated. Test native installation, speech and background alerts on supported physical devices before claiming those bonuses. The later G1 release adds two Redis-backed WebSocket gateways while keeping one simulator. See RELEASE.md.
 - Keep the reserved IP, database volume and Free Plan active through 31 January. Monitor actual credits, disk and lastSeq. A single server can be interrupted by restarts.
-- No Git push, repository publication or form submission was performed. The existing history is dated 22 December. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.
+- No Git push, repository publication or form submission was performed. Current commits cover 22 and 23 December IST. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.
