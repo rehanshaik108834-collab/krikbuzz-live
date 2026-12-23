@@ -1,3 +1,4 @@
+import {teams} from './teams.ts'
 import WebSocket from 'ws'
 import assert from 'node:assert/strict'
 import {facts} from './innings.ts'
@@ -21,6 +22,44 @@ async function check(s:Summary){
   assert.equal(highlights.length,3)
   assert.equal(new Set(highlights.map(h=>h.kind)).size,3)
   for(const h of highlights)assert.ok(options.some(o=>o.kind===h.kind&&o.text===h.text))
+  // Cross-check selected numbers directly against the log without using card.ts.
+  const count=(events:Ball[],read:(b:Ball)=>number)=>events.reduce((n,b)=>n+read(b),0)
+  for(const h of highlights){
+    const numbers=h.text.match(/\d+/g)?.map(Number)
+    const players=teams[s.innings-1].players
+    const named=(innings:number)=>teams[innings-1].players.find(p=>h.text.startsWith(p.name+' '))!.id
+    switch(h.kind){
+      case 'Batting':{
+        const batter=named(s.innings)
+        const faced=rows.filter(b=>b.batter===batter)
+        const runs=count(faced,b=>b.bat)
+        assert.deepEqual(numbers,[runs,faced.filter(b=>!b.wide).length])
+        for(const p of players)assert.ok(count(rows,b=>b.batter===p.id?b.bat:0)<=runs)
+        break
+      }
+      case 'Bowling':{
+        const bowler=named(3-s.innings)
+        const spell=rows.filter(b=>b.bowler===bowler)
+        assert.deepEqual(numbers,[spell.filter(b=>b.event==='W').length,count(spell,b=>b.added-b.bye-b.legBye)])
+        break
+      }
+      case 'Top over':{
+        const totals=Array.from({length:rows.at(-1)!.over},(_,i)=>count(rows,b=>b.over===i+1?b.added:0))
+        const peak=Math.max(...totals)
+        assert.deepEqual(numbers,[totals.indexOf(peak)+1,peak])
+        break
+      }
+      case 'Extras':assert.deepEqual(numbers,[count(rows,b=>b.added-b.bat)]);break
+      case 'Boundaries':assert.deepEqual(numbers,[count(rows,b=>b.bat>=4?b.bat:0)]);break
+      case 'Partnership':{
+        const pair=players.filter(p=>h.text.includes(p.name))
+        assert.equal(pair.length,2)
+        assert.deepEqual(numbers,[count(rows,b=>pair.every(p=>p.id===b.batter||p.id===b.partner)?b.added:0)])
+        break
+      }
+      default:assert.fail('Unknown highlight category')
+    }
+  }
   const total=rows.reduce((n,b)=>n+b.added,0)
   assert.ok(s.summary.includes(total+'/'+rows.filter(b=>b.event==='W').length))
   console.log(s.cycle,s.innings,s.source,s.summary,highlights.map(h=>h.text))
