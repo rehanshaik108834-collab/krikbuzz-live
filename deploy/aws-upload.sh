@@ -23,6 +23,11 @@ console.log((await db.query('select source,count(*) from (select source from dem
 for(const table of ['caption_budget','ask_budget']){
   console.log(table,(await db.query('select day,used from '+table+' order by day desc limit 2')).rows)
 }
+const {rows:[usage]}=await db.query(`
+  select used, count(*) as deliveries from caption_budget
+  join demo_balls on (to_timestamp((ball->>'generatedAt')::bigint/1000.0) at time zone 'UTC')::date=day
+  where day=(now() at time zone 'UTC')::date group by used`)
+if(usage)console.log({deliveriesUTC:usage.deliveries,projectedNeuronsAt34560:Math.ceil(usage.used*34560/usage.deliveries)})
 await db.end()
 NODE
   exit
