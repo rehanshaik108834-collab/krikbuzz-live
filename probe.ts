@@ -32,6 +32,8 @@ async function bounds(){
 }
 const beforeRun=await bounds()
 const raw:number[]=[]
+const hubs=new Map<string,number>()
+const requireTwo=process.argv.includes('--two-hubs')
 const [match] = await get('matches')
 assert.equal(match.id,'demo')
 const start:number = match.lastSeq
@@ -47,6 +49,11 @@ function receive(after:number, replayEnd?:number){
     const balls:Ball[]=[]
     const socket=new WebSocket(origin.replace(/^http/,'ws')+'/ws?matchId=demo&sync=1&since='+after)
     const timer=setTimeout(()=>socket.terminate(),30000+4000*count)
+    if(measure)socket.on('upgrade',response=>{
+      const id=String(response.headers['x-krikbuzz-hub']??'standalone')
+      if(requireTwo)assert.equal(response.headers['x-krikbuzz-transport'],'redis')
+      hubs.set(id,(hubs.get(id)??0)+1)
+    })
     socket.on('error',reject)
     socket.on('close',()=>{
       clearTimeout(timer)
@@ -77,6 +84,8 @@ function receive(after:number, replayEnd?:number){
   })
 }
 const streams=await Promise.all(Array.from({length:50},()=>receive(start)))
+console.log({hubs:Object.fromEntries(hubs)})
+if(requireTwo)assert.deepEqual([...hubs.keys()].sort(),['a','b'])
 for(const stream of streams)assert.deepEqual(stream,streams[0])
 assert.ok(baseline!==undefined)
 assert.equal(maxLatency.length,count*50)
