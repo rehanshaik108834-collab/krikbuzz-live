@@ -8,10 +8,10 @@ const rules:Record<string,RegExp>={
   BOUNDARYLEAD:/^(?:who (?:has |has hit |hit |scored )?|which batter hit )(?:the )?most boundaries$/,
   STRIKE:/^(?:who has |which batter has )?(?:the )?(?:highest|best) (?:batting )?strike rate$/,
   EXPENSIVE:/^(?:which over (?:was|is|has been) (?:the )?(?:most expensive|highest scoring)|most expensive over)$/,
-  LAST12:/^(?:how many )?runs (?:in|from|off) (?:the )?last (?:12|twelve) legal balls$/,
+  LAST12:/^(?:how many )?runs (?:(?:were|have been) scored |did they score )?(?:in|from|off) (?:the )?last (?:12|twelve) legal balls$/,
   PAIR:/^(?:what is )?(?:the )?(?:current |live )?partnership$/,
   REQUIRED:/^(?:what is )?(?:the )?(?:required run rate|required rate|rrr)$/,
-  FAST20:/^(?:who (?:got to|reached|scored|made) (?:the )?fastest 20(?: runs)?|who reached 20(?: runs)? fastest)$/,
+  FAST20:/^(?:who (?:got to|reached|scored|made) (?:the )?fastest (?:20|twenty)(?: runs)?|who reached (?:20|twenty)(?: runs)? fastest)$/,
   TOP:/^(?:(?:who (?:is |has |has scored |scored |made |got )?|which (?:player|batter|batsman) (?:has |has scored |scored |made ))?(?:the )?(?:top (?:run )?scorer|top scoring (?:batter|batsman|player)|highest (?:individual )?score|highest (?:run )?scorer|leading run scorer|most runs)|who (?:leads|tops) (?:the )?run charts|(?:who|which batter) (?:leads|is leading) in runs)$/,
   SCORE:/^(?:(?:what is |show me |give me )?(?:the )?(?:live |current )?score(?: update)?|how many runs (?:have they scored|are on the board))$/,
   WICKETS:/^(?:(?:how many |total |count )?wickets(?: have fallen| fallen| lost| have they lost| are down)?|wicket count)$/,
@@ -19,7 +19,7 @@ const rules:Record<string,RegExp>={
   SIXES:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?sixes(?: have been hit| were hit| hit| across both teams)?|six count)$/,
   FOURS:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?fours(?: have been hit| were hit| hit| across both teams)?|four count)$/,
   RATE:/^(?:what is )?(?:the )?(?:current )?(?:run rate|runs per over|rr|crr)$/,
-  EXTRAS:/^(?:how many |total |count )?extras(?: have been conceded)?|how many runs (?:came from|were) extras$/,
+  EXTRAS:/^(?:(?:how many |total |count )?extras(?: have been conceded)?|how many runs (?:came from|were) extras)$/,
   TARGET:/^(?:what target are they chasing|what are they chasing|(?:what is )?(?:the )?(?:chase )?target(?: to win)?)$/,
   NEED:/^(?:how many (?:more )?runs (?:are |do they )?(?:needed|need|required|left)(?: to win)?|(?:how many )?(?:more )?runs (?:needed |required )?to win|runs (?:needed|remaining)|kitne runs? (?:aur )?chahiye(?: jeetne ke liye)?)$/
 }
@@ -49,7 +49,8 @@ function deliveryAnswer(intent:string, rows:Ball[]){
     if(last.ended)return null
     const wicket=current.findLast(b=>b.dismissal)
     const balls=last.legalBalls-(wicket?.legalBalls??0)
-    return 'Current partnership: '+(last.runs-(wicket?.runs??0))+' runs from '+
+    const runs=last.runs-(wicket?.runs??0)
+    return 'Current partnership: '+runs+(runs===1?' run from ':' runs from ')+
       balls+(balls===1?' legal ball.':' legal balls.')
   }
   if(intent==='REQUIRED'){

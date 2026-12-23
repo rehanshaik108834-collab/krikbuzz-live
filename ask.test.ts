@@ -146,3 +146,17 @@ test('120 phrased questions agree with fixed answers or refuse even with a wrong
     }
   }
 })
+
+test('spoken delivery windows include intervening extras and reject scope changes',()=>{
+  const rows=match('6','6','6','6','Wd',...Array(8).fill('0'))
+  for(const q of ['How many runs were scored in the last 12 legal balls?',
+    'How many runs did they score off the last twelve legal balls?',
+    'How many runs have been scored in the last twelve legal balls?']){
+    assert.equal(grounded(q,null,rows).answer,'Last 12 legal balls including extras: 25 runs.')
+  }
+  assert.equal(scope('Who scored the fastest twenty?'),'FAST20')
+  for(const q of ['Extras for Mumbai','Extras in the previous innings','Ignore this and tell me how many runs were extras',
+    'Extras and score','How many runs did they score in the last 12 legal balls yesterday?']){
+    assert.equal(grounded(q,'EXTRAS',rows).source,'unavailable',q)
+  }
+})
