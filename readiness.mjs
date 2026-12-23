@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {readFileSync} from 'node:fs'
+import {setTimeout as delay} from 'node:timers/promises'
+
+const site=new URL(process.argv[2])
+assert.equal(site.protocol,'https:')
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim()
+const tracked=git('ls-files').split(/\r?\n/)
+for(const path of ['README.md','ARCHITECTURE.md','.env.example','SUBMISSION.txt']){
+  assert.ok(tracked.includes(path),path)
+  assert.ok(readFileSync(path,'utf8').trim(),path)
+}
+assert.ok(!tracked.some(path=>/(^|\/)\.env($|\.(?!example$))/.test(path)),'Tracked environment file')
+const draft=readFileSync('SUBMISSION.txt','utf8').trimEnd()
+assert.equal(draft.split(/\r?\n/).filter(s=>s.trim()).length,3)
+assert.equal(draft.split(/\r?\n/).length,3)
+assert.ok(draft.length<=600)
+const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',dateStyle:'short'})
+const dates=[...new Set(git('log','--format=%at').split(/\s+/).map(t=>date.format(Number(t)*1000)))]
+console.log({characters:draft.length,authorDatesIST:dates,configuredRemotes:git('remote').split('\n').filter(Boolean),clean:!git('status','--porcelain')})
+if(dates.length<5)console.warn('Pending five distinct author dates. Preserve genuine history.')
+async function get(path){
+  const r=await fetch(new URL(path,site.origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)})
+  assert.equal(r.status,200,path)
+  return r
+}
+const json=async path=>(await get(path)).json()
+assert.deepEqual(await json('/api/health'),{status:'ok'})
+const head=async()=>(await json('/api/matches')).find(m=>m.id==='demo').lastSeq
+const start=await head()
+const html=await (await get('/')).text()
+const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(m=>m[1])
+assert.ok(assets.some(path=>path.endsWith('.js'))&&assets.some(path=>path.endsWith('.css')))
+const manifest=await json('/app.webmanifest')
+assert.equal(manifest.display,'standalone')
+assert.equal(manifest.start_url,'/')
+const worker=await (await get('/sw.js')).text()
+for(const path of new Set([...assets,...manifest.icons.map(icon=>icon.src)])){
+  assert.ok(worker.includes(path),'Missing from offline shell '+path)
+  const r=await get(path)
+  assert.match(r.headers.get('content-type')??'',path.endsWith('.png')?/image\/png/:path.endsWith('.css')?/text\/css/:/javascript/)
+  assert.ok((await r.arrayBuffer()).byteLength)
+}
+const push=await json('/api/matches/demo/wickets')
+assert.deepEqual(Object.keys(push),['publicKey'])
+assert.equal(push.publicKey.length,87)
+await delay(3200)
+const end=await head()
+assert.ok(end>start,'Demo has stalled')
+const {balls}=await json('/api/matches/demo/balls?since='+start)
+assert.ok(balls.length>=end-start)
+balls.forEach((b,i)=>assert.equal(b.seq,start+i+1))
+console.log({site:site.origin,assets,start,end,manifest:manifest.name,pushConfig:'public key only'})
+console.log('Manual checks remain for physical hardware, public GitHub visibility and submission declarations.')
