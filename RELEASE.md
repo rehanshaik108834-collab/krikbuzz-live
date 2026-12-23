@@ -198,3 +198,37 @@ The AWS Free Plan check reported USD 119.53 remaining and plan expiry on 24 Marc
 - Before deployment, a public 50-client run had three late receipts in 3,600, all on #36409. Median 98 ms, p99 384 ms, maximum upper estimate 1,924 ms. After deployment, the second run exceeded the target and reported 3,602 receipts including two after the measurement window. Its reported maximum was 8,928 ms. The count is invalid for an exact 3,600-receipt comparison. It still demonstrates external timing risk.
 - Probe 14a93bb stops recording a socket exactly at the requested sequence. A synthetic test sends extra frames during closure and checks the exact count. A separate 1,250 ms simulated lag still fails the unchanged one-second gate. No receipt within the requested sequence window is dropped.
 - Corrected public run from cursor 36594 across 72 live balls, 25 clients per hub, 3,600 receipts. All synchronized in 526 ms. Median 97 ms, p99 229 ms, maximum upper estimate 504 ms, zero late. Replay through #36667 matched HTTP. A successful sample does not guarantee future external delivery times.
+
+## Phase 12 · 23 December 2026 IST
+
+Deployment used the existing AWS Free Plan VM and Workers Free. Runtime revision 96f5cd0 followed b2bd53b. Later commits changed verification and documentation only. Deployment used local archives. No GitHub push.
+
+### Public delivery measurements
+
+Each row measures live receipts after synchronization. Each stream also had to agree with ordered replay and the HTTP log. Reconnect rows requested twelve earlier balls per socket. Receipt times are conservative upper estimates using server clock bounds.
+
+| Build and run | Clients | Live receipts | p99 ms | Worst ms | Above 1 s |
+|---|---:|---:|---:|---:|---:|
+| Baseline d5bdacc | 50 | 3,000 | 150 | 182 | 0 |
+| b2bd53b reconnect | 50 | 3,000 | 213 | 1,032 | 1 |
+| b2bd53b reconnect | 100 | 2,000 | 247 | 270 | 0 |
+| b2bd53b repeat | 50 | 3,000 | 284 | 635 | 0 |
+| 96f5cd0 reconnect | 50 | 1,800 | 261 | 503 | 0 |
+| 96f5cd0 reconnect | 100 | 1,200 | 292 | 629 | 0 |
+| 96f5cd0 repeat | 50 | 1,800 | 204 | 224 |
+
+The failed estimate was client 24 on hub a at #38762. Another peer received the same ball within 47 ms. The evidence does not isolate a cause. The final 100-client run needed 1,234 ms to synchronize all sockets. Initial connection and replay times are separate from live receipt latency.
+
+The extended judge recomputed 2,048 deliveries across 17 cycle transitions, 82 wides and 52 no-balls. The two release restarts coincided with simulator gaps of 13,948 ms at #38747 and 13,010 ms at #38917. Avoid deployments during judging. The final cross-hub check recovered three balls after #38962. Chromium reloaded offline and recovered #38973–38975. Layout checks covered 320, 390, 768 and 1280 pixels. Voice and push in this browser run were simulated.
+
+On the first release, hub processes reported 92 and 93 MiB RSS and event-loop p99 of 11.4 ms each at 25 and 27 connections. Both subscribed to Redis. In isolated Docker, both hubs delivered three consecutive balls through Redis interruption. After one gateway stopped, a client rejoined via its peer. Tests cover stalled and progressing readers, simultaneous identical reads and retries after database errors.
+
+### AI checks and scope
+
+79 automated checks including AWS preflight, a production build and six PostgreSQL integration suites passed. The deterministic Ask suite exercises 20 prompts with six phrasing variants and four label conditions each. These are 120 input strings and 480 assertions, not 480 live inferences. The live integration caught a refusal for “Who leads in runs?” and now passes. The public judge verified blocked attempts, the sixth-message limit, concurrent duplicate picks and unsupported question refusals. Isolated moderation allowed six benign messages and blocked three abusive ones. This small sample cannot establish population error rates.
+
+The first public wording check caught a refusal of the full twelve-ball question. The corrected API declined before twelve legal deliveries and answered 25 runs at #38969, matching history. The first judge assertion erroneously expected only the total in a reply that also named the window length. The updated assertion checks both numbers.
+
+The initial release generated 80/80 verified Granite lines and replayed every one. Maximum patch delay was 6,137 ms. An overlapping 2,048-caption historical sample spanning releases contained 2,038 generated lines and ten local fallbacks. The historical records lack specific fallback reasons. New writer logs identify the category. A snapshot of 2,877.76 recorded neurons across 23,623 UTC deliveries projects 4,211 per 34,560 deliveries against the 6,500 local commentary cap. Usage is estimated and excludes other applications and separate test databases. AWS Free Plan reported 119.37 USD credits at preflight. No paid resource was added.
+
+The final 40-ball probe after #38966 verified 40 generated lines against the deliveries and replay. It recorded 23 distinct lines, zero consecutive repeats, median delay 804 ms, p95 1,481 ms and maximum 2,455 ms. Repeated wording remains possible for identical facts.

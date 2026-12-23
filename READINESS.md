@@ -2,6 +2,10 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
+## Phase 12 verification
+
+The [release report](RELEASE.md) records both deployments, the latency outlier, two restart gaps and the final 4,800 on-time live receipts. Public GitHub still needs the local changes before submission.
+
 ## Phase 11 complete
 
 Rehan tested the [live demo](https://krikbuzz-13-205-161-132.sslip.io/) on a physical Android phone using Chrome and reported **8/8 passed** with no issues.
@@ -35,7 +39,7 @@ Open the site online and complete any pending update prompt before testing offli
 
 - Run `node readiness.mjs https://krikbuzz-13-205-161-132.sslip.io`. It checks tracked documents, form length, public assets, push configuration and advancing ball history. The reported remotes and dates cannot establish public repository visibility.
 - The dashboard asks for five genuine work days. Current author dates cover 22 and 23 December IST. Continue documenting real work. Never backdate commits.
-- Publish only when authorized. Confirm the fresh repository and history are public, repeat the secret scan, clone into a clean directory and run the README setup. Check both links while signed out.
+- Push remaining work only when authorized. Confirm the fresh repository and history are public, repeat the secret scan, clone into a clean directory and run the README setup. Check both links while signed out.
 - Plan for 26 December before 11:59 PM IST because the supplied deadlines conflict. Review the three-line draft, declarations and code yourself. Prepare camera, microphone and 20 uninterrupted minutes for the single walkthrough attempt.
 - Keep the AWS Free Plan, IP and database volume active through 31 January. Check credits, disk, AI usage and sequence advancement regularly.
 
@@ -82,4 +86,4 @@ All streams matched stored sequence history. The longer clock-checked run failed
 - Granite writes each call from a role and outcome. A failed check, quota cap or provider failure produces a labelled local fallback. The constrained format limits creative variation. Ask intentionally refuses unsupported scopes.
 - Microphone input and push events were simulated. Rehan later verified these features on Android Chrome. The later G1 release adds two Redis-backed WebSocket gateways while keeping one simulator. See RELEASE.md.
 - Keep the reserved IP, database volume and Free Plan active through 31 January. Monitor actual credits, disk and lastSeq. A single server can be interrupted by restarts.
-- No Git push, repository publication or form submission was performed. Current commits cover 22 and 23 December IST. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.
+- The public repository was verified through d5bdacc. Phase 12 commits remain local. The form has not been submitted. Current commits cover 22 and 23 December IST. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.
