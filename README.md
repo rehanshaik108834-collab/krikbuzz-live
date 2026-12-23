@@ -36,6 +36,14 @@ This is a restricted simulated format. Wickets are bowled, caught or LBW on scor
 
 Codex assisted with the engine, scorecard and tests. A failing test revealed that a winning no-ball could incorrectly credit a subsequent boundary. The fix ends play on the penalty when it wins the match. Tests include 100 seeded contests with independent checks of scorecard totals.
 
+## Live commentary
+
+Enable WORKERS_FREE_COMMENTARY=yes only on Workers Free with the Cloudflare settings below. The writer sends a compact role and outcome to Granite Micro after broadcasting each delivery. For example, given “Batter: two runs”, Granite wrote “Batter scores two runs.” The server checks the complete sentence, fills the name from the ball and labels penalties separately. A single event may repeat the same wording. No response cache or list of choices is used for generation.
+
+The commentary WebSocket patch includes seq, line and source. New model lines use granite-generated. Older granite records came from the retired selection experiment. A rejected line, outage, concurrency or budget limit produces local text. Each request reserves one neuron against 6,500 per UTC day and returns unused capacity on known cost. Failures retain the debit. This counter cannot account for other applications on the same account.
+
+Run node caption-probe.ts $site 50 --require-ai to check live coverage, HTTP facts and matching replay. Omit --require-ai to allow verified local fallbacks. Codex helped test prompts, reject invented totals and dismissals, and implement these checks.
+
 ## Commentary feasibility
 
 See [local test conditions and evidence](benchmarks/README.md). Codex assisted with the benchmark and review of model outputs. The benchmark is separate from the running match.

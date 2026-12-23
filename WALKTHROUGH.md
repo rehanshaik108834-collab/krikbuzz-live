@@ -21,7 +21,7 @@ Ask “Who is the top scorer so far in this match?” Compare the answer with th
 
 Trace the immutable request snapshot in ask.ts, the scope checks in grounding.ts and the batting totals in card.ts and workers.ts. A top score uses bat runs only and includes ties. A model label never supplies numbers. Grounded fallback handles known wording when AI is unavailable. Some valid paraphrases still receive refusals.
 
-For commentary, show the separate publish path after persistence and broadcast. Granite selects from factual candidates. A timeout leaves a deterministic fallback line. Chat is withheld when moderation is unavailable. Explain why those failure policies differ.
+For commentary, show the separate publish path after persistence and broadcast. Show fact and render in call.ts. Granite writes the sentence. The server rejects added claims, restores names and marks no-ball penalties. Compare source granite-generated with local in the WebSocket frames. A timeout leaves a deterministic fallback line. Chat is withheld when moderation is unavailable. Explain why those failure policies differ.
 
 ## Minutes 11–15 · Demonstrate engineering checks
 

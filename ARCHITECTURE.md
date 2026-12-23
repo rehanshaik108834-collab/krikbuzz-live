@@ -46,7 +46,7 @@ The server holds a PostgreSQL advisory lock on a dedicated connection. A single 
 
 Ask maps a question to a supported intent. The application checks scope and computes the answer from stored match events at a specific sequence. For top score, sum bat runs by batter across this cycle and return all tied leaders. Extras stay out. Unsupported statistics such as bowling speed receive a refusal. Model-generated prose and numbers never enter the answer. The HTTPS probe independently recomputes the leader from the balls endpoint.
 
-Commentary gives Granite a choice of verified lines based on one delivery. The server validates the choice and falls back locally on errors or budget limits. This constrains creative variety. Moderation requires an explicit allow decision. Daily counters are local to each database, so simultaneous deployments can compete for the same provider quota.
+After broadcast, Granite writes a short sentence from a single outcome. call.ts checks the whole sentence against the ball and fills player roles and compound-event labels from the scorer. No totals or earlier balls enter the prompt. Each of up to eight asynchronous calls holds its own UTC budget reservation. The writer saves the result by sequence and sends a late patch over Redis. Startup repairs missing captions in the latest 100 deliveries. Moderation requires an explicit allow decision. Daily counters are local to each database, so simultaneous deployments can compete for the same provider quota.
 
 ## Capacity and failure modes
 

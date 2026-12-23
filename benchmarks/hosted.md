@@ -2,7 +2,7 @@
 
 The simulator runs without Ollama. Set WORKERS_FREE_COMMENTARY=yes in the ignored .env only on a verified Workers Free account with the two Cloudflare variables from workers.md. Run docker compose up -d --build web. Set the flag back to no and recreate web to stop spending neurons. Compose maps this confirmation to CF_BENCH_FREE. The default is deterministic local fallback. Never expose credentials to Vite.
 
-## Evidence from 22 December
+## Historical selection experiment from 22 December (superseded by call.ts)
 
 Run node --env-file=.env api-bench.ts with CF_BENCH_FREE=yes for the full-line test and append --index for numbered selection. These consume real quota. See api.jsonl and index.jsonl. Each run uses the same 14 synthetic events. Estimated daily commentary usage multiplies the sample mean by 34,560.
 
