@@ -4,7 +4,7 @@
 
 ## Physical phone checks still pending
 
-Close old tabs first to pick up the current service worker. Record device, OS, browser version, time and observed result. Keep credentials and subscription data private.
+Open the site online and complete any pending update prompt before testing offline access. Record device, OS, browser version, time and observed result. Keep credentials and subscription data private.
 
 | Check | Steps | Pass condition |
 |---|---|---|

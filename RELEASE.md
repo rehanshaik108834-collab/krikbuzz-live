@@ -170,3 +170,9 @@ Public runtime 7892f3e. The production build and 65 automated tests passed. See 
 - Commentary, Scorecard, Fan chat and Ask passed horizontal overflow and reduced-motion checks at 320, 360, 390, 430, 768, 861, 1024 and 1440 px. Tested feed pause and resume, reading earlier balls, choosing a range as a guest, signing in without submitting a pick, explicitly locking once and signing out.
 - A separate keyboard journey covered both leaderboards, blocked chat, Ask and account actions. Both innings reports rendered with three matching highlights at four widths. The ten cached resources included both local fonts and the stadium SVG. Offline reload retained the scorecard and recovered #34484–34486 in order. Speech and push events were simulated.
 - In the isolated public latency check 25 clients connected to each hub. All 600 live receipts arrived within the one-second target. Median 90 ms, p99 137 ms, maximum upper estimate 170 ms. Replay matched HTTP. This sample does not remove previous latency outliers or the need for real-device testing.
+
+## Service worker upgrade verification
+
+Release 9ea6419. Two Chromium tabs controlled by the prior public shell 176979c7e97c3af5 stayed open during deployment. The test requested browser update discovery with registration.update() and did not reload either tab during the switch. Both displayed the new module and scorecard chart. The only remaining app cache was f94fb4ccd18f38cb. The chart then reopened offline.
+
+Production build and 67 local checks passed. On the public link the offline journey verified all ten cached resources, saved score and ordered catch-up from 36291 through 36294. The eight-width test, keyboard and fan journeys, prediction confirmation and cross-hub replay passed. Legacy pages need browser discovery before activation. Background throttling and loss of connectivity can delay updates.
