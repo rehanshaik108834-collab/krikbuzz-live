@@ -3,30 +3,14 @@ import {scorecard} from './card.ts'
 import {teams,player} from './teams.ts'
 import {summarize,type Delivery} from './recovery.ts'
 
-function Stadium(){
-  return <svg className="stadium" aria-hidden="true" viewBox="0 0 500 250" preserveAspectRatio="xMaxYMax slice">
-    <defs>
-      <radialGradient id="glow"><stop stopColor="#b5fdf2" stopOpacity=".58"/><stop offset="1" stopColor="#3199ac" stopOpacity="0"/></radialGradient>
-      <pattern id="bulbs" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.55" fill="#e2ffff"/></pattern>
-      <linearGradient id="fade"><stop stopColor="#0e213a"/><stop offset="1" stopColor="#0e213a" stopOpacity="0"/></linearGradient>
-    </defs>
-    <circle cx="395" cy="108" r="168" fill="url(#glow)" opacity=".48"/>
-    {[196,375].map((x,i)=><g key={x} transform={'translate('+x+' '+(i?64:114)+') scale('+(i?1:.63)+') rotate('+(i?14:-10)+')'}>
-      <path d="M-3 0L-6 134H6L3 0" fill="#142f49"/>
-      <circle r="86" fill="url(#glow)"/>
-      <path d="M-34 10L-205 175H-25L33 10" fill="#9af6ff" opacity=".075"/>
-      <rect x="-35" y="-12" width="70" height="25" fill="url(#bulbs)"/>
-    </g>)}
-    <g transform="rotate(-9 390 190)">
-      <ellipse cx="308" cy="255" rx="300" ry="98" fill="#112a43" stroke="#548790" strokeWidth="2"/>
-      {[0,1,2,3,4,5,6,7].map(i=><ellipse key={i} cx="308" cy="255" rx={298-i*5} ry={94-i*5} fill="none" stroke={i===3?'#97eddc':'#6f9caf'} strokeWidth={i===3?2:3} strokeDasharray={i===3?'30 2':(1+i%3)+' 4 1 7 2 3'} opacity={i===3?.65:.42}/>)}
-      <ellipse cx="308" cy="255" rx="255" ry="52" fill="#195659" stroke="#91dcb0"/>
-      <ellipse cx="308" cy="255" rx="238" ry="47" fill="#206367"/>
-    </g>
-    <rect width="300" height="250" fill="url(#fade)"/>
+export function Crest({innings}:{innings:number}){
+  const waves=innings===1
+  return <svg className="crest" viewBox="0 0 40 44" aria-hidden="true">
+    <path d="M20 2L38 8v13q0 13-18 21Q2 34 2 21V8Z" fill={waves?'#0a56b0':'#86233e'} stroke={waves?'#98f5ff':'#ffdc89'} strokeWidth="2.5"/>
+    {waves?<path fill="#a3fbff" d="M6 24Q19 1 33 17Q21 12 22 21Q27 28 34 20Q29 35 19 27Q11 19 6 24M8 28Q13 24 19 30Q23 34 28 30Q23 38 16 32Z"/>:
+      <path fill="#ffdf8d" d="M8 14l7 5 5-10 5 10 7-5-3 12H11zm4 15h16l-2 3H14z"/>}
   </svg>
 }
-
 const count=(n:number,unit:string)=>n+' '+unit+(n===1?'':'s')
 export function Pip({b}:{b:Delivery}){
 
@@ -43,13 +27,14 @@ export function Score({current,saved=false}:{current:Delivery[],saved?:boolean})
   const overRuns=c.overTotals.at(-1)?.runs??0
   const name=teams[2-b.innings].name
   return <section className="hero panel" aria-label={saved?'Saved score':'Live score'}>
-    <div className="sky"><Stadium/>
+    <div className="sky">
       <div className="eyebrow">T10 <span> / </span> MATCH {b.cycle} <span> / </span> {b.innings===1?'1ST':'2ND'} INNINGS</div>
-      <h1>{c.team} <small>vs {name}</small></h1>
+      <h1><Crest innings={b.innings}/>{c.team} <small>vs {name}</small></h1>
       <span className="sr">{count(b.runs,'run')} for {count(b.wickets,'wicket')} after {count(Math.floor(b.legalBalls/6),'over')} and {count(b.legalBalls%6,'ball')}.</span>
       <div className="total" aria-hidden="true">{b.runs}<span>/{b.wickets}</span><small>{b.overs} <span>/ 10 ov</span></small></div>
       <div className="chase">{b.result|| (b.ended?'Innings complete':b.target?'Need '+(b.target-b.runs)+' from '+left+' ball'+(left===1?'':'s'):'Batting first')}
-        <span>{b.target?'Target '+b.target:'CRR '+(b.rate?.toFixed(2)??'—')}</span></div>
+        <span>{b.target?'Target '+b.target:'CRR '+(b.rate?.toFixed(2)??'—')}</span>
+        {b.target&&!b.ended&&left>0&&<span>RRR {((b.target-b.runs)*6/left).toFixed(2)}</span>}</div>
     </div>
     <div className="players">
       {!b.ended?[b.striker,b.nonStriker].map((id,i)=>{
@@ -58,7 +43,7 @@ export function Score({current,saved=false}:{current:Delivery[],saved?:boolean})
       }):<div>Innings {b.innings} complete</div>}
       <div>{b.target?'CRR':'Bowling'} <b>{b.target?b.rate?.toFixed(2)??'—':player(3-b.innings,b.bowler).name}</b></div>
     </div>
-    <div className="over"><strong>Over {b.over}</strong><div className="balls">
+    <div className="over"><strong>Over {b.over}</strong><div className="balls" role="group" aria-label="This over">
       {over.map(x=><Pip key={x.seq} b={x}/>)}{Array.from({length:b.over*6-b.legalBalls},(_,i)=><em aria-hidden="true" className="empty" key={'e'+i}/>)}
     </div><b>{overRuns} run{overRuns===1?'':'s'}</b>{b.nextFreeHit&&!b.ended&&<small>Free hit</small>}</div>
   </section>
@@ -68,7 +53,7 @@ export function Row({b}:{b:Delivery}){
   const bat=b.batter!=null?player(b.innings,b.batter).name:''
   const fallback=b.dismissal||(!b.legal?(b.wide?'Wide':'No-ball')+' · '+b.added+' total':
     b.bye?b.bye+' bye'+(b.bye===1?'':'s'):b.legBye?b.legBye+' leg bye'+(b.legBye===1?'':'s'):b.added===0?'Dot ball':b.added===1?'Single':b.added+' runs')
-  return <article><time>{b.overs}</time><Pip b={b}/><div><strong>{b.line||fallback}</strong>
+  return <article className={b.dismissal?'wicket-row':b.bat>=4?'boundary-row':undefined}><time>{b.overs}</time><Pip b={b}/><div><strong>{b.line||fallback}</strong>
     <small>{bow?bow+' to '+bat+' · ':''}#{b.seq}</small></div><b>{b.runs}/{b.wickets}</b></article>
 }
 function boundary(b:Delivery,prev?:Delivery){

@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "express": "^5.1.0",
     "ioredis": "^5.11.1",
     "pg": "^8.16.0",
