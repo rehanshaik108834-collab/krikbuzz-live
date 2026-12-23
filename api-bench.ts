@@ -1,4 +1,5 @@
-import {rule,numbered} from './hosted.ts'
+export const rule='Pick the best cricket commentary. Return only its number.'
+export const numbered=(lines:string[])=>lines.map((s,i)=>i+1+'. '+s).join('\n')
 import {readFileSync} from 'node:fs'
 import {next} from './score.ts'
 import {infer,model} from './workers.ts'

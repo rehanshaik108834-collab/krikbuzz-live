@@ -83,17 +83,15 @@ await captions.query('create table if not exists demo_captions(seq bigint primar
 const recent=new Map<number,Caption>()
 for(const row of (await captions.query('select * from demo_captions order by seq desc limit 100')).rows)
   recent.set(Number(row.seq),{line:row.line,source:row.source})
-let day=''
-const selectLine=dispatcher(async()=>{
-  day=new Date().toISOString().slice(0,10)
+const generateLine=dispatcher(async day=>{
   const debit=await captions.query(
     'insert into caption_budget values ($1,1) on conflict(day) do update set used=caption_budget.used+1 where caption_budget.used<=6499',[day])
   return debit.rowCount===1
-},async cost=>{
+},async(cost,day)=>{
   await captions.query('update caption_budget set used=used-1+$2 where day=$1',[day,cost])
 })
 async function publish(ball:Ball){
-  const value=enabled?await selectLine(ball):fallback(ball)
+  const value=enabled?await generateLine(ball):fallback(ball)
   await captions.query('insert into demo_captions values ($1,$2,$3)',[ball.seq,value.line,value.source])
   if(ball.seq<=head!.seq-100)return
   recent.set(ball.seq,value)
