@@ -11,9 +11,14 @@ export function Alerts({session,signIn,live}:{session:Session|null,signIn:()=>vo
     'Notification' in window&&'serviceWorker' in navigator
   useEffect(()=>{
     if(!until)return
+    if(!supported||Notification.permission!=='granted'){
+      expiry(0)
+      try{localStorage.removeItem(key)}catch{}
+      return
+    }
     const timer=setTimeout(()=>expiry(0),Math.max(0,until-Date.now()))
     return ()=>clearTimeout(timer)
-  },[until])
+  },[until,supported])
   if(!supported)return <small>Push alerts unavailable here</small>
   async function toggle(){
     if(!until&&!session){signIn();return}
@@ -37,7 +42,7 @@ export function Alerts({session,signIn,live}:{session:Session|null,signIn:()=>vo
         try{localStorage.removeItem(key)}catch{}
         return
       }
-      const {publicKey}=await (await fetch(path,{cache:'no-store'})).json()
+      const {publicKey}=await (await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(8000)})).json()
       if(!sub)sub=await reg.pushManager.subscribe({applicationServerKey:publicKey,userVisibleOnly:true})
       const response=await fetch(path,{method:'POST',body:JSON.stringify(sub),
         headers:{Authorization:'Bearer '+session!.token,'Content-Type':'application/json'},signal:AbortSignal.timeout(8000)})
@@ -52,6 +57,7 @@ export function Alerts({session,signIn,live}:{session:Session|null,signIn:()=>vo
     <button disabled={busy||!live} aria-pressed={!!until} onClick={toggle}>
       {busy?'Updating…':until?'Stop wicket alerts':session?'Wicket alerts · 10 min':'Sign in for wicket alerts'}
     </button>
+    {!!until&&<small role="status">Alerts on until {new Date(until).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</small>}
     {error&&<small role="alert">{error}</small>}
   </>
 }

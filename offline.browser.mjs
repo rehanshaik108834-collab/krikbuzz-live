@@ -23,7 +23,12 @@ try{
   await page.goto(process.env.TEST_ORIGIN ?? 'http://localhost:8080/')
   const live=page.locator('.signal.on')
   await live.waitFor()
+  const tools=page.getByRole('button',{name:'Wicket alerts and offline access'})
+  await tools.click()
   await page.getByText('Offline scorecard ready').waitFor()
+  await page.getByText('How to install').click()
+  await page.getByText(/In Chrome, open/).waitFor()
+  await tools.click()
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
   for(const icon of ['.kicker svg','nav svg']){
     const glyph=page.locator(icon)

@@ -186,8 +186,8 @@ dialog::backdrop{background:#071832a8}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s,filter .15s}.signal.on:before{animation:pulse 2.5s infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px #b6fc8326}}}
 .jump{display:none;color:var(--green);font-size:13px;letter-spacing:0;font-weight:650;text-underline-offset:3px}.ranks .jump{margin-left:auto}.recap summary{list-style:none}.recap summary::-webkit-details-marker{display:none}.recap summary:focus-visible,nav button:focus-visible{outline-offset:-4px}#predict,#ranks{scroll-margin-top:16px}@media(max-width:860px){.jump{display:block}.predict .jump{float:right;padding:9px 0 6px 10px;margin-top:8px}.rules summary{min-height:36px}.players div:last-child{margin-left:auto}}@media(max-width:360px){.players div:last-child{margin-left:0}.signal{max-width:76px}.over{padding-inline:10px}.predict h3{font-size:18px}.predict h3 small{font-size:12px}.recap summary span{margin-left:0}}
 .reading{display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);background:white}.reading button{color:var(--green);background:none;font-size:13px;padding-right:0}.reading button[aria-pressed=true]{text-decoration:underline}.reading button:focus-visible{outline-offset:-2px}
-.install{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 0}.install button{background:#10243b;color:var(--lime)}.notice{overflow-wrap:anywhere}.notice button{font-size:13px}.login:disabled{opacity:.65}
-.voice small{flex:1;min-width:140px}.ask .voice button{background:#e5f7ee;color:#075f4f}.install{flex-wrap:wrap}
+.install button{background:#10243b;color:var(--lime)}.notice{overflow-wrap:anywhere}.notice button{font-size:13px}.login:disabled{opacity:.65}
+.voice small{flex:1;min-width:140px}.ask .voice button{background:#e5f7ee;color:#075f4f}
 
 .innings-review{order:3;border-color:#b9dcd5}
 .innings-review summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:13px var(--pad);background:#f1faf7}
@@ -206,3 +206,16 @@ dialog::backdrop{background:#071832a8}
 .review-body .options button{font-size:13px}
 @media(max-width:860px){.innings-review{order:4}}
 .review-body .options button[aria-pressed=true]{background:var(--ink);color:var(--lime)}
+.tools{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;border-radius:24px;color:white;background:#203854}
+.tools[aria-expanded=true]{background:#d9fac2;color:#10243b}
+.install{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px;padding:var(--pad)}
+.install>div{display:grid;align-content:start;justify-items:start;gap:8px}
+.install summary,.back{color:var(--green);font-weight:650;font-size:14px}
+.back{display:block;width:fit-content;margin:16px auto 0;padding:12px}
+@media(max-width:860px){.tools span{display:none}.tools{padding:0}.login{min-height:44px}}
+@media(max-width:560px){
+ header .wrap{gap:7px;flex-wrap:wrap;padding-block:6px}
+ .signal{overflow-wrap:anywhere}
+ .install{grid-template-columns:1fr;gap:12px}
+ .install>div+div{border-top:1px solid var(--rule);padding-top:12px}
+}
