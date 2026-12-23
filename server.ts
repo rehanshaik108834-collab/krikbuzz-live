@@ -1,3 +1,4 @@
+import {summaries} from './summaries.ts'
 import {fanout} from './fanout.ts'
 import {alerts,notify} from './wickets.ts'
 import {ask} from './ask.ts'
@@ -68,6 +69,10 @@ app.use('/api/matches/demo/chat',chat(accounts,message=>{
 }))
 const enabled=process.env.CF_BENCH_FREE==='yes'
 if(enabled)config(process.env)
+const reports=await summaries(accounts,summary=>live.broadcast(JSON.stringify({type:'summary',summary})),enabled)
+app.get('/api/matches/demo/summaries',async(_,res)=>{
+  res.set('Cache-Control','no-store').json({summaries:await reports.latest()})
+})
 const captions=new pg.Client()
 await captions.connect()
 await captions.query('create table if not exists caption_budget(day date primary key, used numeric not null)')
@@ -79,7 +84,7 @@ let day=''
 const selectLine=dispatcher(async()=>{
   day=new Date().toISOString().slice(0,10)
   const debit=await captions.query(
-    'insert into caption_budget values ($1,1) on conflict(day) do update set used=caption_budget.used+1 where caption_budget.used<=6999',[day])
+    'insert into caption_budget values ($1,1) on conflict(day) do update set used=caption_budget.used+1 where caption_budget.used<=6499',[day])
   return debit.rowCount===1
 },async cost=>{
   await captions.query('update caption_budget set used=used-1+$2 where day=$1',[day,cost])
@@ -107,10 +112,13 @@ async function tick(){
     live.broadcast(update)
   }
   if(ball.event==='W')void notify(accounts,ball).catch(()=>console.warn('Wicket alert unavailable',ball.seq))
+  if(ball.ended)void reports.finish(history.filter(b=>b.innings===ball.innings))
+    .catch(()=>console.warn('Summary storage failed',ball.seq))
   void publish(ball).catch(()=>console.warn('Caption storage failed',ball.seq))
   setTimeout(()=>enqueue(tick).catch(fatal),Math.max(0,ball.generatedAt+2500-Date.now()))
 }
 function fatal(e:unknown){console.error(e);process.exit(1)}
+void reports.recover().catch(()=>console.warn('Summary recovery failed'))
 let started:Promise<void>|undefined
 function ensureRunning(){return started??=tick()}
 await ensureRunning()
