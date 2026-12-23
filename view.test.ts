@@ -10,6 +10,7 @@ test('score, batter figures, pips and fixed recap render from the same deliverie
   try{
     const {Score,Recap,DeliveryList,Commentary}=await v.ssrLoadModule('/MatchView.tsx')
     const {Predict}=await v.ssrLoadModule('/Predict.tsx')
+    const {Scorecard}=await v.ssrLoadModule('/Scorecard.tsx')
     const {Account}=await v.ssrLoadModule('/Account.tsx')
     const render=(component:any,props:object)=>renderToStaticMarkup(createElement(component,props))
     const current:Ball[]=[]
@@ -40,6 +41,14 @@ test('score, batter figures, pips and fixed recap render from the same deliverie
     assert.equal(patched.match(/<article\b/g)?.length,1)
     const predict=render(Predict,{ball:current.at(-1),session:null,live:true})
     for(const label of ['Predict over 2','0–5','6–10','11+','This Match','All Time','href="#ranks"'])assert.ok(predict.includes(label))
+    const chart=render(Scorecard,{current})
+    assert.match(chart,/Over 1, 11 runs, 1 wicket, 4 legal balls/)
+    assert.match(chart,/aria-label="Mumbai Waves batting"/)
+    const draft={cycle:1,innings:1,over:2,bucket:'6-10'}
+    const selected=render(Predict,{ball:current.at(-1),draft,session:null,live:true})
+    assert.match(selected,/Selected 6-10 runs for over 2/)
+    const stale=render(Predict,{ball:current.at(-1),draft:{...draft,cycle:0},session:null,live:true})
+    assert.doesNotMatch(stale,/Selected 6-10/)
     const account=render(Account,{session:{user:{role:'fan',name:'Test Fan'}}})
     assert.ok(account.includes('Sign out')&&!account.includes('Password')&&!account.includes('Ensure running'))
     for(let i=0;i<9;i++)add('W')
