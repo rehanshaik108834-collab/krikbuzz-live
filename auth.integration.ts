@@ -38,7 +38,9 @@ test('isolated PostgreSQL and HTTP authentication lifecycle',{timeout:45000},asy
   }
   const fan={email:' Fan@Example.org ',name:'Test Fan',password:'test-pass-111',role:'admin'}
   const sim='matches/demo/simulate'
-  for(const body of ['{',{}, {...fan,email:'invalid'}, {...fan,password:'short'}, {...fan,name:' '}]){
+  for(const body of ['{',{}, {...fan,email:'invalid'}, {...fan,password:'short'}, {...fan,name:' '},
+    {...fan,email:'first\u0000last@example.test'},{...fan,name:'\u200b'},
+    {...fan,name:'Fan\u202e'},{...fan,password:'password\ud800'}]){
     await call('auth/signup',400,body)
   }
   await call('auth/signup',413,{...fan,name:'x'.repeat(5000)})

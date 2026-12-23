@@ -19,9 +19,9 @@ export function credentials(body:any,signup:boolean){
   const email=typeof body?.email==='string'?body.email.trim().toLowerCase():''
   const name=typeof body?.name==='string'?body.name.trim():''
   const password=body?.password
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||
-    typeof password!=='string'||password.length<8||password.length>128||!password.trim()||
-    signup&&(!name||name.length>60||/[\x00-\x1f]/.test(name)))return null
+  if(/[\p{Cc}\p{Cs}\p{Bidi_Control}]/u.test(email)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||
+    typeof password!=='string'||password.length<8||password.length>128||!password.trim()||/\p{Cs}/u.test(password)||
+    signup&&(!name.replace(/\p{Cf}/gu,'').trim()||name.length>60||/[\p{Cc}\p{Cs}\p{Bidi_Control}]/u.test(name)))return null
   return {email,name,password}
 }
 type Input=NonNullable<ReturnType<typeof credentials>>
