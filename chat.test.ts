@@ -41,3 +41,31 @@ test('guest and fan renders escape messages and limit composing to fans',async()
     }
   }finally{await v.close()}
 })
+
+import {moderate} from './moderate.ts'
+test('local veto covers direct insults even during a provider outage',async()=>{
+  for(const text of ['You are a worthless idiot.',"You’re a total loser",'you are an id10t']){
+    assert.equal(await moderate(text,async()=>{throw Error('unexpected debit')},async()=>{}),422)
+  }
+  assert.equal(verdict('That shot was a complete disaster','ALLOW'),200)
+})
+test('one paid-from-quota retry for transient or malformed decisions, never bypass approval',async()=>{
+  for(const failure of ['Workers AI HTTP 503','fetch failed','Invalid Workers AI response','ambiguous','Workers AI HTTP 429','Workers AI HTTP 403']){
+    let calls=0
+    const settled:string[]=[]
+    const status=await moderate('Nice shot',async()=>String(calls+1),async day=>{settled.push(day)},async()=>{
+      if(!calls++&&failure!=='ambiguous')throw Error(failure)
+      return {text:calls===1?'ALLOW.':'ALLOW',cost:.3,ms:5}
+    })
+    const restricted=failure.includes('HTTP 4')
+    assert.equal(status,restricted?503:200)
+    assert.equal(calls,restricted?1:2)
+    assert.deepEqual(settled,restricted?[]:failure==='ambiguous'?['1','2']:['2'])
+  }
+  let calls=0
+  assert.equal(await moderate('Hi',async()=>calls?null:'today',async()=>{},async()=>{
+    calls++
+    throw Error('fetch failed')
+  }),503)
+  assert.equal(calls,1)
+})

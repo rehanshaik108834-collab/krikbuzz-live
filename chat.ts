@@ -1,7 +1,7 @@
 import express,{type ErrorRequestHandler} from 'express'
 import type pg from 'pg'
 import {authorize} from './auth.ts'
-import {classify,cleanMessage,verdict} from './moderate.ts'
+import {moderate,cleanMessage} from './moderate.ts'
 import {writer} from './picks.ts'
 
 export type Message={id:string,userId:string,name:string,text:string,sentAt:string}
@@ -35,11 +35,8 @@ async function reserve(pool:pg.Pool,id:string){
       return {retry:String(retry)}
     }
     await db.query('insert into chat_attempts(user_id) values($1)',[id])
-    const day=new Date().toISOString().slice(0,10)
-    const debit=await db.query(`insert into chat_budget values($1,2)
-      on conflict(day) do update set used=chat_budget.used+2 where chat_budget.used<=1998`,[day])
     await db.query('commit')
-    return {day:debit.rowCount?day:null}
+    return {retry:null}
   }catch(e){
     await db.query('rollback')
     throw e
@@ -68,11 +65,14 @@ export function chat(pool:pg.Pool,broadcast:(message:Message)=>void){
       res.set('Retry-After',slot.retry).status(429).json({error:'Five attempts per 10 seconds. Please wait.'})
       return
     }
-    if(!slot.day){unavailable();return}
-    const result=await classify(text).catch(()=>null)
-    if(!result){unavailable();return}
-    if(result.cost!==null)await pool.query('update chat_budget set used=used-2+$2 where day=$1',[slot.day,result.cost])
-    const status=verdict(text,result.text)
+    const status=await moderate(text,async()=>{
+      const day=new Date().toISOString().slice(0,10)
+      const debit=await pool.query(`insert into chat_budget values($1,2)
+        on conflict(day) do update set used=chat_budget.used+2 where chat_budget.used<=1998`,[day])
+      return debit.rowCount?day:null
+    },async(day,cost)=>{
+      await pool.query('update chat_budget set used=used-2+$2 where day=$1',[day,cost])
+    })
     if(status===422){res.status(422).json({error:'Message blocked. Keep it respectful.'});return}
     if(status!==200){unavailable();return}
     const message=await publish(async()=>{
