@@ -183,3 +183,28 @@ GET /api/matches/demo/summaries returns the two latest persisted reports in desc
 For live release verification use the deployed HTTPS origin with --live --require-ai to require Granite at the next finish. With two saved reports, run summary.browser.mjs like offline.browser.mjs, using the same TEST_ORIGIN variable. Both tests read public data only.
 
 Codex assisted with the extractive summarizer, budget and restart handling, responsive card and checks. Development tests used a local PostgreSQL instance seeded with real public demo rows and a live Cloudflare model. Tests cover short chases, ties, incomplete histories, corrupted totals, invalid AI selections, provider failure, duplicate work and exhausted budgets.
+
+## G1 · Two WebSocket instances
+
+The production Docker release includes Caddy, two ws gateways, Redis, one Express API and simulator, and PostgreSQL. No extra AWS host is required. The plain compose.yaml keeps the lightweight standalone development setup. For a separate two-hub rehearsal run these commands in PowerShell with a local .env and Docker Desktop. The temporary CA setting applies only to this PowerShell session. The failure test stops and restarts the named local Redis and hub containers.
+
+    $env:PUBLIC_HOST='localhost'
+    $env:EDGE_BIND='127.0.0.1'
+    $env:HTTP_PORT='18081'
+    $env:HTTPS_PORT='18444'
+    docker compose -p kb-g1 -f compose.yaml -f compose.release.yaml up -d --build --wait
+    $ca=Join-Path $env:TEMP 'kb-g1-ca.crt'
+    docker cp kb-g1-edge-1:/data/caddy/pki/authorities/local/root.crt $ca
+    $env:NODE_EXTRA_CA_CERTS=$ca
+    node hub-probe.ts https://localhost:18444 --local-failure
+    node probe.ts https://localhost:18444 8 --two-hubs
+    docker compose -p kb-g1 -f compose.yaml -f compose.release.yaml stop
+
+From a normal terminal, use the public probes below. The first test verifies that a client switches hubs and receives the same contiguous deliveries as a continuously connected peer. The second requires both hubs and reports distribution, worst latency and sequence consistency. The WebSocket upgrade reports X-Krikbuzz-Hub and X-Krikbuzz-Transport. Ball payloads and the since contract are unchanged.
+
+    node hub-probe.ts https://krikbuzz-13-205-161-132.sslip.io
+    node probe.ts https://krikbuzz-13-205-161-132.sslip.io 60 --two-hubs
+
+For an event comparison, start hub-probe.ts with --events, then run verify.ts against the same origin from another terminal to trigger a chat message and prediction. The observer waits for the next live innings finish. Only the contract test creates fan activity.
+
+Codex assisted with separating the single writer from the gateways, Redis integration, cursor tests, Docker routing and deployment verification. See ARCHITECTURE.md for failure behavior and RELEASE.md for observed results.

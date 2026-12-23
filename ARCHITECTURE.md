@@ -6,9 +6,16 @@
 flowchart TD
   Fan[React app and service worker] <-->|HTTPS and WSS| Edge[Caddy]
   Fan --> Local[Public shell and last cycle on device]
-  Edge <-->|Private Docker network| Node[Express and ws]
+  Edge <-->|HTTP| Node[Express API]
+  Edge <-->|WebSocket| A[Hub A]
+  Edge <-->|WebSocket| B[Hub B]
+  Node -->|Publish committed events| R[(Redis)]
+  R -->|Subscribe| A
+  R -->|Subscribe| B
+  A -->|Read gaps| DB
+  B -->|Read gaps| DB
   Tick[T10 timer inside Node] --> Node
-  Node <-->|Transactions and ordered replay| DB[(PostgreSQL 17)]
+  Node <-->|Transactions and HTTP history| DB[(PostgreSQL 17)]
   Node -->|Intent, moderation, line choice| AI[Cloudflare Workers AI]
   Node -->|Opt-in wicket alerts| Push[Browser push service]
 ```
@@ -43,7 +50,17 @@ Commentary gives Granite a choice of verified lines based on one delivery. The s
 
 ## Capacity and failure modes
 
-At 100,000 fans the first likely limits are socket memory, file descriptors and outbound bandwidth on one host, especially during reconnect storms. Measure event loop delay, open sockets, buffered bytes, slow clients, replay query duration, egress and end-to-end p99 latency. Keep one simulator writer and split fan-out across gateways with Redis pub/sub. Subscribe before replay, buffer by sequence, deduplicate and fill gaps from PostgreSQL. A distributed deployment would need coordinated rate limits and health checks. The current 50-client rehearsal provides no evidence of capacity at that scale.
+At 100,000 fans the first likely limits are socket memory, file descriptors and outbound bandwidth on one host, especially during reconnect storms. Measure event loop delay, open sockets, buffered bytes, slow clients, replay query duration, egress and end-to-end p99 latency. Both gateways currently share one machine and one failure domain. For a larger deployment move gateways across hosts, add broker redundancy, and load-test reconnect storms, database limits and shared network capacity. The 50-client test cannot establish capacity at that scale.
+
+## Redis and WebSocket delivery
+
+In the release configuration only Caddy publishes ports. It routes new /ws upgrades round-robin between two independently running Node processes on the private network. Each connection remains on its chosen process. Caddy checks /ready and can retry another hub during the handshake. A dropped socket still needs to reconnect. Standalone development runs the same replay and fan-out code inside the web process.
+
+The sole writer sends committed balls, late commentary, chat, leaderboard changes and innings summaries to demo:events. Neither gateway has an AI token or a simulator. Each maintains its own live connections and uses read-only PostgreSQL sessions. Both receive each channel publication. Sequence number deduplication precedes local delivery.
+
+Each hub checks the durable log every 350 ms, independent of client count. A forward gap triggers immediate recovery. Database results and Redis ball callbacks share one serialized cursor per hub. New connections independently replay from PostgreSQL to that cursor. A reconnect ahead of a lagging gateway forces a refresh before cursor validation. A stale duplicate cannot advance either cursor.
+
+Redis is ephemeral. During a broker outage committed deliveries keep flowing from PostgreSQL. Ancillary live updates such as chat may be missed until clients refresh or reconnect to read saved state. Neither the polling interval nor the shared-host deployment guarantees one-second delivery across all networks. A failed database or VM remains a single point of failure.
 
 ## Completed innings
 

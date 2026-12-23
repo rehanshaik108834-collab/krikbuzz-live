@@ -39,6 +39,6 @@ All streams matched stored sequence history. The longer clock-checked run failed
 
 - Account, picks, moderation, Ask and notification integration tests run in isolated PostgreSQL databases. Cloudflare was enabled for Ask and moderation. The daily database counters are estimates. Multiple deployments share the provider allowance.
 - The AI selects fact-checked commentary candidates, with local lines when the provider is unavailable. The constrained format limits creative variation. Ask intentionally refuses unsupported scopes.
-- Microphone input and push events were simulated. Test native installation, speech and background alerts on supported physical devices before claiming those bonuses. No second simulator or Redis gateway is deployed.
+- Microphone input and push events were simulated. Test native installation, speech and background alerts on supported physical devices before claiming those bonuses. The later G1 release adds two Redis-backed WebSocket gateways while keeping one simulator. See RELEASE.md.
 - Keep the reserved IP, database volume and Free Plan active through 31 January. Monitor actual credits, disk and lastSeq. A single server can be interrupted by restarts.
 - No Git push, repository publication or form submission was performed. The existing history is dated 22 December. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.

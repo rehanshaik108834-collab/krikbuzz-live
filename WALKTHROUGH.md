@@ -11,7 +11,7 @@ Open [the public match](https://krikbuzz-13-205-161-132.sslip.io/) in two tabs. 
 Take one tab offline for eight seconds. Keep the other online. Show the saved scorecard, then restore connectivity. Expand Back in sync. Check the oldest missed sequence against the number visible before disconnecting.
 
 - In useMatch.ts, find the session cursor and centre request. The snapshot immediately restores the scoreboard and sets a fixed recap boundary.
-- In server.ts, find replay(). Each page reads committed rows strictly after the cursor and checks continuity. If another ball commits during the database read, the loop observes the newer head on its next check. No await separates the final check and live registration.
+- In replay.ts, find replay(). Each page reads committed rows strictly after the cursor and checks continuity. If another ball commits during the database read, the loop observes the newer head on its next check. No await separates the final check and live registration.
 - In recovery.ts, explain why the server sync marker must match the cursor. A ball newer than the snapshot updates the score without duplicating an earlier delivery. An interrupted replay restarts from the previously confirmed cursor.
 - Explain the trade-off. A single writer makes ordering straightforward. Redeployments interrupt live connections. The advisory lock prevents a second simulator from writing concurrently.
 
@@ -33,7 +33,7 @@ A real issue to rehearse is the top-scorer question with “so far” before “
 
 Show the external results in RELEASE.md. State where each probe ran. Each test checks 50 identical, consecutive streams and a replay against HTTP. Connection setup and historical replay are measured separately. The single worst live receipt matters for the one-second rule. Clock differences affect raw timestamp subtraction. Share failed runs as well as passed ones.
 
-At 100,000 concurrent fans, estimate outbound payload per second as average serialized delivery bytes × 100,000 ÷ 2.5, then add framing, captions, reconnects and chat. Inspect open sockets, buffered bytes, event-loop delay, egress and database replay latency. Explain how multiple gateways could subscribe before replay, buffer and deduplicate live events by sequence, and use PostgreSQL for recovery if Redis drops a message. That scaling design is prospective.
+At 100,000 concurrent fans, estimate outbound payload per second as average serialized delivery bytes × 100,000 ÷ 2.5, then add framing, captions, reconnects and chat. Inspect open sockets, buffered bytes, event-loop delay, egress and database replay latency. Show hub.ts and delivery-log.ts. Each hub subscribes to Redis and fills sequence gaps from PostgreSQL. Explain why two gateways on a single VM still share the same CPU, network and failure domain. Moving them across hosts and making Redis redundant would be future work.
 
 ## Minutes 18–20 · Ownership and next steps
 
