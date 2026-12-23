@@ -1,10 +1,10 @@
 import {WebSocket} from 'ws'
 
-type Peer=Pick<WebSocket,'readyState'|'bufferedAmount'|'send'|'terminate'|'pong'>
+type Peer=Pick<WebSocket,'readyState'|'bufferedAmount'|'send'|'terminate'|'ping'>
 type Schedule=(fn:()=>void,ms:number)=>void
 // A burst into a shared access link can drop packets across many TCP flows.
-// Keep the first pair immediate and cap the spread independently of crowd size.
-export function fanout(schedule:Schedule=setTimeout){
+// Stagger the hubs sharing that link, with bounded delay even on a single hub.
+export function fanout(schedule:Schedule=setTimeout,offset=0){
   const peers=new Map<Peer,string>()
   const pending=new Map<Peer,string[]>()
   function write(peer:Peer,data:string){
@@ -12,15 +12,23 @@ export function fanout(schedule:Schedule=setTimeout){
     if(peer.bufferedAmount>1048576)peer.terminate()
     else peer.send(data)
   }
-  // With no following traffic, a lost final TCP segment can wait for a
-  // retransmission timeout. Small unsolicited Pong frames (RFC 6455 §5.5.3)
-  // provide subsequent segments without making clients reply or parse JSON.
-  function trail(peer:Peer){
-    for(const ms of [25,55,95])schedule(()=>{
-      if(peers.has(peer)&&peer.readyState===WebSocket.OPEN&&!peer.bufferedAmount)peer.pong()
-    },ms)
+  // A Pong confirms receipt of the preceding TCP bytes. Only an unconfirmed
+  // write needs further probes to trigger recovery of a lost tail segment.
+  const waiting=new Map<Peer,string>()
+  let generation=0
+  function trail(peer:Peer,tag:string){
+    waiting.set(peer,tag)
+    function probe(index:number){
+      schedule(()=>{
+        if(waiting.get(peer)!==tag||peer.readyState!==WebSocket.OPEN)return
+        if(!peer.bufferedAmount)peer.ping(tag)
+        if(index<3)probe(index+1)
+      },[15,50,95,170][index])
+    }
+    probe(0)
   }
   function broadcast(data:string,pace=false){
+    const tag=String(++generation)
     const ranks=new Map<string,number>()
     for(const [peer,address] of peers){
       const queue=pending.get(peer)
@@ -28,21 +36,22 @@ export function fanout(schedule:Schedule=setTimeout){
       if(!pace){write(peer,data);continue}
       const rank=ranks.get(address)??0
       ranks.set(address,rank+1)
-      const delay=4*Math.floor((rank%50)/2)
-      if(!delay){write(peer,data);trail(peer);continue}
+      const delay=offset+4*(rank%50)
+      if(!delay){write(peer,data);trail(peer,tag);continue}
       const batch=[data]
       pending.set(peer,batch)
       schedule(()=>{
         if(pending.get(peer)!==batch)return
         pending.delete(peer)
         for(const message of batch)write(peer,message)
-        trail(peer)
+        trail(peer,tag)
       },delay)
     }
   }
   return {
     add:(peer:Peer,address:string)=>peers.set(peer,address),
-    remove(peer:Peer){peers.delete(peer);pending.delete(peer)},
+    acknowledge(peer:Peer,tag:string){if(waiting.get(peer)===tag)waiting.delete(peer)},
+    remove(peer:Peer){peers.delete(peer);waiting.delete(peer);pending.delete(peer)},
     broadcast
   }
 }

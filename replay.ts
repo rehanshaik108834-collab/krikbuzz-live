@@ -8,6 +8,7 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
   refresh:()=>Promise<void>=async()=>{}){
   sockets.on('connection',(ws,req)=>{
     ws.on('error',()=>ws.terminate())
+    ws.on('pong',data=>live.acknowledge(ws,data.toString()))
     ws.on('close',()=>live.remove(ws))
     const params=new URL(req.url!,'http://localhost').searchParams
     const raw=params.get('since')
