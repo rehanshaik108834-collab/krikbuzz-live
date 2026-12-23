@@ -67,3 +67,9 @@ Redis is ephemeral. During a broker outage committed deliveries keep flowing fro
 After committing the final ball and scheduling fan-out, the simulator passes the completed innings to summaries.ts. It runs outside the delivery writer. The summary worker checks continuity and recomputes totals, then builds independent batting, bowling, over, partnership, boundary and extras facts as available. The Workers AI request has a timeout. A failed request retains its budget reservation.
 
 PostgreSQL stores each report in demo_summaries with a unique cycle and innings and a foreign key to the final delivery. summary_budget tracks UTC usage. An index of innings-ending rows supports startup recovery of the two latest completed innings. Repeated reads incur no inference. A crash before saving can cause a second AI call on restart, but only one row per innings can be saved. The UI subscribes before fetching the latest two rows and merges them by final sequence so a stale HTTP response cannot replace a newer finish.
+
+### WebSocket burst handling
+
+Each hub groups peers by forwarded address behind Caddy. With a balanced 25/25 split, hub A schedules deliveries at 0, 4, …, 96 ms and B at 2, 6, …, 98 ms relative to their own Redis arrival. A single hub with 50 clients can schedule up to 196 ms. Later messages queue behind each paced ball. The delay wraps every 50 connections to bound the wait.
+
+A tagged WebSocket Ping follows each write after 12 ms. A matching Pong cancels further probes. Unconfirmed writes get up to seven additional probes at about 40, 72, 115, 180, 275, 415 and 610 ms after send. This can help TCP detect lost segments while limiting traffic on healthy connections. A Pong indicates transport progress only. Client sequence checks and PostgreSQL replay remain responsible for recovery. External timing includes application, network and client delays.
