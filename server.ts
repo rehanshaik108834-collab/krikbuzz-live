@@ -93,7 +93,7 @@ const generateLine=dispatcher(async day=>{
   return debit.rowCount===1
 },async(cost,day)=>{
   await captions.query('update caption_budget set used=used-1+$2 where day=$1',[day,cost])
-})
+},undefined,Date.now,reason=>console.warn('Caption fallback',reason))
 async function publish(ball:Ball){
   const value=enabled?await generateLine(ball):fallback(ball)
   await captions.query('insert into demo_captions values ($1,$2,$3)',[ball.seq,value.line,value.source])

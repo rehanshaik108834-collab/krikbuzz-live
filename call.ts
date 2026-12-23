@@ -24,7 +24,7 @@ export function fact(b:Ball){
 
 function scoring(text:string,subject:string,n:number,actor:string){
   const object=n===1?'(?:a single|one run)':runs(n)
-  const verbs=subject==='Team'?'scores|adds|collects':'scores|hits|picks up|collects|takes'
+  const verbs=subject==='Team'?'scores|adds|collects':'scores|hits|picks up|collects|takes|adds|gets'
   const match=new RegExp('^'+subject+' ((?:'+verbs+') '+object+'[.!])$').exec(text)
   return match?actor+' '+match[1]:null
 }
@@ -32,6 +32,8 @@ function scoring(text:string,subject:string,n:number,actor:string){
 // Fail closed on the entire utterance, including adjectives, other numbers and extra clauses.
 // Restore articles omitted in headline style and resolve roles from this delivery only.
 export function render(b:Ball,raw:string):string|null{
+  // Normalise headline punctuation only. Still validate the entire factual clause.
+  if(/^[A-Za-z -]{1,72}$/.test(raw))raw+='.'
   if(!/^[A-Za-z -]{1,72}[.!]$/.test(raw))return null
   const bat=player(b.innings,b.batter).name
   const bow=player(3-b.innings,b.bowler).name
@@ -56,8 +58,8 @@ export function render(b:Ball,raw:string):string|null{
   if(b.bat){
     if(b.bat===4&&/^Batter hits (a )?boundary[.!]$/.test(raw))
       return prefix+raw.replace('Batter',bat).replace(/(a )?boundary/,'a boundary for four')
-    const line=scoring(raw.replace(/ (hits|scores) single/,' $1 a single')
-      .replace(/ hits six([.!])$/,' hits six runs$1'),'Batter',b.bat,bat)
+    const line=scoring(raw.replace(/ (hits|scores|takes) single/,' $1 a single')
+      .replace(/ (hits|scores) (?:a )?six([.!])$/,' $1 six runs$2'),'Batter',b.bat,bat)
     return line?prefix+line:null
   }
   if(b.noBall)return /^Bowler (delivers|bowls) (a )?no-ball[.!]$/.test(raw)?

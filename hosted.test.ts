@@ -62,7 +62,7 @@ test('bound in-flight requests and keep UTC reservations independent across midn
   assert.equal(calls,0)
 })
 test('a transient provider error can recover by the next ball, while quota failures back off',async()=>{
-  for(const [code,delay] of [[503,2000],[429,60000],[403,60000]]){
+  for(const [code,delay] of [[401,60000],[429,60000],[403,60000]]){
     let time=0,calls=0
     const run=dispatcher(allow,noop,async()=>{
       if(!calls++)throw Error('Workers AI HTTP '+code)
@@ -75,4 +75,23 @@ test('a transient provider error can recover by the next ball, while quota failu
     assert.equal((await run(ball)).source,'granite-generated')
     assert.equal(calls,2)
   }
+})
+
+test('transient retry reserves separately, respects the cap and suppresses retry storms',async()=>{
+  let calls=0,debits=0,time=100
+  const reasons:string[]=[]
+  const run=dispatcher(async()=>++debits<5,noop,async()=>{
+    if(++calls!==2)throw Error('Workers AI HTTP 503')
+    return {text:'Batter adds four runs',cost:.12,ms:1}
+  },()=>time,r=>reasons.push(r))
+  assert.equal((await run(ball)).source,'granite-generated')
+  assert.equal(debits,2)
+  time+=2500
+  assert.equal((await run(ball)).source,'local')
+  assert.equal(calls,3)
+  time+=60000
+  assert.equal((await run(ball)).source,'local')
+  assert.equal(calls,4)
+  assert.equal(debits,5)
+  assert.deepEqual(reasons,['failure','budget'])
 })

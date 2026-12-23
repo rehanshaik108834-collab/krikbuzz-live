@@ -15,24 +15,39 @@ export async function caption(ball:Ball,request=infer){
   return {verified,cost:result.cost}
 }
 // Single simulator writer. Debit before requesting so a crash cannot erase usage.
-export function dispatcher(reserve:(day:string)=>Promise<boolean>,refund:(cost:number,day:string)=>Promise<void>,request=infer,now=Date.now){
+export function dispatcher(reserve:(day:string)=>Promise<boolean>,refund:(cost:number,day:string)=>Promise<void>,request=infer,now=Date.now,
+  report:(reason:string)=>void=()=>{}){
+  let retryAllowed=0
   let active=0, retryAt=0, failures=0
   return async(ball:Ball):Promise<Caption>=>{
-    if(active>=8||now()<retryAt)return fallback(ball)
+    const local=(reason:string)=>{report(reason);return fallback(ball)}
+    if(active>=8)return local('busy')
+    if(now()<retryAt)return local('backoff')
     active++
-    const day=new Date(now()).toISOString().slice(0,10)
     try{
-      if(!await reserve(day))return fallback(ball)
-      const {verified,cost}=await caption(ball,request)
-      if(cost!==null)await refund(cost,day)
-      failures=0
-      return verified
+      async function attempt(){
+        const day=new Date(now()).toISOString().slice(0,10)
+        if(!await reserve(day))return local('budget')
+        const {verified,cost}=await caption(ball,request)
+        if(cost!==null)await refund(cost,day)
+        if(verified.source==='local')report('validation')
+        failures=0
+        return verified
+      }
+      try{return await attempt()}catch(error){
+        // Retry only transient provider failures, once per minute across all balls.
+        const transient=error instanceof Error&&(/^Workers AI HTTP 5\d\d$/.test(error.message)||
+          error.name==='TimeoutError'||error.message==='fetch failed')
+        if(!transient||now()<retryAllowed||now()<retryAt)throw error
+        retryAllowed=now()+60000
+        return await attempt()
+      }
     }catch(error){
       const restricted=error instanceof Error&&/\b(401|403|429)\b/.test(error.message)
       const delay=restricted?60000:Math.min(60000,2000*2**Math.min(failures,5))
       failures++
-      retryAt=now()+delay
-      return fallback(ball)
+      retryAt=Math.max(retryAt,now()+delay)
+      return local(restricted?'restricted':'failure')
     }finally{active--}
   }
 }
