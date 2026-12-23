@@ -2,6 +2,8 @@
 
 [Open Krikbuzz Live](https://krikbuzz-13-205-161-132.sslip.io/) on AWS Mumbai. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening passed on the public site in Chromium. See the [judge simulation](READINESS.md) for current checks, latency results and remaining verification.
 
+[Interface design and resource review](DESIGN.md) explains the score-and-predict layout, the visual system and browser checks. During this redesign Codex helped review the supplied references, draw original SVGs, implement responsive styles and test the application. The two font packages include their own license files.
+
 ## Judge access and feature status
 
 The demo opens as a guest. For a fan test login choose Sign in → Create account with a unique email, display name and new password of 8–128 characters. Reuse those credentials to log in. Admin setup is private.
@@ -15,7 +17,7 @@ Use Docker Desktop with Linux containers. For a new checkout copy .env.example t
     docker compose up -d --build
     docker compose ps
 
-Open http://localhost:8080 in two tabs. Use browser developer tools to take one tab offline, then restore its connection. The feed should recover the intervening balls. Refresh resumes from the confirmed delivery cursor in this tab. Account tokens still clear on refresh. The working feed displays 100 recent deliveries. Full history remains in PostgreSQL.
+Open http://localhost:8080 in two tabs. Use browser developer tools to take one tab offline, then restore its connection. The feed should recover the intervening balls. Refresh resumes from the confirmed delivery cursor in this tab. Account tokens still clear on refresh. Commentary opens on the latest 18 deliveries. Show earlier balls pauses the feed and reveals up to 100 recent deliveries in batches. The score continues updating. Full history remains in PostgreSQL.
 
 Use Node 24.7+ and pnpm 11.25.0 for local checks:
 
@@ -78,6 +80,8 @@ After building web and starting db, run the isolated integration test. It requir
 
 Codex assisted with account code, permission tests and documentation. Local verification included concurrent signup, login, expiry, role changes, rate limiting, keyboard login and live feed regression checks. See [hosted commentary](benchmarks/hosted.md) for live Cloudflare results.
 ## Predictions and leaderboards
+
+Select a range and press Lock to confirm. Guests can sign in with a range selected. A draft applies only while that exact match, innings and over are open. The server is the authority on whether a pick was accepted.
 
 GET /api/matches includes nextPrediction. Fans and admins send a bearer token and POST /api/matches/demo/predictions with innings (1 or 2), over (1–10) and bucket (0-5, 6-10 or 11+ as strings). The UI also sends the optional cycle to reject stale submissions across loops. Omission refers to the currently offered window. Only the next over is available. Over ten opens over one of the following innings or match. The first delivery locks the pick, even a wide. Conflicts return 409 with LOCKED, DUPLICATE or STALE.
 
