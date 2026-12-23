@@ -26,5 +26,32 @@ try{
     }
     console.log('Checked both innings at',width)
   }
+  if(process.env.WAIT_FOR_FINISH==='yes'){
+    const card=page.locator('.innings-review')
+    const endpoint=site+'/api/matches/demo/summaries'
+    const latest=async()=> (await (await page.request.get(endpoint)).json()).summaries[0]
+    const start=await latest()
+    const changed=page.waitForEvent('websocket',{timeout:20000})
+    await page.reload()
+    const socket=await changed
+    const event=socket.waitForEvent('framereceived',{
+      timeout:240000,
+      predicate:({payload})=>{
+        const msg=JSON.parse(payload.toString())
+        return msg.type==='summary'&&msg.summary.throughSeq>start.throughSeq
+      }
+    })
+    await card.locator('summary').click()
+    const {summary:report}=JSON.parse((await event).payload.toString())
+    await card.getByText(report.summary,{exact:true}).waitFor()
+    assert.deepEqual(await latest(),report)
+    assert.equal(await card.locator('li').count(),3)
+    for(const h of report.highlights)assert.ok((await card.locator('ol').innerText()).includes(h.text))
+    console.log('New finish rendered without reload',report.cycle,report.innings,report.throughSeq,report.source)
+    await page.reload()
+    await card.locator('summary').click()
+    await card.getByText(report.summary,{exact:true}).waitFor()
+    console.log('Same report restored after refresh')
+  }
   assert.deepEqual(issues,[])
 }finally{await browser.close()}
