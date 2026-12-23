@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 import type {Session} from './Account.tsx'
 
 type Reply={question:string,answer:string,source:string,cycle:number,innings:number,overs:string,throughSeq:number}
-const examples=['Who is the top scorer?','How many sixes?','Current run rate?','Runs needed?']
+const examples=['Who is the top scorer?','How many sixes?','Current partnership?','Who hit the most boundaries?']
 export function Ask({session,live,expire,visible=true}:{visible?:boolean,session:Session|null,live:boolean,expire:()=>void}){
   const [draft,write]=useState('')
   const [busy,wait]=useState(false)

@@ -1,9 +1,17 @@
 import {answer,snapshot} from './workers.ts'
+import {player} from './teams.ts'
 import type {Ball} from './score.ts'
 
 // The model may select only a statistic whose scope the question supports.
 // Full-string checks keep player, team, over and time qualifiers out of match totals.
 const rules:Record<string,RegExp>={
+  LEADER:/^(?:who (?:has |has hit |hit |scored )?|which batter hit )(?:the )?most boundaries$/,
+  STRIKE:/^(?:who has |which batter has )?(?:the )?(?:highest|best) (?:batting )?strike rate$/,
+  EXPENSIVE:/^(?:which over (?:was|is|has been) (?:the )?(?:most expensive|highest scoring)|most expensive over)$/,
+  LAST12:/^(?:how many )?runs (?:in|from|off) (?:the )?last (?:12|twelve) legal balls$/,
+  PAIR:/^(?:what is )?(?:the )?(?:current |live )?partnership$/,
+  REQUIRED:/^(?:what is )?(?:the )?(?:required run rate|required rate|rrr)$/,
+  FAST20:/^(?:who (?:got to|reached|scored|made) (?:the )?fastest 20(?: runs)?|who reached 20(?: runs)? fastest)$/,
   TOP:/^(?:(?:who (?:is |has |has scored |scored |made |got )?|which (?:player|batter|batsman) (?:has |has scored |scored |made ))?(?:the )?(?:top (?:run )?scorer|top scoring (?:batter|batsman|player)|highest (?:individual )?score|highest (?:run )?scorer|leading run scorer|most runs)|who (?:leads|tops) (?:the )?run charts)$/,
   SCORE:/^(?:(?:what is |show me |give me )?(?:the )?(?:live |current )?score(?: update)?|how many runs (?:have they scored|are on the board))$/,
   WICKETS:/^(?:(?:how many |total |count )?wickets(?: have fallen| fallen| lost| have they lost| are down)?|wicket count)$/,
@@ -11,7 +19,7 @@ const rules:Record<string,RegExp>={
   SIXES:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?sixes(?: have been hit| were hit| hit| across both teams)?|six count)$/,
   FOURS:/^(?:(?:how many |count (?:all )?(?:the )?|total (?:number of )?)?fours(?: have been hit| were hit| hit| across both teams)?|four count)$/,
   RATE:/^(?:what is )?(?:the )?(?:current )?(?:run rate|runs per over|rr|crr)$/,
-  EXTRAS:/^(?:how many |total |count )?extras(?: have been conceded)?$/,
+  EXTRAS:/^(?:how many |total |count )?extras(?: have been conceded)?|how many runs (?:came from|were) extras$/,
   TARGET:/^(?:what target are they chasing|what are they chasing|(?:what is )?(?:the )?(?:chase )?target(?: to win)?)$/,
   NEED:/^(?:how many (?:more )?runs (?:are |do they )?(?:needed|need|required|left)(?: to win)?|(?:how many )?(?:more )?runs (?:needed |required )?to win|runs (?:needed|remaining)|kitne runs? (?:aur )?chahiye(?: jeetne ke liye)?)$/
 }
@@ -21,12 +29,50 @@ export function scope(question:string){
     .replace(/^(?:please |can you tell me |tell me )/,'').replace(/ please$/,'')
     .replace(/ (?:right now|now|so far|currently)$/,'')
   for(const [key,rule] of Object.entries(rules)){
-    const local=['WICKETS','RATE','EXTRAS','SCORE'].includes(key)
+    const local=['WICKETS','RATE','EXTRAS','SCORE','LAST12','PAIR','REQUIRED'].includes(key)
     const phrase=local&&key!=='SCORE'?q.replace(/ (?:in )?(?:the current|this) innings$/,''):
       q.replace(/ (?:in |of |for )?(?:this|the) (?:match|game)$/,'')
     if(rule.test(phrase.replace(/ (?:right now|now|so far|currently)$/,''))||(key==='SCORE'&&rule.test(q.replace(/ (?:in )?(?:the current|this) innings$/,''))))return key
   }
   return 'UNKNOWN'
+}
+
+function deliveryAnswer(intent:string, rows:Ball[]){
+  const last=rows.at(-1)!
+  const current=rows.filter(b=>b.innings===last.innings)
+  if(intent==='LAST12'){
+    if(last.legalBalls<12)return null
+    const prefix=current.find(b=>b.legalBalls===last.legalBalls-12&&b.legal)
+    return 'Last 12 legal balls including extras: '+(last.runs-(prefix?.runs??0))+' runs.'
+  }
+  if(intent==='PAIR'){
+    if(last.ended)return null
+    const wicket=current.findLast(b=>b.dismissal)
+    const balls=last.legalBalls-(wicket?.legalBalls??0)
+    return 'Current partnership: '+(last.runs-(wicket?.runs??0))+' runs from '+
+      balls+(balls===1?' legal ball.':' legal balls.')
+  }
+  if(intent==='REQUIRED'){
+    if(last.ended||!last.target||last.legalBalls>=60)return null
+    return 'Required run rate: '+((last.target-last.runs)*6/(60-last.legalBalls)).toFixed(2)+' runs per over.'
+  }
+  if(intent==='FAST20'){
+    const stats=new Map<string,{runs:number,balls:number}>()
+    for(const b of rows){
+      if(b.wide)continue
+      const name=player(b.innings,b.batter).name
+      const stat=stats.get(name)??{runs:0,balls:0}
+      if(stat.runs>=20)continue
+      stat.runs+=b.bat
+      stat.balls++
+      stats.set(name,stat)
+    }
+    const reached=[...stats].filter(([,p])=>p.runs>=20)
+    if(!reached.length)return null
+    const best=Math.min(...reached.map(([,p])=>p.balls))
+    return 'Fastest to 20: '+reached.filter(([,p])=>p.balls===best).map(([name])=>name).join(' and ')+' ('+best+' balls).'
+  }
+  return answer(intent,snapshot(rows))
 }
 
 // Less direct paraphrases require both an AI label and an independent scope check.
@@ -58,7 +104,7 @@ export function grounded(question:string,label:string|null,history:Ball[]){
   let text=refusal
   if(valid&&intent!=='UNKNOWN'){
     // Once a chase is over there are no more deliveries on which to score.
-    text=intent==='NEED'&&last.result?last.result:answer(intent,snapshot(rows))
+    text=intent==='NEED'&&last.result?last.result:deliveryAnswer(intent,rows)??refusal
   }
   return {answer:text,source:text===refusal?'unavailable':source,
     cycle:last?.cycle,throughSeq:last?.seq,innings:last?.innings,overs:last?.overs}
