@@ -18,10 +18,11 @@ async function get(path:string){
 }
 const read=async()=> (await get('matches')).find((m:{id:string})=>m.id==='demo')
 const start=await read()
-const since=Math.max(0,start.lastSeq-512)
+const depth=process.argv.includes('--extended')?2048:512
+const since=Math.max(0,start.lastSeq-depth)
 const history:Ball[]=(await get(demo+'balls?since='+since)).balls
 assert.ok(history.length>=start.lastSeq-since)
-let wides=0,noBalls=0,rollovers=0
+let wides=0,noBalls=0,rollovers=0,longIntervals=0,maxInterval=0
 for(const [index,b] of history.entries()){
   assert.equal(b.seq,since+index+1)
   assert.equal(b.matchId,'demo')
@@ -33,14 +34,25 @@ for(const [index,b] of history.entries()){
   if(b.noBall)noBalls++
   const prev=history[index-1]
   if(!prev)continue
+  const interval=b.generatedAt-prev.generatedAt
+  if(interval>3000)longIntervals++
+  maxInterval=Math.max(maxInterval,interval)
   if(prev.ended&&prev.innings===2)rollovers++
+  assert.equal(b.target,b.innings===1?null:prev.innings===1?prev.runs+1:prev.target)
+  assert.equal(b.ended,b.legalBalls===60||b.wickets===10||b.target!==null&&b.runs>=b.target)
   assert.equal(b.cycle,prev.cycle+Number(prev.ended&&prev.innings===2))
   assert.equal(b.innings,prev.ended?3-prev.innings:prev.innings)
   assert.equal(b.runs,(prev.ended?0:prev.runs)+b.added)
   assert.equal(b.wickets,(prev.ended?0:prev.wickets)+Number(!!b.dismissal))
   assert.equal(b.legalBalls,(prev.ended?0:prev.legalBalls)+Number(b.legal))
 }
-console.log({deliveries:history.length,wides,noBalls,rollovers})
+console.log({deliveries:history.length,wides,noBalls,rollovers,longIntervals,maxInterval})
+if(depth===2048)assert.ok(rollovers>=2,'Need at least two completed cycle transitions')
+for(const [route,expected] of [['balls?since=-1',400],['balls?since=1.5',400],['balls?since=1&since=2',400],['unknown',404]] as const){
+  const response=await request(demo+route)
+  assert.equal(response.status,expected)
+  assert.equal(typeof (await response.json()).error,'string')
+}
 const credentials={email:randomUUID()+'@example.test',name:'Match review',password:randomUUID()}
 const signup=await request('auth/signup',credentials)
 assert.equal(signup.status,200)
