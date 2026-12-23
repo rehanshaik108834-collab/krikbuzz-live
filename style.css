@@ -188,3 +188,21 @@ dialog::backdrop{background:#071832a8}
 .reading{display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);background:white}.reading button{color:var(--green);background:none;font-size:13px;padding-right:0}.reading button[aria-pressed=true]{text-decoration:underline}.reading button:focus-visible{outline-offset:-2px}
 .install{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 0}.install button{background:#10243b;color:var(--lime)}.notice{overflow-wrap:anywhere}.notice button{font-size:13px}.login:disabled{opacity:.65}
 .voice small{flex:1;min-width:140px}.ask .voice button{background:#e5f7ee;color:#075f4f}.install{flex-wrap:wrap}
+
+.innings-review{order:3;border-color:#b9dcd5}
+.innings-review summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:13px var(--pad);background:#f1faf7}
+.innings-review summary::-webkit-details-marker{display:none}
+.innings-review summary:focus-visible{outline-offset:-4px}
+.innings-review summary small{display:block;color:var(--green);font-size:12px;font-weight:650}
+.innings-review summary strong{display:block;font-size:15px;margin-top:3px}
+.innings-review summary>span:last-child{margin-left:auto;color:var(--green);font-size:13px;white-space:nowrap}
+.innings-review summary>span:last-child:after{content:'';display:inline-block;margin:0 2px 3px 9px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.innings-review[open] summary>span:last-child:after{transform:rotate(225deg);margin-bottom:0}
+.review-body{padding:14px var(--pad)}
+.review-body p{font-weight:650;margin:0}
+.review-body ol{padding:0;list-style:none;margin:0 0 10px;font-size:14px}
+.review-body li{border-top:1px solid var(--rule);padding:9px 0}
+.review-body li strong{display:block;color:var(--green);font-size:12px}
+.review-body .options button{font-size:13px}
+@media(max-width:860px){.innings-review{order:4}}
+.review-body .options button[aria-pressed=true]{background:var(--ink);color:var(--lime)}

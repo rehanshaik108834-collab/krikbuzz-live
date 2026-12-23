@@ -1,3 +1,4 @@
+import {InningsReview} from './InningsReview.tsx'
 import {Alerts} from './Alerts.tsx'
 import {Install} from './Install.tsx'
 import React,{useRef,useState} from 'react'
@@ -12,7 +13,7 @@ import {useMatch} from './useMatch.ts'
 import './style.css'
 
 function Match(){
-  const {centre,saved,messages,update,revision,status,missed,dismiss,retry}=useMatch()
+  const {centre,saved,reports,messages,update,revision,status,missed,dismiss,retry}=useMatch()
   const [session,save]=useState<Session|null>(null)
   const [view,show]=useState(navigator.onLine?'Commentary':'Scorecard')
   const [opened,open]=useState(false)
@@ -45,6 +46,7 @@ function Match(){
         <div className="primary">
           <Score current={centre.current}/>
           {!!gap&&<Recap key={missed[0].seq} rows={missed} dismiss={dismiss}/>}
+          {live&&<InningsReview reports={reports}/>}
           <section className="panel stream">
             <nav aria-label="Match views">{['Commentary','Scorecard','Fan chat','Ask'].map(v=>
               <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>{v==='Ask'&&<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">

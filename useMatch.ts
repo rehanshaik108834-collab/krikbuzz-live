@@ -1,3 +1,4 @@
+import type {Summary} from './innings.ts'
 import {loadSaved,persistScore} from './offline.ts'
 import {useEffect,useState} from 'react'
 import {checkpoint,recovery,type Centre,type Delivery} from './recovery.ts'
@@ -10,6 +11,11 @@ function read(){try{return sessionStorage.getItem(key)}catch{return null}}
 
 export function useMatch(){
   const [centre,set]=useState<Centre|undefined>(loadSaved)
+  const [reports,setReports]=useState<Summary[]>([])
+  function mergeReports(incoming:Summary[]){
+    setReports(old=>[...new Map([...old,...incoming].map(r=>[r.throughSeq,r])).values()]
+      .sort((a,b)=>b.throughSeq-a.throughSeq).slice(0,2))
+  }
   const [messages,update]=useState<Message[]>([])
   const [revision,refresh]=useState(0)
   const [status,state]=useState(navigator.onLine?'Connecting':'Offline')
@@ -58,6 +64,7 @@ export function useMatch(){
           if(stopped||closed)return
           try{
             const b=JSON.parse(e.data)
+            if(b.type==='summary'){mergeReports([b.summary]);return}
             if(b.type==='chat'){update(old=>mergeChat(old,[b.message]));return}
             if(b.type==='commentary'){
               set(old=>old&&({...old,recent:old.recent.map(x=>x.seq===b.seq?{...x,line:b.line}:x)}))
@@ -72,6 +79,11 @@ export function useMatch(){
               save(b.throughSeq)
               refresh(n=>n+1)
               state('Live')
+              // Subscribe before reading so a finish during the request cannot be missed.
+              void fetch('/api/matches/demo/summaries',{signal:controller.signal,cache:'no-store'})
+                .then(r=>r.ok?r.json():null)
+                .then(data=>{if(!closed&&!stopped&&data?.summaries)mergeReports(data.summaries)})
+                .catch(()=>{}) // The next live finish or reconnect repopulates this optional card.
               heartbeat()
               return
             }
@@ -98,5 +110,5 @@ export function useMatch(){
       window.removeEventListener('offline',restart)
     }
   },[attempt])
-  return {centre,saved,messages,update,revision,status,missed,dismiss:()=>recap([]),retry:()=>retry(n=>n+1)}
+  return {centre,saved,reports,messages,update,revision,status,missed,dismiss:()=>recap([]),retry:()=>retry(n=>n+1)}
 }
