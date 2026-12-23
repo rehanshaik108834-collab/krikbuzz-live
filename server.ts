@@ -53,6 +53,10 @@ app.disable('x-powered-by')
 // Release Compose publishes only Caddy. Trust exactly one forwarding hop.
 if(process.env.BEHIND_CADDY==='yes')app.set('trust proxy',1)
 const accounts=new pg.Pool()
+accounts.on('error',()=>console.warn('Idle API database connection lost'))
+// Long public history reads must never queue ahead of the simulator's inserts.
+const readers=new pg.Pool({max:4,options:'-c default_transaction_read_only=on',connectionTimeoutMillis:5000,query_timeout:10000})
+readers.on('error',()=>console.warn('Idle history connection lost'))
 await migrate(accounts)
 app.use('/api/matches/demo/wickets',await alerts(accounts))
 app.use('/api/matches/demo/ask',await ask(accounts,()=>history))
@@ -141,7 +145,7 @@ function cursor(value:unknown){
   return Number.isSafeInteger(n)&&n<=head!.seq?n:-1
 }
 async function batch(after:number,end:number):Promise<Ball[]>{
-  const rows=await db.query('select ball from demo_balls where seq>$1 and seq<=$2 order by seq limit 256',[after,end])
+  const rows=await readers.query('select ball from demo_balls where seq>$1 and seq<=$2 order by seq limit 256',[after,end])
   return rows.rows.map(r=>r.ball)
 }
 app.get('/api/matches/demo/centre',async(_,res)=>{
