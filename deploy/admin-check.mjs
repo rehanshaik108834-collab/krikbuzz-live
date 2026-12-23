@@ -31,7 +31,15 @@ try{
   assert.equal((await post('auth/logout',token)).status,204)
   assert.equal((await post(path,token)).status,401)
   console.log('Admin login, simulation and revocation passed')
-  for(const table of ['caption_budget','ask_budget','chat_budget']){
+  const audit=await db.query(`with recent as (
+    select seq,ball from demo_balls order by seq desc limit 2048 offset 10
+  ) select count(*) as deliveries, max(seq)-min(seq)+1-count(*) as gaps,
+    count(distinct ball->>'cycle') as cycles, count(*)-count(c.seq) as missing_captions,
+    count(*) filter(where c.source='granite-generated') as generated,
+    pg_size_pretty(pg_database_size(current_database())) as database_size
+    from recent left join demo_captions c using(seq)`)
+  console.log(audit.rows[0])
+  for(const table of ['caption_budget','ask_budget','chat_budget','summary_budget']){
     const {rows}=await db.query("select round(used,2) as used from "+table+" where day=(now() at time zone 'UTC')::date")
     console.log(table,rows[0]?.used??0)
   }
