@@ -26,11 +26,13 @@ try{
   const tools=page.getByRole('button',{name:'Wicket alerts and offline access'})
   await tools.click()
   await page.getByText('Offline scorecard ready').waitFor()
-  await page.getByText('How to install').click()
-  await page.getByText(/In Chrome, open/).waitFor()
+  if(await page.getByText('How to install').isVisible()){
+    await page.getByText('How to install').click()
+    await page.getByText(/In Chrome, open/).waitFor()
+  }else await page.getByRole('button',{name:'Install app'}).waitFor()
   await tools.click()
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
-  for(const icon of ['.kicker svg','nav svg']){
+  for(const icon of ['.kicker svg','nav svg:not(.navicon)']){
     const glyph=page.locator(icon)
     assert.equal(await glyph.getAttribute('aria-hidden'),'true')
     assert.ok((await glyph.boundingBox()).width>=14)
@@ -41,6 +43,8 @@ try{
     return (await cache.keys()).map(r=>new URL(r.url).pathname)
   })
   assert.ok(paths.includes('/')&&paths.includes('/app.webmanifest')&&paths.some(p=>p.endsWith('.js'))&&paths.some(p=>p.endsWith('.css')))
+  assert.equal(paths.filter(p=>p.endsWith('.woff2')).length,2)
+  assert.ok(paths.some(p=>p.endsWith('.svg')))
   assert.ok(paths.every(p=>!p.startsWith('/api')))
   const button=name=>page.getByRole('button',{name,exact:true})
   for(const width of [320,390,768,1280]){
@@ -89,6 +93,8 @@ try{
   await page.reload({waitUntil:'domcontentloaded'})
   await page.locator('.notice').waitFor()
   await page.getByRole('region',{name:'Saved score',exact:true}).waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  assert.ok(await page.evaluate(()=>document.fonts.check('700 24px "Barlow Condensed"')&&document.fonts.check('16px "DM Sans"')))
   assert.equal(await page.locator('.signal').innerText().then(s=>s.toLowerCase()),'offline')
   assert.equal(await page.locator('.card').innerText(),before)
   assert.equal(await page.locator('.predict').count(),0)
