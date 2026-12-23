@@ -7,6 +7,7 @@ services:
   web:
     ports: !reset []
     environment:
+      REDIS_URL: redis://redis:6379
       NODE_ENV: production
       BEHIND_CADDY: "yes"
       VAPID_SUBJECT: https://${PUBLIC_HOST:?Set PUBLIC_HOST}
@@ -17,11 +18,56 @@ services:
       timeout: 4s
       retries: 3
       start_period: 5s
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 32mb]
+    mem_limit: 96m
+    logging: *logs
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  hub-a: &hub
+    image: ${COMPOSE_PROJECT_NAME}-web
+    pull_policy: never
+    restart: unless-stopped
+    command: [node, hub.ts]
+    mem_limit: 192m
+    logging: *logs
+    environment: &hub-env
+      HUB_ID: a
+      REDIS_URL: redis://redis:6379
+      BEHIND_CADDY: "yes"
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      web:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 4
+      start_period: 3s
+  hub-b:
+    <<: *hub
+    environment:
+      <<: *hub-env
+      HUB_ID: b
   edge:
     image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     depends_on:
       web:
+        condition: service_healthy
+      hub-a:
+        condition: service_healthy
+      hub-b:
         condition: service_healthy
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST}
