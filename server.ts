@@ -148,7 +148,7 @@ app.get('/api/matches/demo/centre',async(_,res)=>{
   const end=head!.seq
   const current=history.slice()
   const deliveries=await batch(Math.max(0,end-100),end)
-  res.set('Cache-Control','no-store').json({current,recent:deliveries.reverse().map(b=>({...b,line:recent.get(b.seq)?.line}))})
+  res.set('X-Server-Time-Ms',String(Date.now())).set('Cache-Control','no-store').json({current,recent:deliveries.reverse().map(b=>({...b,line:recent.get(b.seq)?.line}))})
 })
 app.get('/api/health',(_,res)=>res.set('X-Server-Time-Ms',String(Date.now())).json({status:'ok'}))
 app.get('/api/matches',(_,res)=>res.json([{id:'demo',cycle:head!.cycle,innings:head!.innings,nextPrediction:upcoming(head!),lastSeq:head!.seq,score:head}]))

@@ -37,3 +37,14 @@ test('multi-innings recaps never subtract unrelated team totals',()=>{
   assert.equal(summarize(rows).before,null)
   assert.equal(summarize(rows).runs,619)
 })
+
+test('HTTP recovery and a delayed WebSocket copy share one sequence cursor',()=>{
+  const gap=recovery(1,1)
+  gap.finish(1)
+  assert.equal(gap.push(balls[1]),'live')
+  assert.equal(gap.push(balls[1]),'duplicate')
+  assert.equal(gap.push(balls[2]),'live')
+  assert.equal(gap.push(balls[1]),'duplicate')
+  assert.equal(gap.push(balls[2]),'duplicate')
+  assert.equal(gap.push(balls[3]),'live')
+})

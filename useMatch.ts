@@ -26,7 +26,7 @@ export function useMatch(){
   },[centre?.current,status])
   const [attempt,retry]=useState(0)
   useEffect(()=>{
-    let stopped=false,ws:WebSocket|undefined,timer:number,watch:number
+    let stopped=false,ws:WebSocket|undefined,timer:number,watch:number,overdue:number
     let confirmed=read()
     const connect=async()=>{
       const controller=new AbortController()
@@ -34,6 +34,7 @@ export function useMatch(){
       function reconnect(){
         if(stopped||closed)return
         closed=true
+        clearTimeout(overdue)
         controller.abort()
         clearTimeout(watch)
         ws?.close()
@@ -49,12 +50,43 @@ export function useMatch(){
         if(!navigator.onLine)return reconnect()
         const response=await fetch('/api/matches/demo/centre',{signal:controller.signal,cache:'no-store'})
         if(!response.ok)throw Error()
+        const stamp=Number(response.headers.get("X-Server-Time-Ms"))
+        const received=performance.now()
         const snapshot:Centre=await response.json()
         if(stopped||closed)return
         const end=snapshot.current.at(-1)!.seq
         const from=checkpoint(confirmed,end)
         const gap=recovery(from,end)
         let syncing=true
+        let latest=snapshot.current.at(-1)!
+        // Use the server timestamp and monotonic elapsed time to avoid device clock skew.
+        // Only hedge a late ball. HTTP never extends the WebSocket liveness deadline.
+        function arm(){
+          clearTimeout(overdue)
+          const cursor=latest.seq
+          const age=stamp?stamp+performance.now()-received-latest.generatedAt:0
+          overdue=window.setTimeout(async()=>{
+            if(stopped||closed||latest.seq!==cursor)return
+            try{
+              const r=await fetch('/api/matches/demo/balls?since='+cursor,{signal:controller.signal,cache:'no-store'})
+              if(!r.ok)return
+              const {balls}=await r.json()
+              if(stopped||closed)return
+              for(const ball of balls)accept(ball)
+            }catch{} // A failed hedge leaves the socket and its normal reconnect timer in charge.
+          },Math.max(0,2825-age))
+        }
+        function accept(b:Delivery){
+          if(gap.push(b)!=='live')return
+          latest=b
+          set(old=>old&&({current:old.current.at(-1)?.cycle===b.cycle?[...old.current,b]:[b],
+            recent:[b,...old.recent.slice(0,99)]}))
+          if(!syncing){
+            confirmed=String(b.seq)
+            save(b.seq)
+            arm()
+          }
+        }
         state(from<end?'Catching up':'Syncing')
         set(snapshot)
         ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws?matchId=demo&sync=1&since='+from)
@@ -75,6 +107,7 @@ export function useMatch(){
               const recovered=gap.finish(b.throughSeq)
               recap(recovered)
               syncing=false
+              arm()
               confirmed=String(b.throughSeq)
               save(b.throughSeq)
               refresh(n=>n+1)
@@ -89,10 +122,7 @@ export function useMatch(){
             }
             if(b.type!=='ball')return
             heartbeat()
-            if(gap.push(b)!=='live')return
-            set(old=>old&&({current:old.current.at(-1)?.cycle===b.cycle?[...old.current,b]:[b],
-              recent:[b,...old.recent.slice(0,99)]}))
-            if(!syncing){confirmed=String(b.seq);save(b.seq)}
+            accept(b)
           }catch{reconnect()}
         }
       }catch{reconnect()}
@@ -103,6 +133,7 @@ export function useMatch(){
     void connect()
     return ()=>{
       stopped=true
+      clearTimeout(overdue)
       clearTimeout(timer)
       clearTimeout(watch)
       ws?.close()
