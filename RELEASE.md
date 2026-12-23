@@ -162,3 +162,11 @@ Deployed runtime 68ee72b to the existing AWS host. The browser served the new JS
 - Cross-hub replay recovered three missed balls. The public audit checked 512 deliveries including 12 wides, nine no-balls and five cycle changes. Exactly one concurrent pick succeeded. Five abusive messages were blocked, the sixth was rate limited and none appeared in history. A separate verification exercised a ten-point award, approved chat and both model and local HTTP 422 rejections.
 - All 12 new captions were generated, verified and replayed. The slowest patch arrived 5,575 ms after its ball. Both stored innings reports for cycle 272 had three AI-selected highlights. Unsupported and adversarial questions were refused.
 - Both public latency runs split clients 25/25. During concurrent browser and API checks 31 of 1,200 receipts exceeded the target on #33453 across both hubs, maximum upper estimate 1,062 ms. A separate repeat measured 1,800/1,800 under one second, median 104 ms, p99 231 ms and maximum upper estimate 673 ms. Both matched stored history. The cause of the spike is unconfirmed.
+
+## Interface redesign verification
+
+Public runtime 7892f3e. The production build and 65 automated tests passed. See DESIGN.md for the resource review and interface choices. The deployed Playwright run used a synthetic fan account and a real demo pick.
+
+- Commentary, Scorecard, Fan chat and Ask passed horizontal overflow and reduced-motion checks at 320, 360, 390, 430, 768, 861, 1024 and 1440 px. Tested feed pause and resume, reading earlier balls, choosing a range as a guest, signing in without submitting a pick, explicitly locking once and signing out.
+- A separate keyboard journey covered both leaderboards, blocked chat, Ask and account actions. Both innings reports rendered with three matching highlights at four widths. The ten cached resources included both local fonts and the stadium SVG. Offline reload retained the scorecard and recovered #34484–34486 in order. Speech and push events were simulated.
+- In the isolated public latency check 25 clients connected to each hub. All 600 live receipts arrived within the one-second target. Median 90 ms, p99 137 ms, maximum upper estimate 170 ms. Replay matched HTTP. This sample does not remove previous latency outliers or the need for real-device testing.
