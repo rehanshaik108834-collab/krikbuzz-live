@@ -29,13 +29,15 @@ try{
   })
   let reads=0
   page.on('request',request=>{if(request.url().includes('/balls?since='))reads++})
+  const failFirst=process.env.FAIL_FIRST==='yes'
+  if(failFirst)await page.route('**/balls?since=*',route=>route.abort('failed'),{times:1})
   await page.goto(process.env.TEST_ORIGIN)
   await page.waitForFunction(()=>window.released&&window.commits.at(-1)?.seq>window.delayed.seq,null,{timeout:18000})
   const {delayed,commits}=await page.evaluate(()=>({delayed:window.delayed,commits:window.commits}))
   const recovered=commits.filter(c=>c.seq===delayed.seq)
   assert.equal(recovered.length,1)
-  assert.ok(reads>=1)
+  assert.ok(reads>=(failFirst?2:1),'history reads: '+reads)
   const ms=Math.round(recovered[0].at-delayed.at)
   assert.ok(ms>=0&&ms<1000,'recovery took '+ms+'ms')
-  console.log({seq:delayed.seq,reads,ms,duplicateCommits:0})
+  console.log({seq:delayed.seq,failFirst,reads,ms,duplicateCommits:0})
 }finally{await browser.close()}

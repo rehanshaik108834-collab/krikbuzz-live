@@ -65,7 +65,7 @@ export function useMatch(){
           clearTimeout(overdue)
           const cursor=latest.seq
           const age=stamp?stamp+performance.now()-received-latest.generatedAt:0
-          overdue=window.setTimeout(async()=>{
+          async function readHistory(){
             if(stopped||closed||latest.seq!==cursor)return
             try{
               const r=await fetch('/api/matches/demo/balls?since='+cursor,{signal:controller.signal,cache:'no-store'})
@@ -73,7 +73,13 @@ export function useMatch(){
               const {balls}=await r.json()
               if(stopped||closed)return
               for(const ball of balls)accept(ball)
-            }catch{} // A failed hedge leaves the socket and its normal reconnect timer in charge.
+            }catch{} // The socket watchdog still handles persistent failures.
+          }
+          overdue=window.setTimeout(()=>{
+            if(stopped||closed||latest.seq!==cursor)return
+            // Only one extra read if the first stalls, fails or returns too early.
+            overdue=window.setTimeout(readHistory,220)
+            void readHistory()
           },Math.max(0,2825-age))
         }
         function accept(b:Delivery){
