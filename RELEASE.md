@@ -314,3 +314,21 @@ All streams passed order and stored-history checks. Reconnect samples each recei
 | Workstation live only, no catch-up | 1,000 | 43 | 1,341 ms |
 
 The one-second external target failed. The first live delivery #63837 accounted for 42 of the 43 live-only late estimates. For #63854 the slow peer took at least 1,066 ms while the fastest upper estimate was 38 ms. The initial server snapshot showed a worst arrival of 7 ms per hub before pacing and network delivery. Separate workstation HTTPS health timings ranged from 40 to 231 ms. Neither the host run nor these small HTTP responses establish the end-to-end WebSocket timing on another network. The source of the delay remains unconfirmed.
+
+## Shared-link WebSocket experiments · 24 December 2026 IST
+
+The workstation baseline at #64031 measured 800 live receipts after reconnect. One receipt exceeded the target, with an upper estimate of 1,054 ms. Another client received that ball within 36 ms. The earlier Phase 16 failures remain recorded above.
+
+Commit 0f1a2b4 included small-window compression for compatible clients, pacing for secondary events and fewer redundant heartbeat probes. The local loopback fixture measured approximately 1.1 KB with compression and 5.4 KB without it for an upgrade, 12 replayed balls, sync and one live ball. Public latency was still inconsistent. Commit 648d47b widened the gap between scheduled sends on a balanced shared address to 5 ms. These sequential windows share an origin and workstation, but do not control for changing network conditions.
+
+| Deployment | Workload | Live receipts | p50 | p99 | Worst upper bound | Above 1 s |
+|---|---|---:|---:|---:|---:|---:|
+| 0f1a2b4 | Compressed reconnect | 800 | 140 ms | 877 ms | 2,521 ms | 6 |
+| 0f1a2b4 | Plain | 800 | 151 ms | 471 ms | 490 ms | 0 |
+| 0f1a2b4 | Compressed | 1,200 | 140 ms | 796 ms | 3,702 ms | 6 |
+| 648d47b | Compressed reconnect | 800 | 177 ms | 402 ms | 455 ms | 0 |
+| 648d47b | Plain | 800 | 195 ms | 537 ms | 587 ms | 0 |
+| 648d47b | Compressed | 1,200 | 168 ms | 358 ms | 493 ms | 0 |
+| 648d47b | Sustained compressed reconnect | 3,000 | 174 ms | 607 ms | 1,311 ms | 1 |
+
+The sole miss in the sustained run was #64451 on hub B, client 35, with an estimated 1,278–1,311 ms while the fastest upper estimate for the same ball was 33 ms. Results include every sampled live receipt after joining. The joining periods took 3.2 to 4.1 seconds on this version. Joining and historical replay remain outside the live measurement.

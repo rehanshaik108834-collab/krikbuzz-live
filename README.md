@@ -282,3 +282,17 @@ The persistent `krikbuzz-backup.timer` runs daily at 21:15 UTC (02:45 IST the fo
 Backups share the server disk. Disk loss can destroy every generation. Recovery can lose a day of writes or more after failed runs. This procedure tests isolated restores and leaves production data untouched.
 
 Codex assisted with the WebSocket cursor, heartbeat, leaderboard recovery, writer watchdog, backup automation and verification. See RELEASE.md for measured results.
+
+### Measuring shared-link delivery
+
+Use Node 24 with the installed dependencies and a deployment you control. Run each command separately so browser traffic and other probes do not share the measurement window.
+
+    $site = 'https://krikbuzz-13-205-161-132.sslip.io'
+    node probe.ts $site 16 --two-hubs --reconnect --require-compression
+    node probe.ts $site 16 --two-hubs --plain
+    node probe.ts $site 24 --two-hubs --require-compression
+    node probe.ts $site 60 --two-hubs --reconnect --require-compression
+
+Each run opens 50 independent WebSockets. The plain option disables compression. The compression check fails if any client fails to negotiate permessage-deflate. Both modes use the same JSON payloads and one-second assertion. The reconnect option starts 12 sequences behind. Joining time and replay receipts are reported separately. The live window begins after all clients have synchronized. The probe compares all streams with an additional reconnect and stored HTTP history, and uses server-clock bounds before and after the sample. Keep failed samples when reporting results. Test a different network if delays cluster around a shared link.
+
+Codex assisted with transport pacing, compression negotiation, the probe flags and regression tests. The controlled socket test checks wire bytes, JSON equivalence and replay order. Public measurements are recorded in RELEASE.md.
