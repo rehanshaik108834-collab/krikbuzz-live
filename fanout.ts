@@ -1,14 +1,15 @@
 import {WebSocket} from 'ws'
 
 type Peer=Pick<WebSocket,'readyState'|'bufferedAmount'|'send'|'terminate'|'ping'>
-// Cumulative probe times are 12, 40, 72, 115, 180, 275, 415 and 610 ms.
-const intervals=[12,28,32,43,65,95,140,195]
+// A healthy ~40 ms connection used to get a second ping before its first
+// reply could arrive. Reserve the follow-ups for actual tail loss.
+const intervals=[12,88,105,155,210] // 12, 100, 205, 360, 570 ms
 type Schedule=(fn:()=>void,ms:number)=>void
 // A burst into a shared access link can drop packets across many TCP flows.
 // Stagger the hubs sharing that link, with bounded delay even on a single hub.
 export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance.now()){
   const peers=new Map<Peer,string>()
-  const pending=new Map<Peer,string[]>()
+  const pending=new Map<Peer,{messages:string[],ballTag?:string}>()
   function write(peer:Peer,data:string){
     if(peer.readyState!==WebSocket.OPEN)return
     if(peer.bufferedAmount>1048576)peer.terminate()
@@ -43,20 +44,30 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
     const tag=String(++generation)
     const ranks=new Map<string,number>()
     for(const [peer,address] of peers){
-      const queue=pending.get(peer)
-      if(queue){queue.push(data);continue}
-      if(!pace){write(peer,data);continue}
+      // Schedule captions and ranking changes too. An unpaced burst of
+      // earlier frames can otherwise block a later ball on the same TCP flow.
       const rank=ranks.get(address)??0
       ranks.set(address,rank+1)
+      const queue=pending.get(peer)
+      if(queue){
+        queue.messages.push(data)
+        if(pace)queue.ballTag=tag
+        continue
+      }
       const delay=offset+4*(rank%50)
-      if(!delay){write(peer,data);trail(peer,tag);continue}
-      const batch=[data]
+      if(!delay){
+        write(peer,data)
+        if(pace)trail(peer,tag)
+        continue
+      }
+      // Reuse the earliest slot. A caption must never reset a ball deadline.
+      const batch={messages:[data],ballTag:pace?tag:undefined}
       pending.set(peer,batch)
       schedule(()=>{
         if(pending.get(peer)!==batch)return
         pending.delete(peer)
-        for(const message of batch)write(peer,message)
-        trail(peer,tag)
+        for(const message of batch.messages)write(peer,message)
+        if(batch.ballTag)trail(peer,batch.ballTag)
       },delay)
     }
   }

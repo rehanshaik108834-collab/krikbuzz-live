@@ -27,7 +27,7 @@ test('50 shared clients are spread over 196ms without delaying another address',
   assert.deepEqual(other.sent,['ball','board','caption'])
   assert.equal(peers[2].sent.length,0)
   while(tasks.length)tasks.shift()!.run()
-  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pings,8)}
+  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pings,5)}
 })
 test('rejoining peers avoid scheduled duplicates and slow peers are disconnected',()=>{
   const {tasks,live,connect}=setup()
@@ -81,8 +81,8 @@ test('unconfirmed writes keep probing into the latency tail with a fixed deadlin
     elapsed+=task.ms
     task.run()
   }
-  assert.equal(elapsed,610)
-  assert.equal(peer.pings,8)
+  assert.equal(elapsed,570)
+  assert.equal(peer.pings,5)
   assert.deepEqual(peer.sent,['ball'])
 })
 
@@ -105,4 +105,34 @@ test('a burst of recovered rows cannot exhaust the pong deadline',()=>{
   const peer=connect('a')
   for(let i=0;i<50;i++)live.broadcast('ball',true)
   assert.deepEqual(peer.sent,Array(50).fill('ball'))
+})
+
+test('a caption burst shares the earliest slot with a subsequent ball and never starts probes alone',()=>{
+  const {tasks,live,connect}=setup()
+  connect('same')
+  const next=connect('same')
+  live.broadcast('caption')
+  assert.deepEqual(next.sent,[])
+  assert.equal(tasks.length,1)
+  tasks.shift()!.run()
+  assert.equal(tasks.length,0)
+  live.broadcast('chat')
+  const slot=tasks[0]
+  live.broadcast('ball',true)
+  live.broadcast('ranking')
+  assert.equal(tasks[0],slot)
+  assert.equal(slot.ms,4)
+  while(tasks.length)tasks.shift()!.run()
+  assert.deepEqual(next.sent,['caption','chat','ball','ranking'])
+  assert.equal(next.pings,5)
+})
+test('ordinary round trips complete before a follow-up ping',()=>{
+  const {tasks,live,connect}=setup()
+  const peer=connect('one')
+  live.broadcast('ball',true)
+  tasks.shift()!.run()
+  assert.ok(tasks[0].ms>=80)
+  live.acknowledge(peer,peer.tag)
+  tasks.shift()!.run()
+  assert.equal(peer.pings,1)
 })
