@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {next,type Ball} from './score.ts'
-import {checkpoint,recovery,summarize} from './recovery.ts'
+import {checkpoint,recovery,summarize,catchupMoment} from './recovery.ts'
 const balls:Ball[]=[]
 for(const event of ['0','4','Wd','W','1','2'])balls.push(next(balls.at(-1),event))
 
@@ -47,4 +47,23 @@ test('HTTP recovery and a delayed WebSocket copy share one sequence cursor',()=>
   assert.equal(gap.push(balls[1]),'duplicate')
   assert.equal(gap.push(balls[2]),'duplicate')
   assert.equal(gap.push(balls[3]),'live')
+})
+test('catch-up honours the pre-gap stand and avoids guessing incomplete history',()=>{
+  const rows:Ball[]=[]
+  for(const e of ['4','W','6','Wd','2','W'])rows.push(next(rows.at(-1),e))
+  const gap=rows.slice(-2)
+  assert.equal(catchupMoment(gap,rows)?.stand,9)
+  assert.equal(catchupMoment(gap,[])?.stand,undefined)
+  assert.equal(catchupMoment([],[]) ,null)
+  assert.equal(catchupMoment(rows.slice(0,1),rows)?.moment.seq,1)
+})
+test('catch-up rates count extras and avoid comparing across innings',()=>{
+  const rows:Ball[]=[]
+  for(const e of ['6',...Array(10).fill('W'),'Wd','0'])rows.push(next(rows.at(-1),e))
+  assert.equal(catchupMoment(rows.slice(-2),rows)?.chase,'Required rate 0.70 → 0.61 per over · 6 needed off 59')
+  assert.doesNotMatch(catchupMoment(rows,rows)!.chase!,/→/)
+  const end=next(rows.at(-1),'6')
+  const recap=catchupMoment([...rows,end],rows)!
+  assert.equal(recap.moment.seq,end.seq)
+  assert.equal(recap.chase,undefined)
 })

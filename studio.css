@@ -122,3 +122,6 @@ dialog{padding:16px}.showcase{padding:12px 10px 12px 0;gap:2px}.showcase h3{font
 .proof ol{list-style:none;margin:0;padding:0}
 .proof li{padding:7px 0;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
 .proof button{color:var(--accent);background:var(--mint);min-height:44px;width:100%}
+.moment{margin:4px var(--pad) 12px;padding:10px 14px;border-inline-start:3px solid var(--green);background:white;color:var(--ink);font-size:14px;line-height:1.55;border-radius:0 9px 9px 0}
+.moment small{color:var(--muted);font-variant-numeric:tabular-nums}
+.moment strong{display:block;font-size:16px}

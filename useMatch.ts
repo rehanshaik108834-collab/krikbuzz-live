@@ -1,7 +1,7 @@
 import type {Summary} from './innings.ts'
 import {loadSaved,persistScore} from './offline.ts'
 import {useEffect,useState} from 'react'
-import {checkpoint,recovery,type Centre,type Delivery} from './recovery.ts'
+import {checkpoint,recovery,catchupMoment,type Centre,type Delivery} from './recovery.ts'
 import {mergeChat} from './chatHistory.ts'
 import type {Message} from './chat.ts'
 
@@ -20,6 +20,7 @@ export function useMatch(){
   const [revision,refresh]=useState(0)
   const [status,state]=useState(navigator.onLine?'Connecting':'Offline')
   const [missed,recap]=useState<Delivery[]>([])
+  const [moment,highlight]=useState<ReturnType<typeof catchupMoment>>(null)
   const [saved,stored]=useState(!!centre)
   useEffect(()=>{
     if(centre&&status==='Live')stored(persistScore(centre.current))
@@ -112,6 +113,7 @@ export function useMatch(){
             if(b.type==='sync'){
               const recovered=gap.finish(b.throughSeq)
               recap(recovered)
+              highlight(catchupMoment(recovered,snapshot.current))
               syncing=false
               arm()
               confirmed=String(b.throughSeq)
@@ -147,5 +149,5 @@ export function useMatch(){
       window.removeEventListener('offline',restart)
     }
   },[attempt])
-  return {centre,saved,reports,messages,update,revision,status,missed,dismiss:()=>recap([]),retry:()=>retry(n=>n+1)}
+  return {centre,saved,reports,messages,update,revision,status,missed,moment,dismiss:()=>{recap([]);highlight(null)},retry:()=>retry(n=>n+1)}
 }

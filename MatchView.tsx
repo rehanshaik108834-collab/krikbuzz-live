@@ -3,7 +3,7 @@ import {Leather} from './Leather.tsx'
 import React,{useState} from 'react'
 import {scorecard} from './card.ts'
 import {teams,player} from './teams.ts'
-import {summarize,type Delivery} from './recovery.ts'
+import {summarize,type Delivery,type catchupMoment} from './recovery.ts'
 
 export function Crest({innings}:{innings:number}){
   const waves=innings===1
@@ -98,7 +98,8 @@ export function Commentary({rows}:{rows:Delivery[]}){
     }}>Return to live feed ↑</button>}
   </>
 }
-export function Recap({rows,dismiss}:{rows:Delivery[],dismiss:()=>void}){
+export function Recap({rows,dismiss,highlight}:{rows:Delivery[],dismiss:()=>void,highlight?:ReturnType<typeof catchupMoment>}){
+  const b=highlight?.moment
   const [limit,more]=useState(30)
   const [filter,select]=useState('All')
   const s=summarize(rows)
@@ -122,6 +123,13 @@ export function Recap({rows,dismiss}:{rows:Delivery[],dismiss:()=>void}){
             disabled={!events.length} onClick={e=>{select(name);more(30);e.currentTarget.closest('details')?.scrollTo(0,0)}}>{name} {events.length}</button>)}
         </div>
       </div>
+      {b&&filter==='All'&&<div className="moment">
+        <small>Match {b.cycle} · Innings {b.innings} · #{b.seq}</small>
+        <strong>{b.result||player(b.innings,b.batter).name+(b.dismissal?' · '+b.dismissal:
+          b.bat===6?' hit a six':b.bat===4?' hit a four':' · '+b.runs+'/'+b.wickets+' after '+b.overs+' overs')}</strong>
+        {highlight.stand!=null&&<div>Partnership ended at {count(highlight.stand,'run')}.</div>}
+        {highlight.chase&&<div>Match {rows.at(-1)!.cycle} · {highlight.chase}</div>}
+      </div>}
       {sections.map(part=>{
         const first=part[0]
         const totals=summarize(part)

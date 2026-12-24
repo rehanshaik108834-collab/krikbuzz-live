@@ -37,3 +37,27 @@ export function summarize(rows:Delivery[]){
     after:last.runs+'/'+last.wickets
   }
 }
+export function catchupMoment(rows:Delivery[],snapshot:Delivery[]){
+  const first=rows[0],last=rows.at(-1)
+  if(!last)return null
+  const moment=rows.findLast(b=>b.result)||rows.findLast(b=>b.dismissal)||
+    rows.findLast(b=>b.bat===6)||rows.findLast(b=>b.bat===4)||last
+  const same=(b:Delivery)=>b.cycle===moment.cycle&&b.innings===moment.innings
+  let stand:number|undefined
+  if(moment.dismissal){
+    // The snapshot includes the full current cycle. Older cycles may have
+    // an incomplete prefix, in which case only use a known previous wicket.
+    const history=snapshot.some(b=>b.seq===moment.seq)?snapshot:rows
+    const prev=history.findLast(b=>same(b)&&b.seq<moment.seq&&b.dismissal)
+    if(prev||moment.wickets===1)stand=moment.runs-(prev?.runs??0)
+  }
+  let chase:string|undefined
+  if(last.target&&!last.ended&&last.legalBalls<60){
+    const rate=(runs:number,balls:number)=>((last.target!-runs)*6/(60-balls)).toFixed(2)
+    const before=first.cycle===last.cycle&&first.innings===last.innings?
+      rate(first.runs-first.added,first.legalBalls-Number(first.legal))+' → ':''
+    chase='Required rate '+before+rate(last.runs,last.legalBalls)+' per over · '+
+      (last.target-last.runs)+' needed off '+(60-last.legalBalls)
+  }
+  return {moment,stand,chase}
+}

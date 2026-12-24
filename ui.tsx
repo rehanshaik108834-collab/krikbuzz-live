@@ -15,7 +15,7 @@ import './style.css'
 import './studio.css'
 
 function Match(){
-  const {centre,saved,reports,messages,update,revision,status,missed,dismiss,retry}=useMatch()
+  const {centre,saved,reports,messages,update,revision,status,missed,moment,dismiss,retry}=useMatch()
   const [session,save]=useState<Session|null>(null)
   const [draft,choose]=useState<(Window & {bucket:Bucket})|null>(null)
   const [view,selectView]=useState(navigator.onLine?'Commentary':'Scorecard')
@@ -120,7 +120,7 @@ function Match(){
       {ball&&centre?<div className="layout">
         <div className="primary">
           <Score current={centre.current} saved={cached}/>
-          {!!gap&&<Recap key={missed[0].seq} rows={missed} dismiss={()=>{dismiss();document.getElementById('match')?.focus()}}/>}
+          {!!gap&&<Recap key={missed[0].seq} rows={missed} highlight={moment} dismiss={()=>{dismiss();document.getElementById('match')?.focus()}}/>}
           {live&&<InningsReview reports={reports}/>}
           <section ref={stream} className="panel stream" aria-label="Match details">
             <nav aria-label="Match views">{['Commentary','Scorecard','Fan chat','Ask'].map(v=>
