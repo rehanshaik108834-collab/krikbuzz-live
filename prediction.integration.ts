@@ -91,7 +91,8 @@ test('isolated PostgreSQL and HTTP prediction lifecycle',{timeout:90000},async t
   assert.equal(profile.predictions.length,40)
   assert.equal(typeof profile.predictions[0].id,'string')
   assert.equal(profile.predictions[0].cycle,145)
-  assert.deepEqual(profile.stats,{played:45,exact:44,current:2,best:42})
+  assert.deepEqual(profile.stats,{played:45,exact:44,current:2,best:42,
+    ranges:{'0-5':{played:45,exact:44,adjacent:1,points:443}},form:[10,10,3,10,10]})
   assert.equal((await call(path+'/me',a.token)).data.stats.played,1)
   // Exercise actual settlement SQL without changing the live test match.
   await db.query('begin')

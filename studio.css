@@ -125,3 +125,12 @@ dialog{padding:16px}.showcase{padding:12px 10px 12px 0;gap:2px}.showcase h3{font
 .moment{margin:4px var(--pad) 12px;padding:10px 14px;border-inline-start:3px solid var(--green);background:white;color:var(--ink);font-size:14px;line-height:1.55;border-radius:0 9px 9px 0}
 .moment small{color:var(--muted);font-variant-numeric:tabular-nums}
 .moment strong{display:block;font-size:16px}
+.pick-log .recent-form ol{display:flex;gap:6px;margin-bottom:6px}
+.pick-log .recent-form li{display:grid;place-items:center;min-width:34px;height:34px;border:0;border-radius:50%;padding:0;background:#edf0ee;color:var(--muted);font-weight:750}
+.pick-log li[data-points="10"]{background:var(--accent);color:white}
+.pick-log li[data-points="3"]{background:#ffedc2;color:#704207}
+.pick-log .pick-split{width:100%;border-collapse:collapse;font-size:13px;min-width:0;line-height:1.5;font-variant-numeric:tabular-nums}
+.pick-split :is(td,th){padding:8px 3px;text-align:right;border-bottom:1px solid var(--rule)}
+.pick-split th:first-child{text-align:left}
+.pick-split thead{color:var(--muted)}
+.pick-log li small{display:block}

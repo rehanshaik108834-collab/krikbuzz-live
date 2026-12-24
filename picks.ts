@@ -59,15 +59,22 @@ export function predictions(db:pg.Client,pool:pg.Pool,head:()=>Ball,enqueue:Retu
     // Each non-exact result starts a group when scanning newest first.
     // Group zero contains only the uninterrupted current run of exact picks.
     const {rows}=await pool.query(`with scored as (
-      select points,count(*) filter(where points<>10) over(order by id desc) as misses
+      select id,bucket,points,count(*) filter(where points<>10) over(order by id desc) as misses
       from demo_picks where user_id=$1 and status='scored'
     ), streaks as (
       select misses,count(*) filter(where points=10) as hits from scored group by misses
+    ), ranges as (
+      select bucket,count(*) as played,count(*) filter(where points=10) as exact,
+        count(*) filter(where points=3) as adjacent,sum(points) as points
+      from scored group by bucket
     ), recent as (
       select ${fields} from demo_picks where user_id=$1 order by id desc limit 40
     )
     select coalesce((select json_agg(to_jsonb(recent) || jsonb_build_object('id',recent.id::text) order by id desc) from recent),'[]') as predictions,
       json_build_object('played',count(*),'exact',count(*) filter(where points=10),
+        'ranges',coalesce((select jsonb_object_agg(bucket,to_jsonb(ranges)-'bucket') from ranges),'{}'),
+        'form',coalesce((select json_agg(points order by id desc) from
+          (select id,points from scored order by id desc limit 5) last_five),'[]'),
         'current',count(*) filter(where misses=0),'best',coalesce((select max(hits) from streaks),0))
       as stats from scored`,[res.locals.user.id])
     res.json(rows[0])

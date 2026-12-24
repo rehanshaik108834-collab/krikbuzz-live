@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import type {PickResult,PickStats} from './prediction.ts'
+import {buckets,type PickResult,type PickStats} from './prediction.ts'
 
 export function outcome(p:PickResult){
   if(p.status==='pending')return 'Awaiting result'
@@ -29,11 +29,30 @@ export function MyPicks({picks,stats,lockedId}:{lockedId?:string,picks:PickResul
         <div><dt>Best</dt><dd>{stats.best}</dd></div>
       </dl>
       <small>All time · {stats.exact} exact out of {stats.played} scored. Streaks count consecutive exact picks. Void overs don’t break a streak.</small>
+      {!!stats.form?.length&&<div className="recent-form">
+        <h4>Recent points</h4>
+        <ol aria-label="Scored picks, newest first">{stats.form.map((score,i)=>
+          <li key={i} data-points={score}>{score}</li>)}</ol>
+        <small>Newest first · Exact 10 · Adjacent 3 · Miss 0</small>
+      </div>}
+      {stats.ranges&&stats.played>0&&<>
+        <h4>Performance by pick</h4>
+        <table className="pick-split" aria-label="All scored predictions by chosen range">
+          <thead><tr><th scope="col">Runs</th><th scope="col">Exact</th><th scope="col">Adjacent</th><th scope="col">Pts</th></tr></thead>
+          <tbody>{buckets.map(range=>{
+            const item=stats.ranges?.[range]
+            return <tr key={range}><th scope="row">{range}</th>
+              {item?<><td>{item.exact}/{item.played}</td><td>{item.adjacent}</td><td>{item.points}</td></>:
+                <td colSpan={3}>No scored picks</td>}</tr>
+          })}</tbody>
+        </table>
+      </>}
       {!picks.length?<p>Choose a range and lock your first pick.</p>:<>
         <h4>Recent picks</h4>
         <ol>{picks.slice(0,limit).map(p=><li key={p.id}>
           <small>Match {p.cycle} · Innings {p.innings} · Over {p.over}</small>
           <div>Picked {p.bucket} runs</div><b>{outcome(p)}</b>
+          {p.status==='scored'&&p.actualBucket&&<small>Actual {p.actualBucket} · {p.points===10?'Same range':p.points===3?'One range away':'Two ranges away'}</small>}
         </li>)}</ol>
         {limit<picks.length&&<button onClick={()=>more(n=>n+5)}>Show older picks</button>}
       </>}
