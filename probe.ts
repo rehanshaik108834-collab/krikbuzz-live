@@ -36,6 +36,10 @@ const raw:number[]=[]
 const hubs=new Map<string,number>()
 const clients=process.argv.includes('--capacity')?100:50
 const reconnect=process.argv.includes('--reconnect')
+const plain=process.argv.includes('--plain')
+const requireCompression=process.argv.includes('--require-compression')
+assert(!(plain&&requireCompression))
+let compressed=0
 const requireTwo=process.argv.includes('--two-hubs')
 const [match] = await get('matches')
 assert.equal(match.id,'demo')
@@ -54,7 +58,12 @@ function receive(after:number, replayEnd?:number,client=0){
   const end=()=>replayEnd??(baseline===undefined?Infinity:baseline+count)
   return new Promise<Ball[]>((resolve,reject)=>{
     const balls:Ball[]=[]
-    const socket=new WebSocket(origin.replace(/^http/,'ws')+'/ws?matchId=demo&sync=1&since='+after)
+    const socket=new WebSocket(origin.replace(/^http/,'ws')+'/ws?matchId=demo&sync=1&since='+after,{perMessageDeflate:!plain})
+    socket.on('open',()=>{
+      if(plain)assert.equal(socket.extensions,'')
+      if(requireCompression)assert.equal(socket.extensions,'permessage-deflate')
+      if(measure&&socket.extensions==='permessage-deflate')compressed++
+    })
     const timer=setTimeout(()=>socket.terminate(),30000+4000*count)
     if(measure)socket.on('upgrade',response=>{
       const id=String(response.headers['x-krikbuzz-hub']??'standalone')
@@ -104,7 +113,7 @@ function receive(after:number, replayEnd?:number,client=0){
 }
 const streams=await Promise.all(Array.from({length:clients},(_,i)=>receive(start,undefined,i+1)))
 loop.disable()
-console.log({hubs:Object.fromEntries(hubs),clientLoopP99Ms:loop.percentile(99)/1e6,clientLoopMaxMs:loop.max/1e6})
+console.log({compressed,hubs:Object.fromEntries(hubs),clientLoopP99Ms:loop.percentile(99)/1e6,clientLoopMaxMs:loop.max/1e6})
 if(requireTwo)assert.deepEqual([...hubs.keys()].sort(),['a','b'])
 for(const stream of streams)assert.deepEqual(stream,streams[0])
 assert.ok(baseline!==undefined)
