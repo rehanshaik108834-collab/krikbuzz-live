@@ -9,10 +9,12 @@ type Schedule=(fn:()=>void,ms:number)=>void
 // Stagger the hubs sharing that link, with bounded delay even on a single hub.
 export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance.now()){
   const peers=new Map<Peer,string>()
-  const pending=new Map<Peer,{messages:string[],ballTag?:string}>()
-  function write(peer:Peer,data:string){
+  type Frame={data:string,flushed?:(err?:Error)=>void}
+  const pending=new Map<Peer,{messages:Frame[],ballTag?:string}>()
+  function write(peer:Peer,{data,flushed}:Frame){
     if(peer.readyState!==WebSocket.OPEN)return
     if(peer.bufferedAmount>1048576)peer.terminate()
+    else if(flushed)peer.send(data,flushed)
     else peer.send(data)
   }
   // A Pong confirms receipt of the preceding TCP bytes. Only an unconfirmed
@@ -40,7 +42,8 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
     }
     probe(0)
   }
-  function broadcast(data:string,pace=false){
+  function broadcast(data:string,pace=false,flushed?:Frame['flushed']){
+    const frame={data,flushed}
     const tag=String(++generation)
     const ranks=new Map<string,number>()
     for(const [peer,address] of peers){
@@ -50,7 +53,7 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
       ranks.set(address,rank+1)
       const queue=pending.get(peer)
       if(queue){
-        queue.messages.push(data)
+        queue.messages.push(frame)
         if(pace)queue.ballTag=tag
         continue
       }
@@ -59,12 +62,12 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
       // an arbitrary number of viewers behind the same NAT.
       const delay=offset+10*(rank%32)+(Math.floor(rank/32)%2)*2
       if(!delay){
-        write(peer,data)
+        write(peer,frame)
         if(pace)trail(peer,tag)
         continue
       }
       // Reuse the earliest slot. A caption must never reset a ball deadline.
-      const batch={messages:[data],ballTag:pace?tag:undefined}
+      const batch={messages:[frame],ballTag:pace?tag:undefined}
       pending.set(peer,batch)
       schedule(()=>{
         if(pending.get(peer)!==batch)return
@@ -75,6 +78,7 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
     }
   }
   return {
+    size:()=>peers.size,
     add:(peer:Peer,address:string)=>peers.set(peer,address),
     acknowledge(peer:Peer,tag:string){if(waiting.get(peer)===tag){
         waiting.delete(peer)

@@ -31,6 +31,7 @@ test('ordinary and compressed sockets recover identical JSON then receive live b
       perMessageDeflate:compress,createConnection:()=>net
     })
     const received:Ball[]=[]
+    let flushed=0
     const closed=once(ws,'close')
     const tail=next(rows.at(-1),'4')
     ws.on('message',raw=>{
@@ -38,13 +39,15 @@ test('ordinary and compressed sockets recover identical JSON then receive live b
       if(frame.type==='sync'){
         assert.equal(frame.throughSeq,rows.length)
         assert.deepEqual(received,rows.slice(since))
-        live.broadcast(JSON.stringify(tail),true)
+        assert.equal(live.size(),1)
+        live.broadcast(JSON.stringify(tail),true,err=>{assert.ifError(err);flushed++})
       }else{
         received.push(frame)
         if(frame.seq===tail.seq)ws.close()
       }
     })
     await closed
+    assert.equal(flushed,1)
     assert.equal(ws.extensions,compress?'permessage-deflate':'')
     assert.deepEqual(received,[...rows.slice(since),tail])
     return net.bytesRead

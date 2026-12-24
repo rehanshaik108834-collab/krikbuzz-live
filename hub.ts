@@ -22,10 +22,24 @@ const recent=new Map<number,Caption>()
 const latest=(await pool.query('select seq,ball from demo_balls order by seq desc limit 1')).rows[0]
 let cycle=latest?.ball.cycle
 let worstArrival={seq:0,ms:0}
+// Internal diagnostics only. A completed write measures the hub-to-proxy
+// socket, including compression and scheduled pacing, not client receipt.
+const writes:{seq:number,expected:number,completed:number,errors:number,maxMs:number}[]=[]
 const log=deliveryLog(Number(latest?.seq??0),batch,b=>{
   const age=Date.now()-b.generatedAt
   if(age>worstArrival.ms)worstArrival={seq:b.seq,ms:age}
-  live.broadcast(JSON.stringify(b),true)
+  const sample={seq:b.seq,expected:live.size(),completed:0,errors:0,maxMs:0}
+  if(sample.expected){
+    writes.push(sample)
+    if(writes.length>180)writes.shift()
+  }
+  live.broadcast(JSON.stringify(b),true,err=>{
+    if(err)sample.errors++
+    else {
+      sample.completed++
+      sample.maxMs=Math.max(sample.maxMs,Date.now()-b.generatedAt)
+    }
+  })
   // Settlement and the delivery share a database transaction. Derive the
   // invalidation from that row even when the Redis notification was missed.
   if(b.ended||b.legal&&b.legalBalls%6===0||b.cycle!==cycle){
@@ -67,7 +81,7 @@ loop.enable()
 const http=createServer((req,res)=>{
   if(req.url!=='/ready'){res.writeHead(404).end();return}
   res.writeHead(Date.now()-checked<6000?200:503,{'Content-Type':'application/json'})
-  res.end(JSON.stringify({id,subscribed,seq:log.head(),worstArrival,clients:sockets.clients.size,
+  res.end(JSON.stringify({id,subscribed,seq:log.head(),worstArrival,writes,clients:sockets.clients.size,
     rssMiB:Math.round(process.memoryUsage().rss/1048576),loopP99Ms:loop.percentile(99)/1e6,loopMaxMs:loop.max/1e6}))
 })
 const sockets=new WebSocketServer({server:http,...matchSocketOptions})
