@@ -139,6 +139,13 @@ for(const [index,ms] of maxLatency.entries()){
   const sameBall=maxLatency.filter((_,i)=>receipts[i].seq===receipt.seq)
   console.log({lateReceipt:receipt,lowerMs,ms,fastestPeerMs:Math.min(...sameBall),lateOnBall:sameBall.filter(x=>x>1000).length})
 }
+// Keep the first post-sync ball in the strict total. Separate it in the
+// diagnostics to distinguish join-time bursts from later stalls.
+const firstLiveSeq=baseline+1
+const lateReceipts=receipts.filter((_,i)=>maxLatency[i]>1000)
+const firstLiveLate=lateReceipts.filter(r=>r.seq===firstLiveSeq).length
+console.log({firstLiveSeq,firstLiveLate,laterLate:lateReceipts.length-firstLiveLate,
+  affectedBalls:new Set(lateReceipts.map(r=>r.seq)).size})
 maxLatency.sort((a,b)=>a-b)
 const worst=Math.max(...maxLatency)
 console.log({p50:maxLatency[Math.ceil(maxLatency.length*.5)-1],p99:maxLatency[Math.ceil(maxLatency.length*.99)-1],late:maxLatency.filter(ms=>ms>1000).length})

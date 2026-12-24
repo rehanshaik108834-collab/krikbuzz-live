@@ -39,7 +39,11 @@ for(const [lag,size] of [[0,50],[1250,50],[0,100]])test(size+'-client probe with
   const addr=server.address()
   assert.ok(addr&&typeof addr==='object')
   const result=promisify(execFile)(process.execPath,['probe.ts','http://127.0.0.1:'+addr.port,'1',size===100?'--capacity':''],{timeout:12000})
-  if(lag)await assert.rejects(result,/Latency or clock skew outside target/)
+  if(lag)await assert.rejects(result,(error:Error & {stdout:string})=>{
+    assert.match(error.message,/Latency or clock skew outside target/)
+    assert.match(error.stdout,/firstLiveLate: 50,\s+laterLate: 0,\s+affectedBalls: 1/)
+    return true
+  })
   else {
     const {stdout}=await result
     assert.match(stdout,/late: 0/)
