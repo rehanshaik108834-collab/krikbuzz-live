@@ -1,0 +1,4 @@
+FROM krikbuzz-browser-test:latest
+RUN npm install --ignore-scripts --no-audit --no-fund lighthouse@13.0.1 axe-core@4.11.0
+WORKDIR /test
+RUN apt-get update -qq && apt-get install -y --no-install-recommends chromium
