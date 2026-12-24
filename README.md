@@ -246,3 +246,13 @@ Run the probes separately to keep capacity tests distinct from the 50-client mea
 The reconnect flag starts each client twelve deliveries behind. All streams must match replay and HTTP. Delivery age for the historical prefix is reported separately. Synchronized live receipts still have a hard 1,000 ms upper bound. Capacity mode uses 100 sockets.
 
 Codex assisted with concurrent replay reads, slow-reader recovery, commentary retry limits, Ask scopes, the evaluation suite and live checks. The first integration run caught a run-leader refusal. A live wording check exposed another refusal for a twelve-ball question. Regression tests now cover both. See [release evidence](RELEASE.md).
+
+## Catch-up and scorecard controls
+
+Open Back in sync after reconnecting. All shows the recovered sequence oldest first. Boundaries and Wickets filter that same fixed window as live play continues. Show more loads another 30 entries. A gap spanning innings has separate score transitions for each batting side.
+
+Under Scorecard, choose a played over to see the delivery order and extras. Follow latest returns to the current over. Recent form includes up to five overs ending with the latest partial over. Boundary share counts fours and sixes off the bat as a fraction of total runs. Dot percentage counts legal zero-run deliveries, including scoreless wickets. An undefined percentage displays a dash.
+
+Expand Score progression and move the slider with touch or arrow keys. Each position includes all runs at that legal-ball count, including wides and no-balls before the next legal delivery. During a chase the two curves compare the teams at that position. Latest resumes tracking. The charts use saved deliveries and work offline.
+
+Codex assisted with the recap filters, chart controls, calculations and browser regressions. Run recap.browser.mjs using the same Chromium container as offline.browser.mjs after at least 32 deliveries. The test sets a past cursor in an isolated tab and compares each filtered sequence with HTTP history.

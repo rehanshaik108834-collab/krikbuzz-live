@@ -232,3 +232,9 @@ The first public wording check caught a refusal of the full twelve-ball question
 The initial release generated 80/80 verified Granite lines and replayed every one. Maximum patch delay was 6,137 ms. An overlapping 2,048-caption historical sample spanning releases contained 2,038 generated lines and ten local fallbacks. The historical records lack specific fallback reasons. New writer logs identify the category. A snapshot of 2,877.76 recorded neurons across 23,623 UTC deliveries projects 4,211 per 34,560 deliveries against the 6,500 local commentary cap. Usage is estimated and excludes other applications and separate test databases. AWS Free Plan reported 119.37 USD credits at preflight. No paid resource was added.
 
 The final 40-ball probe after #38966 verified 40 generated lines against the deliveries and replay. It recorded 23 distinct lines, zero consecutive repeats, median delay 804 ms, p95 1,481 ms and maximum 2,455 ms. Repeated wording remains possible for identical facts.
+
+## Phase 13 local verification · 24 December 2026 IST
+
+The production build and all 80 automated checks passed. Chromium tested all four match views at eight widths from 320 through 1440 pixels, reduced motion, guest selection, explicit prediction lock and sign-out. The isolated offline run reopened the scorecard, exercised the score slider and over selection, then recovered #89–91. A separate 320-pixel test compared 74 recovered deliveries, 17 boundaries and two wickets with HTTP history while live play continued past #75.
+
+The public readiness check advanced from #55241 to #55243 on the previous release. Phase 13 deployment needs a renewed AWS login. No cloud resources were added.
