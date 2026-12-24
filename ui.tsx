@@ -60,11 +60,21 @@ function Match(){
   },[])
   useEffect(()=>{
     if(!updateReady||session||opened||draft)return
-    if(!Array.from(document.querySelectorAll('input')).some(input=>input.value))location.reload()
+    if(!Array.from(document.querySelectorAll('input')).some(input=>input.type!=='range'&&input.value))location.reload()
   },[updateReady,session,opened,draft])
   const dialog=useRef<HTMLDialogElement>(null)
-  const signIn=()=>{open(true);dialog.current?.showModal()}
-  const expire=()=>{save(null);signIn()}
+  const returnToPick=useRef(false)
+  const signIn=()=>{
+    returnToPick.current=!!document.activeElement?.closest('#predict')
+    open(true)
+    dialog.current?.showModal()
+  }
+  function closeAccount(){
+    open(false)
+    if(returnToPick.current)document.getElementById('predict')?.focus()
+    returnToPick.current=false
+  }
+  const expire=()=>{choose(null);save(null);signIn()}
   const ball=centre?.current.at(-1)
   const live=status==='Live'
   const offline=status==='Reconnecting'||status==='Offline'
@@ -73,6 +83,8 @@ function Match(){
   const id=session?.user.id??'guest'
   return <>
     <a className="skip" href="#match">Skip to match</a>
+    {live&&<a className="skip" href="#predict">Skip to prediction</a>}
+    {live&&<a className="skip" href="#ranks">Skip to leaderboard</a>}
     <header><div className="wrap">
       <strong className="brand"><i aria-hidden="true"/>krikbuzz</strong>
       <span className="divider"/> <span className="centre">Match centre</span>
@@ -86,7 +98,7 @@ function Match(){
       </button>
       <button disabled={offline} className="login" onClick={signIn} aria-haspopup="dialog">{session?.user.name||'Sign in'}</button>
     </div></header>
-    <dialog ref={dialog} onClose={()=>open(false)} aria-label="Fan account">
+    <dialog ref={dialog} onClose={closeAccount} aria-label="Fan account">
       <div className="dialogTitle">Fan account<button aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button></div>
       {opened&&<Account key={id} session={session} save={s=>{if(!s)choose(null);save(s);dialog.current?.close()}}/>}
     </dialog>
@@ -101,7 +113,7 @@ function Match(){
       {ball&&centre?<div className="layout">
         <div className="primary">
           <Score current={centre.current} saved={cached}/>
-          {!!gap&&<Recap key={missed[0].seq} rows={missed} dismiss={dismiss}/>}
+          {!!gap&&<Recap key={missed[0].seq} rows={missed} dismiss={()=>{dismiss();document.getElementById('match')?.focus()}}/>}
           {live&&<InningsReview reports={reports}/>}
           <section ref={stream} className="panel stream" aria-label="Match details">
             <nav aria-label="Match views">{['Commentary','Scorecard','Fan chat','Ask'].map(v=>

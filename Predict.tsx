@@ -16,6 +16,7 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
   const [position,setPosition]=useState<{key:string,rank:number,delta:number}|null>(null)
   const [scope,select]=useState('match')
   const [limit,expand]=useState(10)
+  const [notice,announce]=useState('')
   const [issue,feedback]=useState('')
   const [loading,wait]=useState(true)
   const [sending,send]=useState(false)
@@ -54,6 +55,8 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
     return ()=>abort.abort()
   },[scope,token,revision,retry,ball.cycle])
   async function submit(bucket:Bucket){
+    const title=document.getElementById('pick-title')
+    if(document.activeElement?.classList.contains('lock'))title?.focus({preventScroll:true})
     send(true)
     feedback('')
     try{
@@ -66,6 +69,7 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
         feedback(result.error||'Pick failed.')
         return
       }
+      announce('Pick locked for innings '+result.innings+', over '+result.over+', '+result.bucket+' runs.')
       store(old=>[result,...old.filter(p=>p.id!==result.id)].slice(0,40))
       reload(n=>n+1)
     }catch{feedback('Could not confirm your pick. Refresh to check.')}
@@ -75,19 +79,19 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
     <div className="kicker"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" strokeWidth="2" fill="none">
       <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
     </svg> Over prediction <small>+10 pts</small></div>
-    <h3 id="pick-title">Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
+    <h3 id="pick-title" tabIndex={-1}>Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
     <small id="lock-rule">Includes extras · Locks on the first delivery</small>
     {live&&!chosen&&<div className="pick-clock">{ball.ended||ball.legalBalls===ball.over*6?
       'Next delivery locks this pick':(ball.over*6-ball.legalBalls)+' legal '+(ball.over*6-ball.legalBalls===1?'ball':'balls')+' left this over'}</div>}
     <div className="options" role="group" aria-label="Predicted runs" aria-describedby="pick-title lock-rule">{buckets.map(k=><button key={k} aria-pressed={(chosen?.bucket??selected)===k}
-      disabled={!live||!ready||sending||!!chosen} onClick={()=>{feedback('');choose({...window,bucket:k})}}>{k.replace('-','–')}</button>)}</div>
-    {chosen?<div className="locked" role="status">Pick locked · {chosen.bucket} runs</div>:
+      disabled={!live||!ready||sending||!!chosen} onClick={()=>{feedback('');announce('');choose({...window,bucket:k})}}>{k.replace('-','–')}</button>)}</div>
+    {chosen?<div className="locked">Pick locked · {chosen.bucket} runs</div>:
       <button className="lock" disabled={!live||sending||!ready||!!session&&!selected}
         onClick={()=>session?selected&&submit(selected):signIn()}>
         {!live?'Waiting for play…':sending?'Locking pick…':!ready?'Checking picks…':!session?selected?'Sign in to confirm '+selected.replace('-','–'):'Sign in to predict':
           selected?'Lock '+selected.replace('-','–')+' runs':'Select a range'}
       </button>}
-    <span role="status" className="sr">{selected&&!chosen?'Selected '+selected+' runs for over '+window.over:''}</span>
+    <span role="status" className="sr">{selected&&!chosen?'Selected '+selected+' runs for over '+window.over:notice}</span>
     {(issue||error)&&<div role="alert">{issue||error} <button onClick={()=>{feedback('');reload(n=>n+1)}}>Refresh</button></div>}
     {session&&stats&&<MyPicks picks={picks} lockedId={chosen?.id} stats={stats}/>}
     <a className="jump" href="#ranks">Leaderboard ↓</a>
