@@ -32,6 +32,15 @@ if [[ $revision == admin-check ]]; then
   exit
 fi
 if [[ $revision == hub-status ]]; then
+  # Namespace-local aggregate counters only. Never collect peer addresses.
+  ssh -T "${opts[@]}" "ubuntu@$ip" 'sudo docker exec -i krikbuzz-edge-1 sh -s' <<'TCP'
+uname -r
+echo "Edge thin timeouts: $(cat /proc/sys/net/ipv4/tcp_thin_linear_timeouts)"
+awk '/^Tcp(Ext)?:/ {
+  if ($2 !~ /^[0-9]+$/) {for(i=2;i<=NF;i++) name[i]=$i}
+  else for(i=2;i<=NF;i++) if(name[i] ~ /^(OutSegs|RetransSegs|TCPTimeouts|TCPLossProbes|TCPLossProbeRecovery|TCPFastRetrans|TCPSpuriousRTOs|TCPBacklogDrop|TCPAbortOnTimeout)$/) print name[i], $i
+}' /proc/net/snmp /proc/net/netstat
+TCP
   ssh -T "${opts[@]}" "ubuntu@$ip" 'free -m; df -h /; sudo docker stats --no-stream --format "{{.Name}} {{.MemUsage}}"; if sudo docker inspect krikbuzz-redis-1 >/dev/null 2>&1; then sudo docker exec krikbuzz-redis-1 redis-cli pubsub numsub demo:events; sudo docker exec krikbuzz-redis-1 redis-cli info commandstats | grep cmdstat_publish; fi'
   ssh -T "${opts[@]}" "ubuntu@$ip" 'sudo docker exec -i krikbuzz-web-1 node --input-type=module -' <<'NODE'
 import pg from 'pg'
