@@ -63,11 +63,13 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
     <h2>Ask the Match</h2>
     <form onSubmit={e=>{e.preventDefault();void submit(draft.trim())}}>
       <label htmlFor="question">Ask about players, the chase or scoring patterns.</label>
-      <div><input id="question" readOnly={listening} disabled={busy} maxLength={240} value={draft}
-        placeholder="Who has the most runs?" onChange={e=>write(e.target.value)}/>
+      <div className="ask-entry"><textarea rows={2} id="question" onKeyDown={e=>{
+          if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();void submit(draft.trim())}
+        }} readOnly={listening} disabled={busy} maxLength={240} value={draft}
+        placeholder="Who is on strike?" onChange={e=>write(e.target.value.replace(/[\r\n]+/g,' '))}/>
         <button disabled={!live||busy||listening||!draft.trim()}>Ask</button></div>
       {visible&&live&&!busy&&<Voice write={write} active={record}/>}
-      <small>Cloudflare AI may interpret your question. Figures come from the scorecard. Keep personal details private.</small>
+      <small className="ask-info">Figures come from the scorecard. Cloudflare AI may interpret your question. Keep personal details private.</small>
       <div className="suggestions">{examples.slice(0,2).map(q=><button key={q} type="button" disabled={!live||busy||listening} onClick={()=>submit(q)}>{q}</button>)}</div>
       <details className="topics"><summary>More questions</summary><div className="suggestions">{examples.slice(2).map(q=><button key={q} type="button"
         disabled={!live||busy||listening} onClick={()=>submit(q)}>{q}</button>)}</div></details>

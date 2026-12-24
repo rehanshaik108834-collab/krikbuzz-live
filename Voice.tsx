@@ -12,7 +12,7 @@ export function Voice({write,active}:{write:(text:string)=>void,active:(value:bo
   const Engine=api.SpeechRecognition??api.webkitSpeechRecognition
   const ref=useRef<Session|null>(null)
   const [listening,set]=useState(false)
-  const [hint,status]=useState('Your browser may process speech online. Review the text before asking.')
+  const [hint,status]=useState('Speech may be processed online. You can edit before asking.')
   useEffect(()=>()=>ref.current?.cancel(),[])
   if(!Engine)return <small>Voice input unavailable in this browser. Type your question.</small>
   function toggle(){
@@ -92,7 +92,9 @@ export function Voice({write,active}:{write:(text:string)=>void,active:(value:bo
     start()
   }
   return <div className="voice">
-    <button type="button" onClick={toggle} aria-pressed={listening}>{listening?'Done':'Speak question'}</button>
+    <button type="button" onClick={toggle} aria-pressed={listening}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="17" height="17">
+      <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>
+    </svg>{listening?'Done':'Speak question'}</button>
     <small role="status">{hint}</small>
   </div>
 }

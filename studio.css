@@ -185,3 +185,90 @@ dialog{padding:16px}.showcase{padding:12px 10px 12px 0;gap:2px}.showcase h2{font
 @media(min-width:700px){.plot svg{font-size:7px}.plot-tip{font-size:14px}.legend strong{font-size:15px}}
 @media(max-width:520px){.progress summary small{display:none}.plot-tip{font-size:11px;padding:5px 7px}.chart .over-detail{padding:10px}.scrub{gap:5px}.chart .metrics dd{font-size:18px}}
 @media(prefers-reduced-motion:no-preference){.chart li b{transition:height .24s ease,background .18s ease}}
+/* Match centre rhythm and reading widths */
+.layout,.primary,.rail{gap:24px}
+main.wrap{padding-top:26px}
+.hero .sky{padding-block:28px}
+.hero .total,.hero .players,.over b,.group,article time,article>b,.card table,.ranks table{font-variant-numeric:tabular-nums}
+.hero .players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:12px;padding-block:17px}
+.players>div{line-height:1.55}
+.players .bowling{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#c7e2d8}
+.players .bowling b{margin-left:2px}
+.hero .over{padding-block:16px;row-gap:10px}
+.hero .lenslinks{border-top:1px solid var(--rule);padding-block:4px}
+nav{z-index:4;background:white}
+.stream:has(>.card),.stream:has(.view:not([hidden]) .ask){max-height:none;overflow:clip}
+.stream:has(>.card) nav,.stream:has(.view:not([hidden]) .ask) nav{position:sticky;top:0}
+.stream :is(summary,button,input,textarea){scroll-margin-block:68px 14px}
+.stream nav button{scroll-margin-block:0}
+.reading{min-height:48px}
+.group{padding-block:13px}
+.stream article{padding-block:19px;line-height:1.45}
+article small{margin-top:6px}
+article time,article>b{white-space:nowrap}
+.card table{margin:18px 0}
+.card th,.card td,.ranks td{padding-block:14px}
+.card h2{flex-wrap:wrap;row-gap:8px}
+.card h2 small{font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.card>div+div{margin-top:34px;padding-top:28px;border-top:2px solid var(--rule)}
+.card p,.chat p{line-height:1.6;padding-block:12px}
+.chat h2{margin-bottom:8px}
+.chat form label,.chat form small{color:var(--muted);line-height:1.55}
+.chat form>div{margin:14px 0;gap:12px}
+.chat input,.ask textarea{border:1px solid #91a79b;color:var(--ink);background:white;font:inherit;font-size:16px;line-height:1.45}
+.ask-entry{align-items:stretch!important}
+.ask textarea{border-radius:10px;flex:1;min-width:0;padding:12px 14px;resize:vertical;field-sizing:content;min-height:50px;max-height:180px}
+.ask textarea::placeholder{color:var(--muted)}
+.ask textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.ask .ask-entry button{min-width:74px}
+.ask form .voice{align-items:center;margin-block:10px 16px}
+.ask .voice button{background:var(--mint);display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.ask .voice button[aria-pressed=true]{color:white;background:#8a2544}
+.chat .voice small{margin:0;font-size:12px}
+.ask-info{display:block;border-top:1px solid var(--rule);padding-top:14px;font-size:12px}
+.ask form .suggestions{gap:10px;margin:14px 0 0}
+.ask .suggestions button{text-align:left;line-height:1.4;padding:12px 14px}
+.ask .topics{margin:6px 0 10px}
+.topics summary{font-weight:700;color:var(--green);padding-block:12px}
+.ask .topics .suggestions{margin-top:0}
+.chat [role=log] p{padding-block:16px}
+@media(max-width:1130px){
+ .layout,.primary,.rail{gap:18px}
+ .hero .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+ .hero .players .bowling{grid-column:1/-1;margin:0;padding-top:8px;border-top:1px solid #ffffff26;justify-content:space-between}
+}
+@media(max-width:860px){
+ .layout{gap:16px}
+ main.wrap{padding-top:16px}
+ .hero .sky{padding-block:20px}
+ .hero .players{padding-block:12px}
+ .hero .over{padding-block:13px}
+ .predict{padding-block:17px}
+ .predict .kicker{top:17px}
+ .predict .options{margin:14px 0 10px}
+ .predict .rules summary{min-height:38px}
+ .stream article{padding-block:16px}
+}
+@media(max-width:560px){
+ .wrap{width:calc(100% - 24px)}
+ .layout{gap:14px}
+ .hero .players{font-size:13px}
+ .players .bowling{font-size:12px}
+ .players div{white-space:normal}
+ .hero .chase{row-gap:6px}
+ .hero .over .balls{flex:1;gap:4px}
+ .chat form>div{gap:8px}
+ .ask .ask-entry button{min-width:54px;padding-inline:10px}
+ .ask .voice button{font-size:13px;padding-inline:10px}
+ .ask .suggestions button{padding:10px;font-size:13px}
+ .card th,.card td{padding-block:12px}
+ .card h2{font-size:18px}
+}
+@media(max-width:374px){
+ .wrap{width:calc(100% - 16px)}
+ .hero .players{font-size:12px;column-gap:6px}
+ .hero .sky{padding-block:16px}
+ .hero .lenslinks{padding-inline:8px}
+ .players small{font-size:11px}
+ .chat form .voice small{min-width:115px}
+}

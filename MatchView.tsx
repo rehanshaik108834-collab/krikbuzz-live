@@ -43,7 +43,9 @@ export function Score({current,saved=false}:{current:Delivery[],saved?:boolean})
         const p=c.batting[id]
         return <div key={id}><span>{p.name}</span> <b>{p.runs}{i===0?'*':''}</b> <small>({p.balls})</small></div>
       }):<div>Innings {b.innings} complete</div>}
-      <div>{b.target?'CRR':'Bowling'} <b>{b.target?b.rate?.toFixed(2)??'—':player(3-b.innings,b.bowler).name}</b></div>
+      <div className="bowling"><span>{b.ended||b.legal&&b.legalBalls%6===0?'Last bowler':'Bowling'} <b>{player(3-b.innings,b.bowler).name}</b></span>
+        {b.target!==null&&<span>CRR <b>{b.rate?.toFixed(2)??'—'}</b></span>}
+      </div>
     </div>
     <div className="over"><strong>Over {b.over}</strong><div className="balls" role="group" aria-label="This over">
       {over.map(x=><Pip key={x.seq} b={x}/>)}{Array.from({length:b.over*6-b.legalBalls},(_,i)=><em aria-hidden="true" className="empty" key={'e'+i}/>)}
