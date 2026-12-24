@@ -4,6 +4,23 @@
 
 [Interface design and resource review](DESIGN.md) explains the score-and-predict layout, the visual system and browser checks. During this redesign Codex helped review the supplied references, draw original SVGs, implement responsive styles and test the application. The two font packages include their own license files.
 
+## Inspect a match answer
+
+Open **Ask**, choose **Who is the top scorer?** and expand **View calculation**. Check the balls faced, boundaries and score against the numbered source deliveries. Ask again as play advances. Each answer keeps its own match, innings and sequence. An unavailable statistic has no calculation. The model classifies the question. It never supplies the numbers.
+
+Reconnect after a few balls and expand **Back in sync**. The fixed recap highlights a result, wicket or boundary when present. In a chase it shows the change in required rate when both endpoints belong to the same innings. Under **My picks**, signed-in fans can compare the last five scored picks and their all-time record by chosen range. Void and pending picks do not enter those figures.
+
+### AI quality dashboard
+
+Open the [recorded evaluation](benchmarks/QUALITY.md) or download and open [the interactive report](benchmarks/quality.html) locally. Expand any test group for individual examples, timings and label mismatches. Run `node quality.ts` offline to reproduce both views. The production commentary check is separate. Run `node caption-probe.ts https://krikbuzz-13-205-161-132.sslip.io 32 --require-ai` to compare sampled lines with their deliveries and replay.
+
+For a fresh hosted evaluation on this project's AWS deployment, the operator can run the following in PowerShell after confirming the Workers Free switches in .env and available quota. Use the existing deployment credentials. Only the aggregate AI_USAGE record belongs in the input file. The live run replaces the recorded sample, uses up to 48 model requests outside the application's own ledger, and sends synthetic input directly to Workers AI. Leave headroom for other applications on the same account.
+
+    node deploy/aws-upload.mjs --hub-status | Where-Object { $_ -like 'AI_USAGE *' } | ForEach-Object { $_.Substring(9) } | Set-Content .data-usage.log -Encoding utf8
+    node --env-file=.env quality.ts --live .data-usage.log
+
+Codex helped develop and test the Phase 17 calculation trails, catch-up highlights, prediction aggregates, accessible controls and quality checks. The [release log](RELEASE.md) separates live observations, fixed examples and test limitations.
+
 ## Try the match explorer
 
 Below the over strip, open **This over**, **Wickets** or **Scorebook**. Move across the illustration or use the numbered buttons to inspect the underlying deliveries. The view holds its match and over while live play advances. Choose **Back to match** to resume watching. Reopen to inspect the new state. All three views also work on the saved offline scorecard.

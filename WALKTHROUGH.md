@@ -38,3 +38,9 @@ At 100,000 concurrent fans, estimate outbound payload per second as average seri
 ## Minutes 18–20 · Ownership and next steps
 
 Review the actual commits and AI assistance log. Be ready to explain one generated change you checked against independent evidence. Describe what has been verified on real devices and which checks used simulation. Before submission, verify the repository and public URL in a signed-out browser, close anything displaying secrets, and allow a continuous 20-minute interview window.
+## Phase 17 demonstration
+
+1. Ask for the top scorer. Expand **View calculation** and compare the player, runs, balls faced and sequence with the source deliveries. Ask again after another ball. The first answer retains its original sequence. Ask for the crowd attendance and verify there is no invented number or calculation.
+2. Disconnect during a chase for a few deliveries. Restore the connection, expand **Back in sync**, inspect what changed and check the oldest-first delivery list while live play continues. A wicket or boundary is only shown if one occurred.
+3. After a prediction settles, open **My picks**. Point out the difference between all-time totals, five scored results and the recent list. A void result does not count against accuracy.
+4. Open benchmarks/quality.html locally. Expand the unsupported questions. Explain why a mistaken model label cannot override the scope check. Describe the timeout on the first benchmark attempt, the completed sample, and how a fallback differs from a generated caption.
