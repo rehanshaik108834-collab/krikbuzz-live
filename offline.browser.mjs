@@ -100,12 +100,43 @@ try{
   assert.equal(await page.locator('.predict').count(),0)
   await page.waitForTimeout(8200)
   assert.equal(await page.locator('.card').innerText(),before)
+  await page.locator('.progress summary').click()
+  const slider=page.locator('.progress input')
+  if(await slider.isEnabled()){
+    await slider.press('Home')
+    assert.equal(await slider.inputValue(),'0')
+    await page.locator('.progress button').click()
+    assert.equal(await slider.inputValue(),await slider.getAttribute('max'))
+  }
+  const chart=page.locator('.chart').first()
+  await chart.getByRole('button',{name:'Inspect over 1',exact:true}).press('Enter')
+  assert.match(await chart.locator('.over-detail').innerText(),/Over 1/)
+  assert.ok(await chart.locator('.balls em').count())
+  await chart.getByText('Follow latest').click()
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:820})
+    assert.ok(await page.locator('.card').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  }
+  await page.setViewportSize({width:320,height:780})
   await context.setOffline(false)
   await live.waitFor()
   await page.locator('.recap summary').click()
   const ids=await page.locator('.recap article small').allTextContents()
   const seq=ids.map(x=>Number(x.split('#').pop()))
   assert.ok(seq.length>=3&&seq.every((n,i)=>!i||n===seq[i-1]+1))
+  const controls=page.locator('.review-controls button')
+  assert.equal(await controls.count(),3)
+  for(const i of [1,2,0]){
+    const control=controls.nth(i)
+    if(await control.isDisabled())continue
+    await control.click()
+    const expected=Number((await control.innerText()).split(' ').at(-1))
+    assert.equal(await page.locator('.recap article').count(),Math.min(30,expected))
+    if(i)assert.equal(await page.locator(i===1?'.recap .boundary-row':'.recap .wicket-row').count(),Math.min(30,expected))
+  }
+  assert.ok(await page.locator('.recap').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await button('Dismiss missed deliveries').click()
+  assert.equal(await page.locator('.recap').count(),0)
   assert.deepEqual(errors,[])
   console.log({shell:paths.length,widths:[320,390,768,1280],offlineReload:true,seq})
 }finally{await browser.close()}
