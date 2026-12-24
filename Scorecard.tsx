@@ -7,18 +7,24 @@ import type {Ball} from './score.ts'
 const runs=(n:number)=>n+(n===1?' run':' runs')
 function OverChart({overs,rows}:{overs:Card[number]['overTotals'],rows:Ball[]}){
   const [focus,pin]=useState<number|null>(null)
-  const selected=focus??overs.length
+  const [hover,preview]=useState<number|null>(null)
+  const selected=hover??focus??overs.length
   const part=rows.filter(b=>b.over===selected)
   const total=overs[selected-1]
   const stats=inningsStats(rows)
-  const high=Math.max(1,...overs.map(o=>o.runs))
+  const high=Math.max(6,...overs.map(o=>o.runs))
   const count=(n:number,unit:string)=>n+' '+unit+(n===1?'':'s')
   return <figure className="chart">
     <figcaption>Runs per over <small>● Wicket</small></figcaption>
     <ol>{Array.from({length:10},(_,i)=>{
       const over=overs[i]
       return <li key={i} className={selected===i+1?'chosen':undefined}>
-        {over&&<button aria-label={'Inspect over '+(i+1)} aria-pressed={selected===i+1} onClick={()=>pin(i+1)}/>}
+        {over&&<button aria-label={'Inspect over '+(i+1)} aria-pressed={(focus??overs.length)===i+1}
+          onPointerEnter={e=>{if(e.pointerType==='mouse')preview(i+1)}}
+          onPointerLeave={()=>preview(null)} onClick={()=>{preview(null);pin(i+1)}}/>}
+        {over&&hover===i+1&&<span aria-hidden="true" className="bar-tip" data-align={i<3?'start':i>6?'end':'center'}>
+          Over {i+1} · {over.runs}/{over.wickets} · {over.balls} legal
+        </span>}
         <span className="sr">Over {i+1}, {over?[count(over.runs,'run'),count(over.wickets,'wicket'),count(over.balls,'legal ball')].join(', '):'not played'}</span>
         <div aria-hidden="true">{over&&<b style={{height:(over.runs/high)*74+'%'}}>
           <span>{over.runs}</span>

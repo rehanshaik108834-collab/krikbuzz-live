@@ -125,7 +125,10 @@ try{
   assert.equal(await page.locator('.predict').count(),0)
   await page.waitForTimeout(8200)
   assert.equal(await page.locator('.card').innerText(),before)
-  await page.locator('.progress summary').click()
+  assert.ok(await page.locator('.progress').evaluate(el=>el.open))
+  await page.locator('.progress summary').press('Enter')
+  assert.ok(await page.locator('.progress input').isHidden())
+  await page.locator('.progress summary').press('Enter')
   const slider=page.locator('.progress input')
   if(await slider.isEnabled()){
     await slider.press('Home')

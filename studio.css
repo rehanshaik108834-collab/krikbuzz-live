@@ -147,3 +147,41 @@ dialog{padding:16px}.showcase{padding:12px 10px 12px 0;gap:2px}.showcase h2{font
 @media (forced-colors:active){
   .recent-form li,.moment,.proof summary{outline:1px solid CanvasText}
 }
+/* Scorecard scales and comparison cursor */
+.progress{background:linear-gradient(#f3f8f4,white 75%);padding-inline:clamp(12px,2vw,24px);margin-bottom:28px}
+.progress summary{font-size:16px;font-weight:750;min-height:58px;letter-spacing:-.35px}
+.progress summary small{font-size:12px;letter-spacing:0;display:inline-block}
+.progress .legend{justify-content:flex-start;gap:8px 24px;font-variant-numeric:tabular-nums}
+.legend strong{display:inline-flex;align-items:center;gap:7px}
+.legend strong:before{content:"";width:19px;border-top:3px solid #087558}
+.legend strong+strong:before{border-top:3px dashed #b32852}
+.plot{position:relative}
+.plot svg{cursor:crosshair;touch-action:pan-y;user-select:none;font-size:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.plot-tip,.bar-tip{position:absolute;z-index:2;pointer-events:none;background:var(--ink);color:white;border-radius:10px;font-size:12px;font-weight:540;line-height:1.6;padding:8px 11px;box-shadow:0 5px 14px #10292020;font-variant-numeric:tabular-nums}
+.plot-tip{left:3%;top:8%;display:grid;max-width:54%}
+.plot-tip b{color:var(--lime)}
+.plot-tip[data-right=true]{left:auto;right:0}
+.axes{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:640}
+.scrub{margin-block:9px;border-top:1px solid var(--rule);padding-top:10px;font-variant-numeric:tabular-nums}
+.scrub button{background:var(--mint);padding-inline:12px}
+.progress>small{padding-bottom:18px;line-height:1.6}
+.chart{margin:22px 0 32px}
+.chart figcaption{font-size:16px;letter-spacing:-.35px}
+.chart ol{margin:14px 0;gap:clamp(2px,.6vw,9px)}
+.chart li div{height:clamp(110px,14vw,166px);background:linear-gradient(#fafbf9,#f1f5f2);border-radius:8px}
+.chart li.chosen div{background:#e2f4dd;box-shadow:inset 0 0 0 1px #a4cfa7}
+.chart li.chosen b{background:#084c3b}
+.chart b{width:66%;max-width:38px;border-radius:6px 6px 0 0;background:#277e65}
+.chart li small{display:block;margin-top:6px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chart li.chosen small{color:var(--green);font-weight:800}
+.bar-tip{top:-34px;left:50%;translate:-50% 0;white-space:nowrap;padding:5px 10px}
+.bar-tip[data-align=start]{left:0;translate:none}
+.bar-tip[data-align=end]{left:auto;right:0;translate:none}
+.chart .over-detail{padding:14px 16px;line-height:1.55;background:#f1f7f3;font-variant-numeric:tabular-nums}
+.over-detail>div:first-child{min-height:36px}
+.over-detail button{min-height:36px;font-weight:750}
+.chart .metrics{margin:22px 0 10px;align-items:end}
+.chart .metrics dd{font-size:22px;margin-top:4px}
+@media(min-width:700px){.plot svg{font-size:7px}.plot-tip{font-size:14px}.legend strong{font-size:15px}}
+@media(max-width:520px){.progress summary small{display:none}.plot-tip{font-size:11px;padding:5px 7px}.chart .over-detail{padding:10px}.scrub{gap:5px}.chart .metrics dd{font-size:18px}}
+@media(prefers-reduced-motion:no-preference){.chart li b{transition:height .24s ease,background .18s ease}}
