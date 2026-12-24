@@ -4,6 +4,7 @@ import {Crest,Pip} from './MatchView.tsx'
 import {scorecard,type Card} from './card.ts'
 import {inningsStats} from './insights.ts'
 import type {Ball} from './score.ts'
+const runs=(n:number)=>n+(n===1?' run':' runs')
 function OverChart({overs,rows}:{overs:Card[number]['overTotals'],rows:Ball[]}){
   const [focus,pin]=useState<number|null>(null)
   const selected=focus??overs.length
@@ -33,12 +34,12 @@ function OverChart({overs,rows}:{overs:Card[number]['overTotals'],rows:Ball[]}){
       <div className="balls" role="group" aria-label={'Deliveries in over '+selected}>
         {part.map(b=><Pip key={b.seq} b={b}/>)}
       </div>
-      <small>{count(total.balls,'legal ball')} · {part.reduce((n,b)=>n+b.added-b.bat,0)} extras</small>
+      <small>{count(total.balls,'legal ball')} · {count(part.reduce((n,b)=>n+b.added-b.bat,0),'extra')}</small>
     </div>
     <dl className="metrics">
       <div><dt>Boundary runs</dt><dd>{stats.boundaryShare}</dd></div>
       <div><dt>Dot balls</dt><dd>{stats.dotShare}</dd></div>
-      <div><dt>Ov {stats.start}–{overs.length}</dt><dd>{stats.runs}/{stats.lost}</dd></div>
+      <div><dt>{stats.start===overs.length?'Over '+stats.start:'Ov '+stats.start+'–'+overs.length}</dt><dd>{stats.runs}/{stats.lost}</dd></div>
     </dl>
     <small>Boundary share of runs · Dots per legal ball · Recent runs/wickets</small>
   </figure>
@@ -51,7 +52,7 @@ export function Scorecard({current}:{current:Ball[]}){
  {card.innings.slice().reverse().map(c=><div key={current[0].cycle+'-'+c.innings}>
  <h3><span><Crest innings={c.innings}/>{c.team}</span> <small>{c.runs}/{c.wickets} · {c.overs} ov</small></h3>
  {c.innings===current.at(-1)!.innings&&!current.at(-1)!.ended&&<div className="stand">
-   Current partnership · {c.runs-(c.falls.at(-1)?.score??0)} runs
+   Current partnership · {runs(c.runs-(c.falls.at(-1)?.score??0))}
  </div>}
  <OverChart overs={c.overTotals} rows={current.filter(b=>b.innings===c.innings)}/>
  <table aria-label={c.team+' batting'}><thead><tr><th>Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>

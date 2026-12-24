@@ -115,7 +115,7 @@ export function Recap({rows,dismiss}:{rows:Delivery[],dismiss:()=>void}){
         <div className="range">{s.before?s.before+' → '+s.after:'Across innings'} · Oldest first</div>
         <div role="group" aria-label="Review missed deliveries">
           {Object.entries(groups).map(([name,events])=><button key={name} aria-pressed={filter===name}
-            disabled={!events.length} onClick={()=>{select(name);more(30)}}>{name} {events.length}</button>)}
+            disabled={!events.length} onClick={e=>{select(name);more(30);e.currentTarget.closest('details')?.scrollTo(0,0)}}>{name} {events.length}</button>)}
         </div>
       </div>
       {sections.map(part=>{
