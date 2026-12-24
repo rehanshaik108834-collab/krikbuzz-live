@@ -274,3 +274,20 @@ On the final public build, a standalone 50-client test recovered 600 missed deli
 
 The final public keyboard journey selected 6–10 runs, observed four runs and three points in match 455, and showed all-time rank 10 after a simulated leaderboard error and retry. The 320px Chromium accessibility tree exposed score text and slider labels. Skip navigation, dialog focus return, selected state and reduced motion passed. No physical TalkBack session was performed for this release.
 The separate 360px fan flow passed signup, both leaderboard scopes, blocked chat, Ask, logout and login.
+
+## Phase 15 · 24 December 2026 IST · d2352ae
+
+Deployed to https://krikbuzz-13-205-161-132.sslip.io on the existing AWS Free Plan server. No new paid resources. Type checking, production build, 83 automated tests and six PostgreSQL integration suites passed. The integration run included live Cloudflare Ask and chat checks.
+
+| Public WebSocket sample | Live receipts | p50 | p99 | Maximum upper estimate | Late |
+|---|---:|---:|---:|---:|---:|
+| 50 clients reconnecting during the backup service run | 2,000 | 131 ms | 417 ms | 656 ms | 0 |
+| 100 reconnecting clients, 50 per hub | 1,600 | 141 ms | 243 ms | 263 ms | 0 |
+| 50 clients, 25 per hub, repeat | 1,800 | 97 ms | 295 ms | 428 ms | 0 |
+
+Run probe.ts with the public origin and 40 --two-hubs --reconnect, 16 --two-hubs --capacity --reconnect, or 36 --two-hubs. Measurements use clock bounds and exclude joining and replay. All clients synchronized in 1,216, 1,693 and 528 ms respectively. The first sample recovered 600 historical receipts. These windows passed the one-second live target. Earlier spikes remain documented above.
+
+- Public history #56351–62394 contained 6,044 consecutive deliveries across 48 cycle changes. The deployment interval at #56398 reached 5,766 ms. After #56407 the maximum was 2,537 ms. Cross-hub reconnect from #62417 replayed three balls before live #62421.
+- Public Chromium recap filters matched HTTP history for 155, 44 and 9 entries. After the first history request was deliberately dropped, the delayed #62422 appeared once in 610 ms. All 12 sampled AI captions replayed, with 11 distinct lines and a maximum patch delay of 1,458 ms. Two innings summaries each returned three verified highlights. Public checks also covered fan permissions, duplicate picks, moderation, rate limits and unsupported questions.
+- Failure injection ran on the local release stack only. A 12-second write block caused one automatic restart and continuous recovery from #230 through #233. With Redis unavailable both gateways emitted the same leaderboard change at #269. One gateway continued during peer shutdown. A subsequent reconnect replayed four missed deliveries.
+- The first isolated production restore verified 56,264 deliveries and their complete JSON prefix. It contained 56,264 captions, 34 picks, 18 messages, 42 users and 531 summaries. The installed service then passed a manual run with a root-owned mode 600 archive of 2,852,270 bytes and a valid checksum. The timer was active with its first scheduled run pending at 21:15 UTC. No production database was overwritten. See README.md for recovery and same-disk limitations.

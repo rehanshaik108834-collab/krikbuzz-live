@@ -262,3 +262,17 @@ Codex assisted with the recap filters, chart controls, calculations and browser 
 Press Tab from the top of the page to find shortcuts to the match, prediction and leaderboard. Choose a range with Space, then confirm explicitly. The countdown shows remaining legal balls in the current over. A chase can finish early. Open My picks for all-time accuracy and recent entries in groups of five.
 
 Codex assisted with the streak query, keyboard focus, status announcements, private history and regression tests. Run accessibility.browser.mjs in the browser container to check the Chromium accessibility tree. Run picks.browser.mjs for a synthetic fan signup and prediction. It waits for a live outcome and simulates a single failed ranking request inside that browser. Use a test deployment when synthetic activity is undesirable.
+
+## Phase 15 recovery and operations
+
+The simulator uses bounded database queries and a monotonic watchdog. If commits stall for 15 seconds the process exits so Docker can restart it from PostgreSQL. A gateway also expires silent peers after a missed pong deadline. Inspect both hubs with `node deploy/aws-upload.mjs --hub-status` using the configured deployment credentials. Check the latest sequence against public history and investigate recurring restarts before redeploying.
+
+The persistent `krikbuzz-backup.timer` runs daily at 21:15 UTC (02:45 IST the following day). Run `node deploy/aws-upload.mjs --backup` for a fresh verified archive. Use `node deploy/aws-upload.mjs --verify-timer` to check the schedule, run the installed service immediately and verify its latest checksum. Both actions create a new generation. On the host check `sudo journalctl -u krikbuzz-backup.service -n 50` and the age of the latest successful archive. Investigate missed runs, low disk space and failed restores. Rotation retains the last three successes.
+
+1. As root, select a known good directory under `/opt/krikbuzz/backups/verified-YYYYMMDDTHHMMSSZ`. Run `sha256sum -c SHA256SUMS` there. Keep dumps private because they contain accounts, messages and subscriptions.
+2. Use a fresh isolated PostgreSQL 17 instance with no public ports. Inside it, run `createdb -U postgres -T template0 restore_check` then `pg_restore -U postgres --exit-on-error --single-transaction -d restore_check < demo.dump` with the verified archive on stdin. See deploy/backup.sh for the exact Docker commands and SQL checks.
+3. Verify sequence continuity, JSON sequence fields, the immutable prefix against the original if available, and table counts against the backup log. Test replay and login privately. For recovery, stop writes, preserve the original volume and confirm the recovery point before switching databases. Review stale sessions and clients with cursors beyond the restored tip. Verify the next delivery and reconnect flow before reopening traffic.
+
+Backups share the server disk. Disk loss can destroy every generation. Recovery can lose a day of writes or more after failed runs. This procedure tests isolated restores and leaves production data untouched.
+
+Codex assisted with the WebSocket cursor, heartbeat, leaderboard recovery, writer watchdog, backup automation and verification. See RELEASE.md for measured results.
