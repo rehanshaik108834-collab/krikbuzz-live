@@ -27,12 +27,12 @@ em:not(.empty,.six,.four,.out,.extra){background:#edf1ea}.six{background:#144938
 .lenslinks button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 .predict{background:#fff;border-color:var(--rule)}.predict .kicker{color:var(--green);font-weight:750;letter-spacing:0;font-size:14px}
 .kicker small{background:var(--lime);color:var(--ink);font-size:13px}
-.predict h3{font-size:29px;letter-spacing:-1.2px;margin:15px 0 0;line-height:1.35}
+.predict h2{font-size:29px;letter-spacing:-1.2px;margin:15px 0 0;line-height:1.35}
 .predict .options button{font-weight:750;letter-spacing:-.4px;border:1px solid #cdd7d0;min-height:54px}.predict .options button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #0b4031;border-color:#0b4031;background:#effbd5;color:var(--ink)}
 .lock,.locked{min-height:48px;font-size:15px}.predict .lock:not(:disabled):after{content:"↗" / "";font-size:18px;margin-left:8px}.predict .lock{display:flex;align-items:center;justify-content:center}
 .lock:disabled{background:#e8eeea;color:var(--muted)}
 .predict .rules summary{min-height:35px}.predict .rules{margin-bottom:0}.predict details{margin-top:16px}
-.ranks h3,h3{letter-spacing:-.8px}.ranks .options{background:#eef1ed;border-radius:11px;margin-top:14px}.ranks .options button{min-height:38px}.ranks button[aria-pressed=true]{box-shadow:0 2px 4px #152d2012}
+.ranks h2,h2{letter-spacing:-.8px}.ranks .options{background:#eef1ed;border-radius:11px;margin-top:14px}.ranks .options button{min-height:38px}.ranks button[aria-pressed=true]{box-shadow:0 2px 4px #152d2012}
 .emptyBoard{padding:26px 0 12px;font-size:15px;color:var(--ink);font-weight:650}
 .card thead,.ranks thead,.group,.progress,.chart li div{background:#f3f5f1}
 .boundary-row strong,.ask .suggestions button,.innings-review summary small{color:var(--accent)}.group{letter-spacing:.65px;font-weight:680}
@@ -70,7 +70,7 @@ dialog[open]{animation:opening .22s ease-out}
 @media(min-width:861px) and (max-width:1080px){.sky{padding:20px}.sky h1 small{display:block;margin:4px 0}.flight canvas{right:9%;width:51%}.players{gap:8px;font-size:12px;padding:14px}.chase{font-size:15px;gap:9px}.chase span{padding-left:8px;font-size:12px}nav{padding:0 8px;gap:0}nav button{font-size:13px}}
 @media(max-width:860px){
 .wrap{width:min(690px,95%)}header .wrap{min-height:62px}main.wrap{padding-top:12px}
-.predict{position:relative;padding:16px}.predict .kicker{position:absolute;top:15px;right:16px;font-size:0}.kicker svg{display:none}.predict h3{margin:0 0 4px;font-size:21px;padding-right:80px;justify-content:start;gap:10px}.predict h3 small{font-size:12px}
+.predict{position:relative;padding:16px}.predict .kicker{position:absolute;top:15px;right:16px;font-size:0}.kicker svg{display:none}.predict h2{margin:0 0 4px;font-size:21px;padding-right:80px;justify-content:start;gap:10px}.predict h2 small{font-size:12px}
 .predict .options{margin:10px 0 8px}.predict .options button,.lock,.locked{min-height:44px}
 .predict details{margin-top:8px}.pick-clock{font-size:12px;margin:1px 0 0}.predict .jump{margin-top:7px}.rules summary{font-size:12px}.predict .rules{margin-bottom:-6px}
 .lenslinks{padding:0 14px 2px;justify-content:space-between;gap:6px}.lenslinks button{font-size:12px;gap:5px}.over{padding:12px 15px 2px}.players{padding:12px 15px;gap:10px}
@@ -82,24 +82,24 @@ dialog[open]{animation:opening .22s ease-out}
 .flight{width:53%;height:90%}.flight canvas{width:57%;right:10%;max-width:142px}
 .chase{font-size:14px;gap:7px}.chase span{font-size:11px;padding-left:6px}.players{font-size:12px;gap:7px}.players b{margin-left:0}
 .over{font-size:13px;gap:8px}.balls{gap:4px}.balls em{height:25px;min-width:25px;padding:0 3px;font-size:11px}
-.lenslinks svg{width:17px}.predict h3{letter-spacing:-.65px}.predict #lock-rule{font-size:12px}
+.lenslinks svg{width:17px}.predict h2{letter-spacing:-.65px}.predict #lock-rule{font-size:12px}
 nav{padding:0 6px;gap:1px}nav button{font-size:13px}article strong{font-size:14px}
-dialog{padding:16px}.showcase{padding:12px 10px 12px 0;gap:2px}.showcase h3{font-size:15px;letter-spacing:-.4px}.showcase small{font-size:12px}.showcase p{font-size:26px}.scrubber button{min-width:16%}.lensmodes button{font-size:13px}}
-@media(max-width:374px){.predict h3{padding-right:55px;font-size:18px}.predict h3 small{font-size:10px}.login{padding-inline:10px}.brand{font-size:21px}.players div:last-child{margin-left:0}.sky{padding:14px 12px}.flight canvas{width:51%;right:8%}.lenslinks button{font-size:11px}.lenslinks{padding-inline:10px}.over{padding-inline:11px}.balls{gap:3px}.balls em{min-width:21px;height:21px}.chase{font-size:13px}.chase span{font-size:10px}nav button{font-size:12px}}.sky .eyebrow,.sky .total,.sky h1,.sky .chase{pointer-events:none}
+dialog{padding:16px}.showcase{padding:12px 10px 12px 0;gap:2px}.showcase h2{font-size:15px;letter-spacing:-.4px}.showcase small{font-size:12px}.showcase p{font-size:26px}.scrubber button{min-width:16%}.lensmodes button{font-size:13px}}
+@media(max-width:374px){.predict h2{padding-right:55px;font-size:18px}.predict h2 small{font-size:10px}.login{padding-inline:10px}.brand{font-size:21px}.players div:last-child{margin-left:0}.sky{padding:14px 12px}.flight canvas{width:51%;right:8%}.lenslinks button{font-size:11px}.lenslinks{padding-inline:10px}.over{padding-inline:11px}.balls{gap:3px}.balls em{min-width:21px;height:21px}.chase{font-size:13px}.chase span{font-size:10px}nav button{font-size:12px}}.sky .eyebrow,.sky .total,.sky h1,.sky .chase{pointer-events:none}
 .sky .flight{z-index:0}.sky .eyebrow,.sky .total,.sky h1,.sky .chase{position:relative}
 .scrubber[data-mode="0"]{display:grid;grid-template-columns:repeat(6,1fr)}
-.predict h3 span{white-space:nowrap}.predict h3{flex-wrap:wrap;row-gap:0}
-.avatar{color:var(--green)}.lens .showcase h3{margin:0}.lens .showcase p{margin:4px 0 8px}
+.predict h2 span{white-space:nowrap}.predict h2{flex-wrap:wrap;row-gap:0}
+.avatar{color:var(--green)}.lens .showcase h2{margin:0}.lens .showcase p{margin:4px 0 8px}
 @media(max-width:860px){
-.predict .kicker small{padding:3px 8px;font-size:12px}.predict h3{padding-right:60px}.predict .rules summary{padding:6px 0;min-height:30px}.predict .jump{padding-block:6px;margin-top:6px}.predict .jump,.predict .rules summary{font-size:12px}
+.predict .kicker small{padding:3px 8px;font-size:12px}.predict h2{padding-right:60px}.predict .rules summary{padding:6px 0;min-height:30px}.predict .jump{padding-block:6px;margin-top:6px}.predict .jump,.predict .rules summary{font-size:12px}
 .predict .pick-clock{display:inline-block}.predict #lock-rule{display:block}.predict{padding-block:13px}
 .players div{white-space:nowrap}.players{row-gap:3px}
 }
-@media(max-width:430px){.predict h3 small{font-size:11px}.predict h3{column-gap:8px}.predict h3 span{font-size:19px}.flight canvas{width:51%}.predict .kicker{top:13px}.predict .kicker small{font-size:11px}}
-@media(max-width:375px){.predict h3 span{font-size:17px}.predict h3 small{font-size:10px}.predict h3{column-gap:5px}.chase{row-gap:2px}.total{font-size:14.5vw}.sky .total small{font-size:13px;margin-left:7px}}
+@media(max-width:430px){.predict h2 small{font-size:11px}.predict h2{column-gap:8px}.predict h2 span{font-size:19px}.flight canvas{width:51%}.predict .kicker{top:13px}.predict .kicker small{font-size:11px}}
+@media(max-width:375px){.predict h2 span{font-size:17px}.predict h2 small{font-size:10px}.predict h2{column-gap:5px}.chase{row-gap:2px}.total{font-size:14.5vw}.sky .total small{font-size:13px;margin-left:7px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-@media(max-width:860px){.predict .kicker svg{display:block;width:15px;height:15px}.predict .kicker{gap:4px}.predict h3{padding-right:74px}}
-@media(max-width:420px){.predict h3{font-size:18px}.predict .kicker{right:12px}.predict .kicker small{padding-inline:5px}.predict h3 small{font-size:11px}.predict h3{padding-right:67px}}
+@media(max-width:860px){.predict .kicker svg{display:block;width:15px;height:15px}.predict .kicker{gap:4px}.predict h2{padding-right:74px}}
+@media(max-width:420px){.predict h2{font-size:18px}.predict .kicker{right:12px}.predict .kicker small{padding-inline:5px}.predict h2 small{font-size:11px}.predict h2{padding-right:67px}}
 .over b{font:700 20px/1 "Barlow Condensed";letter-spacing:.1px}@media(max-width:560px){.over b{font-size:17px}}
 .lenslinks button:focus-visible{outline-offset:-1px}
 @media(prefers-reduced-motion:no-preference){

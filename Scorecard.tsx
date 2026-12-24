@@ -50,7 +50,7 @@ export function Scorecard({current}:{current:Ball[]}){
  <Progress key={current[0].cycle+'/'+current.at(-1)!.innings} rows={current}/>
  {card.reconstructed&&<p>Earlier player assignments reconstructed from the original demo.</p>}
  {card.innings.slice().reverse().map(c=><div key={current[0].cycle+'-'+c.innings}>
- <h3><span><Crest innings={c.innings}/>{c.team}</span> <small>{c.runs}/{c.wickets} · {c.overs} ov</small></h3>
+ <h2><span><Crest innings={c.innings}/>{c.team}</span> <small>{c.runs}/{c.wickets} · {c.overs} ov</small></h2>
  {c.innings===current.at(-1)!.innings&&!current.at(-1)!.ended&&<div className="stand">
    Current partnership · {runs(c.runs-(c.falls.at(-1)?.score??0))}
  </div>}
@@ -62,9 +62,9 @@ export function Scorecard({current}:{current:Ball[]}){
  <p>Yet to bat · {c.batting.filter(p=>p.status==='Did not bat').map(p=>p.name).join(', ')||'—'}</p>
  <table aria-label={c.team+' bowling'}><thead><tr><th>Bowling</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
  <tbody>{c.bowling.map(p=><tr key={p.id}><th scope="row">{p.name}<small>{p.role}</small></th><td>{p.overs}</td><td>{p.maidens}</td><td>{p.runs}</td><td>{p.wickets}</td><td>{p.economy?.toFixed(2)??'—'}</td></tr>)}</tbody></table>
- <h3>Partnerships</h3>
+ <h2>Partnerships</h2>
  {c.partnerships.map((p,i)=><p key={i}>{p.pair.join(' & ')} · <b>{p.runs}</b> ({p.balls})</p>)}
- <h3>Fall of wickets</h3>
+ <h2>Fall of wickets</h2>
  <p>{c.falls.map(w=>w.score+'/'+w.wicket+' '+w.name+' ('+w.overs+')').join(' · ')||'No wickets'}</p>
  </div>)}</div>
 }

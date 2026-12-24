@@ -50,7 +50,7 @@ export function FanChat({session,live,messages,update,expire,signIn}:{
     finally{busy(false)}
   }
   return <div className="chat">
-    <h3>Fan chat <small>Latest first</small></h3>
+    <h2>Fan chat <small>Latest first</small></h2>
     {session?<form onSubmit={e=>{e.preventDefault();void send()}}>
       <label htmlFor="draft">Message · 280 characters max</label>
       <div><input id="draft" value={draft} disabled={sending} maxLength={280} autoComplete="off"

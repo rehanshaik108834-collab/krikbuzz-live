@@ -17,6 +17,12 @@ try{
   assert.equal(await page.locator(':focus').getAttribute('id'),'ranks')
   await page.getByRole('region',{name:'Fan rankings'}).waitFor()
   await page.getByRole('group',{name:'Predicted runs'}).waitFor()
+  for(const view of ['Scorecard','Fan chat','Ask','Commentary']){
+    await page.locator('nav').getByText(view,{exact:true}).press('Enter')
+    const levels=await page.getByRole('heading').evaluateAll(nodes=>nodes.map(n=>Number(n.tagName.slice(1))))
+    assert.equal(levels.filter(n=>n===1).length,1)
+    assert.ok(levels.every((n,i)=>n<=(levels[i-1]??0)+1),view+' heading order')
+  }
   await page.getByRole('button',{name:'6–10',exact:true}).press('Space')
   assert.equal(await page.getByRole('button',{name:'6–10',pressed:true}).count(),1)
   await page.locator('.lock').press('Enter')

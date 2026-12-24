@@ -59,7 +59,7 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
     finally{wait(false)}
   }
   return <div className="chat ask">
-    <h3>Ask the Match</h3>
+    <h2>Ask the Match</h2>
     <form onSubmit={e=>{e.preventDefault();void submit(draft.trim())}}>
       <label htmlFor="question">Ask about the score, batting leader, boundaries or chase.</label>
       <div><input id="question" disabled={busy} maxLength={240} value={draft}

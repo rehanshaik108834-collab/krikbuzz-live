@@ -50,7 +50,7 @@ try{
     await page.locator('.scrubber button').first().click()
     assert.equal(await pressed.textContent(),'1')
     assert.equal(await page.locator('.inspect').count(),1)
-  }else assert.equal(await page.locator('.showcase h3').textContent(),'No wickets yet')
+  }else assert.equal(await page.locator('.showcase h2').textContent(),'No wickets yet')
   await page.keyboard.press('Escape')
   await open(2)
   assert.equal(await page.locator('.scrubber button').count(),10)

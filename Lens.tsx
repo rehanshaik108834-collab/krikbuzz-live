@@ -61,7 +61,7 @@ export function Lens({current}:{current:Delivery[]}){
         {snapshot.at(-1)?.innings===2&&<button onClick={switchInnings}>Innings {3-innings} ↗</button>}</div>
         <div className="showcase">
           <Model shape={modes[mode]} selected={mode===1?stumpFor(index,count):index} choose={i=>choose(mode===1?fallFor(i,count):i)}/>
-          <div aria-live="polite"><h3>{mode===0?'Over '+last.over+' · Ball '+(index+1):mode===1?count?'Wicket '+(index+1):'No wickets yet':'Over '+(index+1)}</h3>
+          <div aria-live="polite"><h2>{mode===0?'Over '+last.over+' · Ball '+(index+1):mode===1?count?'Wicket '+(index+1):'No wickets yet':'Over '+(index+1)}</h2>
           <p>{group.length?mode===1?group[0].dismissal:runs+' run'+(runs===1?'':'s'):mode===1?'No dismissals':last.ended?'Not played':'Yet to come'}</p>
           <small>{['Scrub the balls or choose a slot. Extras stay with the next legal ball.','The stumps recall the last three dismissals. Choose any fall below.','Move up the pages or select an over below.'][mode]}</small></div>
         </div>

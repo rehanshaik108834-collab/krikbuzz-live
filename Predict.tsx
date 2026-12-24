@@ -94,7 +94,7 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
     <div className="kicker"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" strokeWidth="2" fill="none">
       <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
     </svg> Your pick <small>+10 pts</small></div>
-    <h3 id="pick-title" tabIndex={-1}><span>Predict over {window.over}</span><small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
+    <h2 id="pick-title" tabIndex={-1}><span>Predict over {window.over}</span><small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h2>
     <small id="lock-rule">Includes extras · Locks at first ball</small>
     {live&&!chosen&&<div className="pick-clock">{ball.ended||ball.legalBalls===ball.over*6?
       'Next delivery locks this pick':(ball.over*6-ball.legalBalls)+' legal '+(ball.over*6-ball.legalBalls===1?'ball':'balls')+' left this over'}</div>}
@@ -113,7 +113,7 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
     <details className="rules"><summary>Scoring rules</summary><p>10 points for an exact pick, 3 for a neighboring range and 0 otherwise. Incomplete overs are void. Picks lock on the first delivery.</p></details>
   </section>
   <section className="panel ranks" id="ranks" tabIndex={-1} aria-label="Fan rankings">
-    <h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>Leaderboard<a className="jump" href="#predict">Predict ↑</a></h3>
+    <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>Leaderboard<a className="jump" href="#predict">Predict ↑</a></h2>
     <div className="options" role="group" aria-label="Ranking period">{['match','all'].map(s=><button key={s} aria-pressed={scope===s}
       onClick={()=>{expand(10);select(s)}}>{s==='match'?'This Match':'All Time'}</button>)}</div>
     {!loading&&!error&&session&&<div className="personal-rank" role="status">
