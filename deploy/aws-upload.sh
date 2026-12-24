@@ -8,6 +8,10 @@ ssh-keyscan -T 12 -t ed25519 "$ip" > /tmp/known_hosts
 actual=$(ssh-keygen -lf /tmp/known_hosts | awk '{print $2}')
 [[ $actual == "$fingerprint" ]] || { echo 'Unexpected SSH host key'; exit 1; }
 opts=(-i /keys/demo -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/tmp/known_hosts)
+if [[ $revision == backup ]]; then
+  ssh -T "${opts[@]}" "ubuntu@$ip" "sudo -n bash -s" < /deploy/backup.sh
+  exit
+fi
 if [[ $revision == admin-check ]]; then
   ssh -T "${opts[@]}" "ubuntu@$ip" "sudo docker exec -i krikbuzz-web-1 node --input-type=module - https://$host"
   exit
