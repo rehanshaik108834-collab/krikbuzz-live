@@ -1,0 +1,25 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {execute,plan} from './competition.mjs'
+import {existsSync} from 'node:fs'
+
+test('one failure, timeout or spawn error fails the suite without skipping the next check',()=>{
+  for(const bad of [{status:1},{status:null,signal:'SIGTERM'},{status:0,error:new Error('failed')},null]){
+    const checks=[]
+    const passed=execute([['one'],['two']],([name])=>{
+      if(name==='two')return {status:0}
+      if(!bad)throw Error('not found')
+      return bad
+    },r=>checks.push(r.ok))
+    assert.equal(passed,false)
+    assert.deepEqual(checks,[false,true])
+  }
+  assert.ok(execute([['one']],()=>({status:0}),()=>{}))
+})
+test('every competition probe is present and the full mode retains strict windows',()=>{
+  for(const full of [true,false]){
+    const steps=plan(full)
+    for(const [,command,args,file] of steps)assert.ok(existsSync(command==='docker'?file:args[0]==='--test'?'test.ts':args[0]))
+    assert.equal(steps.at(-1)[2][0],full?'latency-suite.mjs':'probe.ts')
+  }
+})
