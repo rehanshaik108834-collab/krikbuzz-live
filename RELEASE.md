@@ -363,3 +363,29 @@ A Linux container on the same workstation repeated the suite against e7ac6dc. Th
 | Sustained compressed reconnect | 3,000 | 178 ms | 431 ms | 954 ms | 0 |
 
 The suite exited 1 as required. Both platforms passed sequence and replay checks. Across these two four-window repeats, 131 of 152 late upper estimates fell on the first live ball after all clients synchronized (53 on Windows and 78 on Linux). The probe now reports this breakdown and still fails on a single late receipt. Both long reconnect runs passed, but the one-second external target remains open. A repeat on a separate access network with concurrent gateway send timestamps would help distinguish gateway queueing from shared link delays.
+
+## First live ball investigation · 24 December 2026 IST
+
+The earlier miss burst did not reproduce in the fresh Windows baseline. Before deployment all four windows passed (5,800 receipts, maxima 352/585/549/422 ms). The 50 clients synchronized in 402–615 ms, already much faster than the previous 3.4–5.8 seconds. Network conditions varied. A before/after comparison cannot attribute this change to the software.
+
+Release e38339a groups asynchronous compressed replay writes for up to one 8 ms timer interval on the gateway. The timer starts once per joining socket and does not wait on acknowledgements. Message boundaries and replay order are unchanged. A loopback test with 12 balls and 15 captions observed 29 TCP reads through sync before batching and two afterward, with the same 1,428 bytes including upgrade and the first live frame. Read counts depend on the OS and scheduling. This is evidence of less fragmentation in the fixture, not a public latency guarantee.
+
+The internal readiness response keeps the most recent 180 active sequences per gateway. Each sample contains expected peers at broadcast, completed and failed writes, and latest successful local completion in milliseconds from generation. Counts can differ if a peer leaves during pacing. This measures the Node socket write to the proxy. It cannot measure subsequent TLS delivery or the receiving device.
+
+| External client | Workload | Receipts | First ball worst | p99 | Worst | Late |
+|---|---|---:|---:|---:|---:|---:|
+| Windows | Compressed reconnect | 800 | 303 ms | 344 ms | 392 ms | 0 |
+| Windows | Plain | 800 | 287 ms | 321 ms | 370 ms | 0 |
+| Windows | Compressed | 1,200 | 326 ms | 302 ms | 1,353 ms | 1 |
+| Windows | Sustained compressed reconnect | 3,000 | 287 ms | 289 ms | 378 ms | 0 |
+| Linux | Compressed reconnect | 800 | 283 ms | 413 ms | 423 ms | 0 |
+| Linux | Plain | 800 | 285 ms | 288 ms | 366 ms | 0 |
+| Linux | Compressed | 1,200 | 282 ms | 401 ms | 406 ms | 0 |
+| Linux | Sustained compressed reconnect | 3,000 | 288 ms | 318 ms | 538 ms | 0 |
+| Singapore | Sustained compressed reconnect | 3,000 | 331 ms | 331 ms | 338 ms | 0 |
+
+Across nine completed windows, 450/450 first live receipts and 14,599/14,600 total live receipts met the limit. Windows and Linux share the workstation link. Singapore used a separate AWS region with 25 clients per hub. The first Singapore attempt timed out awaiting console output and yielded no verdict. Commit 535ef51 separated the boot and test deadlines and required compressed reconnect and both gateways. Both temporary instances and security groups were removed. The two Singapore runs consumed Free Plan credits. The successful run overlapped part of the Linux workload. Joining took 454–1,169 ms on Windows, 261–896 ms on Linux and 4,476 ms in Singapore. First live means the next sequence after all clients synchronize. Joining and historical replay are measured separately.
+
+The Windows suite failed on #66493. Client 47 on B measured 1,317–1,353 ms while the fastest peer measured at most 37 ms. All 25 writes on A finished within 242 ms and all 25 on B within 247 ms. The additional delay was downstream of the gateway write, with insufficient evidence to distinguish proxy buffering, transport loss or client delay. All eight workstation first-ball sequences had their last gateway write complete within 257 ms. The independent regional run passed, but repeated sub-second delivery for every ball remains unproven.
+
+TypeScript and all 89 tests passed. Public replay checks matched storage and recovered three missed deliveries across A and B. Chrome recovered a delayed delivery in 357 ms without a duplicate and passed offline reload at 320, 390, 768 and 1280 px. Browser fallback is excluded from every socket timing above.
