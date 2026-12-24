@@ -96,13 +96,37 @@ export function Commentary({rows}:{rows:Delivery[]}){
 }
 export function Recap({rows,dismiss}:{rows:Delivery[],dismiss:()=>void}){
   const [limit,more]=useState(30)
+  const [filter,select]=useState('All')
   const s=summarize(rows)
-  const title=rows.length+' missed '+(rows.length===1?'delivery':'deliveries')
+  const big=rows.filter(b=>b.bat===4||b.bat===6)
+  const wickets=rows.filter(b=>b.dismissal)
+  const groups:Record<string,Delivery[]>={All:rows,Boundaries:big,Wickets:wickets}
+  const visible=groups[filter]
+  const page=visible.slice(0,limit)
+  const sections:Delivery[][]=[]
+  for(const b of page){
+    const previous=sections.at(-1)?.[0]
+    if(!previous||previous.cycle!==b.cycle||previous.innings!==b.innings)sections.push([])
+    sections.at(-1)!.push(b)
+  }
   return <div className="recap panel">
-    <details><summary>Back in sync · {rows.length} missed <span>+{s.runs} run{s.runs===1?'':'s'} · {s.wickets} wicket{s.wickets===1?'':'s'}</span></summary>
-      <div className="range">{title} · {s.before?s.before+' → '+s.after:'Across innings'} · Oldest first</div>
-      <DeliveryList rows={rows.slice(0,limit)}/>
-      {rows.length>limit&&<button onClick={()=>more(n=>n+30)}>Show more ({rows.length-limit} left)</button>}
+    <details><summary>Back in sync · {rows.length} missed <span>+{count(s.runs,'run')} · {count(s.wickets,'wicket')} · {big.length} {big.length===1?'boundary':'boundaries'}</span></summary>
+      <div className="review-controls">
+        <div className="range">{s.before?s.before+' → '+s.after:'Across innings'} · Oldest first</div>
+        <div role="group" aria-label="Review missed deliveries">
+          {Object.entries(groups).map(([name,events])=><button key={name} aria-pressed={filter===name}
+            disabled={!events.length} onClick={()=>{select(name);more(30)}}>{name} {events.length}</button>)}
+        </div>
+      </div>
+      {sections.map(part=>{
+        const first=part[0]
+        const totals=summarize(part)
+        return <React.Fragment key={first.seq}>
+          {!s.before&&filter==='All'&&<div className="split-score">Match {first.cycle} · {teams[first.innings-1].name} · {totals.before} → {totals.after}</div>}
+          <DeliveryList rows={part}/>
+        </React.Fragment>
+      })}
+      {visible.length>limit&&<button onClick={()=>more(n=>n+30)}>Show more ({visible.length-limit} left)</button>}
     </details>
     <button aria-label="Dismiss missed deliveries" onClick={dismiss}>×</button>
   </div>

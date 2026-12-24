@@ -290,3 +290,15 @@ nav button:focus-visible{outline-color:var(--accent)}
  button:not(:disabled):active{transform:scale(.98)}
  .options button,.lock{transition:color .15s,background .15s,border-color .15s,transform .15s}
 }
+
+/* Keep the recap independent of the advancing scoreboard. */
+.recap details[open]{max-height:min(62dvh,490px)}
+.recap summary span{font-size:13px}
+.review-controls{position:sticky;top:0;z-index:1;padding:0 var(--pad) 10px;background:var(--mint)}
+.review-controls .range{padding:0 0 8px;font-size:14px;font-weight:700}
+.review-controls [role=group]{display:flex;gap:4px}
+.review-controls button{flex:auto;padding:6px 3px;font-size:12px;background:white;border:1px solid #badfd2}
+.review-controls button[aria-pressed=true]{color:white;background:var(--green)}
+.review-controls button:disabled{color:var(--muted)}
+.split-score{padding:10px var(--pad);font-weight:700;font-size:14px}
+.recap>button{z-index:2}
