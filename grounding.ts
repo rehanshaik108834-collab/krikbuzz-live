@@ -1,11 +1,16 @@
 import {answer,snapshot} from './workers.ts'
 import {evidence} from './evidence.ts'
-import {player} from './teams.ts'
+import {dotStats} from './insights.ts'
+import {player,teams} from './teams.ts'
 import type {Ball} from './score.ts'
 
 // The model may select only a statistic whose scope the question supports.
 // Full-string checks keep player, team, over and time qualifiers out of match totals.
 const rules:Record<string,RegExp>={
+  BATTERS:/^(?:(?:who (?:are|is)|name|show me|which players are) )?(?:the )?(?:two )?(?:current |live |currently )?(?:batters?|batsm[ae]n|batting(?: pair| duo)?|at the crease|on strike|striker|non striker|facing(?: the ball)?|at bat)(?: at the crease| on strike| batting)?$/,
+  BOWLER:/^(?:(?:(?:who is|name|show me) )?(?:the )?(?:current |currently )?(?:bowler|bowling(?: this over)?)|who bowled the last ball)$/,
+  DOTS:/^(?:(?:what is|show me|how many|give me) )?(?:the )?(?:current )?(?:dot balls?(?: percentage| rate| %| count| have been bowled| so far)?|dots|percentage of dot balls|percentage of (?:legal )?balls (?:are|were) dots)$/,
+  LEFT:/^(?:how many )?(?:legal )?balls (?:are )?(?:left|remaining|remain)(?: to bowl| in the chase)?$/,
   BOUNDARYLEAD:/^(?:who (?:has |has hit |hit |scored )?|which batter hit )(?:the )?most boundaries$/,
   STRIKE:/^(?:who has |which batter has )?(?:the )?(?:highest|best) (?:batting )?strike rate$/,
   EXPENSIVE:/^(?:which over (?:was|is|has been) (?:the )?(?:most expensive|highest scoring)|most expensive over)$/,
@@ -24,13 +29,24 @@ const rules:Record<string,RegExp>={
   TARGET:/^(?:what target are they chasing|what are they chasing|(?:what is )?(?:the )?(?:chase )?target(?: to win)?)$/,
   NEED:/^(?:how many (?:more )?runs (?:are |do they )?(?:needed|need|required|left)(?: to win)?|(?:how many )?(?:more )?runs (?:needed |required )?to win|runs (?:needed|remaining)|kitne runs? (?:aur )?chahiye(?: jeetne ke liye)?)$/
 }
-export function scope(question:string){
+function normalize(question:string){
   const q=question.normalize('NFKC').trim().toLowerCase().replace(/[?.!]+$/,'')
     .replace(/[’']/g,"'").replace(/^(who|what)'s /,'$1 is ').replace(/-/g,' ').replace(/\s+/g,' ')
     .replace(/^(?:please |can you tell me |tell me )/,'').replace(/ please$/,'')
     .replace(/ (?:right now|now|so far|currently)$/,'')
+  return q.replace(/^(?:could you tell me |show me |can you show me )/,'').replace(/^(?:who|what)'s /,'$1 is ')
+}
+function chaseSide(q:string){
+  q=q.replace(/ (?:the |this )?(?:match|game)$/,'').replace(/^(how many (?:more )?runs) are (.+) short of (?:the )?target$/,'$1 does $2 need')
+  const m=q.match(/^(?:(?:how many (?:more )?(?:runs? )?(?:do|does)|what (?:do|does)) (delhi(?: kings)?|mumbai(?: waves)?) (?:still )?needs?(?: to win| for victory)?|(?:how many )?(?:more )?runs (?:are )?(?:needed|required) (?:by|for) (delhi(?: kings)?|mumbai(?: waves)?)(?: to win)?|(?:how many )?runs (?:do |does )?(delhi(?: kings)?|mumbai(?: waves)?) need to win)$/)
+  return m?teams.findIndex(t=>t.name.toLowerCase().startsWith(m[1]??m[2]??m[3])):-1
+}
+export function scope(question:string){
+  const q=normalize(question)
+  if(chaseSide(q)>=0)return 'CHASE'
+  if(/^(?:what is (?:the )?)?dot balls?(?: percentage| rate)? (?:in |for )?(?:the |this )?(?:match|game)$/.test(q))return 'MATCHDOTS'
   for(const [key,rule] of Object.entries(rules)){
-    const local=['WICKETS','RATE','EXTRAS','SCORE','LAST12','PAIR','REQUIRED'].includes(key)
+    const local=['WICKETS','RATE','EXTRAS','SCORE','LAST12','PAIR','REQUIRED','DOTS','LEFT'].includes(key)
     const phrase=local&&key!=='SCORE'?q.replace(/ (?:in )?(?:the current|this) innings$/,''):
       q.replace(/ (?:in |of |for )?(?:this|the) (?:match|game)$/,'')
     if(rule.test(phrase.replace(/ (?:right now|now|so far|currently)$/,''))||(key==='SCORE'&&rule.test(q.replace(/ (?:in )?(?:the current|this) innings$/,''))))return key
@@ -38,9 +54,36 @@ export function scope(question:string){
   return 'UNKNOWN'
 }
 
-function deliveryAnswer(intent:string, rows:Ball[]){
+function deliveryAnswer(intent:string, rows:Ball[],question:string){
   const last=rows.at(-1)!
   const current=rows.filter(b=>b.innings===last.innings)
+  if(intent==='BATTERS'||intent==='BOWLER'){
+    if(last.ended)return last.result??'The innings has ended. The next pair and bowler have not taken the field yet.'
+    if(intent==='BOWLER'){
+      const bowler=player(3-last.innings,last.bowler)
+      if(!bowler)return null
+      return (last.legal&&last.legalBalls%6===0?'Just completed over '+last.over+': ':'Current bowler: ')+bowler.name+' ('+teams[2-last.innings].name+').'
+    }
+    const pair=[last.striker,last.nonStriker].map(id=>player(last.innings,id))
+    if(!pair[0]||!pair[1]||last.striker===last.nonStriker)return null
+    return pair.map((p,i)=>p.name+(i?' (non-striker)':' (on strike)')).join(' and ')+'.'
+  }
+  if(intent==='DOTS'||intent==='MATCHDOTS'){
+    const {dots,balls,share}=dotStats(intent==='DOTS'?current:rows)
+    const period=intent==='DOTS'?'this innings':'this match'
+    return balls?'Dot balls '+period+': '+dots+' of '+balls+' legal balls ('+share+').':'No legal balls yet '+period+'. The dot-ball percentage starts after the first legal delivery.'
+  }
+  if(intent==='LEFT')return last.ended?'The innings is over.':(60-last.legalBalls)+' legal balls left this innings.'
+  if(intent==='CHASE'){
+    if(last.result)return last.result
+    const side=chaseSide(normalize(question))
+    const target=last.target??(last.ended?last.runs+1:null)
+    if(!target)return teams[0].name+' are still batting at '+last.runs+'/'+last.wickets+'. '+teams[1].name+' will chase their final total plus one.'
+    const needed=target-(last.innings===2?last.runs:0)
+    const left=last.innings===2?60-last.legalBalls:60
+    const chase=teams[1].name+' need '+needed+(needed===1?' run':' runs')+' from '+left+(left===1?' ball':' balls')+' to win (target '+target+').'
+    return side===0?teams[0].name+' are defending '+(target-1)+'. '+chase:chase
+  }
   if(intent==='LAST12'){
     if(last.legalBalls<12)return null
     const prefix=current.find(b=>b.legalBalls===last.legalBalls-12&&b.legal)
@@ -79,6 +122,9 @@ function deliveryAnswer(intent:string, rows:Ball[]){
 
 // Less direct paraphrases require both an AI label and an independent scope check.
 const paraphrases:Record<string,RegExp>={
+  BATTERS:/^(?:who is out in the middle|who are the two in the middle|who is at the batting end|who is taking strike)$/,
+  BOWLER:/^(?:who has the ball|who is delivering this over|who is running in to bowl)$/,
+  DOTS:/^(?:what share of legal balls were scoreless|what proportion of balls are dots)$/,
   TOP:/^(?:who|which batter) (?:is leading|leads|is ahead|is on top|is out in front) (?:with the bat|in runs|on runs|in the run charts|with most runs)(?: so far)?$/,
   SIXES:/^(?:how many|count the) (?:maximums|sixes) (?:so far|in total|altogether|in both innings)$/,
   SCORE:/^(?:where does the score stand|what is the score looking like|how is the batting side doing)$/,
@@ -103,12 +149,12 @@ export function grounded(question:string,label:string|null,history:Ball[]){
       b.wickets===(reset?0:prev.wickets)+Number(!!b.dismissal)
   })
   // A mismatched label cannot change scope. A known phrase still works offline.
-  const source=label===intent?'cloudflare':'local'
+  const source=label===(intent==='CHASE'?'NEED':intent==='MATCHDOTS'?'DOTS':intent)?'cloudflare':'local'
   const refusal=answer('UNKNOWN',[])
   let text=refusal
   if(valid&&intent!=='UNKNOWN'){
     // Once a chase is over there are no more deliveries on which to score.
-    text=intent==='NEED'&&last.result?last.result:deliveryAnswer(intent,rows)??refusal
+    text=intent==='NEED'&&last.result?last.result:deliveryAnswer(intent,rows,question)??refusal
   }
   return {answer:text,source:text===refusal?'unavailable':source,
     evidence:text===refusal?undefined:evidence(intent,rows),

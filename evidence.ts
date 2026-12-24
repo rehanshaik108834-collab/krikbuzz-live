@@ -61,6 +61,22 @@ export function evidence(intent:string,rows:Ball[]){
       notes.push(runs+' − '+(start?.runs??0)+' = '+(runs-(start?.runs??0))+' runs including extras since '+(start?'#'+start.seq:'the innings began')+'.')
       break
     }
+    case 'BATTERS':case 'BOWLER':
+      selected=[last]
+      notes.push(intent==='BATTERS'?'Batting ends after the latest delivery, including any change of strike.':'Bowler on the most recent delivery.')
+      break
+    case 'DOTS':case 'MATCHDOTS':
+      selected=(intent==='DOTS'?current:rows).filter(b=>b.legal)
+      notes.push('Zero-run legal deliveries ÷ all legal deliveries × 100, rounded to the nearest percent. Wides and no-balls are excluded.')
+      break
+    case 'LEFT':
+      notes.push(last.ended?'The innings has ended.':'60 scheduled balls − '+legalBalls+' legal balls bowled.')
+      break
+    case 'CHASE':
+      selected=rows
+      notes.push(last.innings===1?'First-innings total plus one sets the target once the innings ends.':
+        'First innings '+(target!-1)+' + 1 sets the target. Delhi Kings have scored '+runs+' from '+legalBalls+' legal balls.')
+      break
     case 'WICKETS':
       selected=current.filter(b=>b.dismissal)
       notes.push('Count dismissals in innings '+last.innings+'.')

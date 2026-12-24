@@ -181,3 +181,39 @@ test('frozen evidence is scoped to the question and excluded on refusals and cor
   assert.equal(tied.evidence?.deliveries.length,2)
   assert.equal(tied.evidence?.notes.length,3)
 })
+test('live names, chase and dot percentages use a single confirmed snapshot',()=>{
+  for(const label of ['TOP',null,'SCORE 999']){
+    const ask=(q:string)=>grounded(q,label,sample)
+    for(const q of ['Who are the current batsmen?','Who is the current batsmen?','Who is batting right now?','Who’s on strike?']){
+      const reply=ask(q)
+      assert.match(reply.answer,/Meera Raj \(on strike\) and Kavya Singh/)
+      assert.equal(reply.evidence?.deliveries.at(-1)?.seq,sample.at(-1)?.seq)
+    }
+    for(const q of ['How many runs does Delhi Kings need to win the match?', 'What do Delhi need to win?', 'Runs required by Delhi Kings?'])
+      assert.match(ask(q).answer,/Delhi Kings need 4 runs from 57 balls to win \(target 12\)/)
+    assert.match(ask('How many runs do Mumbai Waves need?').answer,/Mumbai Waves are defending 11/)
+    assert.equal(ask('Who is bowling next over?').source,'unavailable')
+    assert.match(grounded('Who has the ball?','BOWLER',sample).answer,/Zoya Mir/)
+    assert.match(ask('Who is the current bowler?').answer,/Zoya Mir/)
+    assert.match(ask('Who’s bowling this over?').answer,/Zoya Mir/)
+    for(const q of ['What is the dot-ball percentage?', 'Dot balls this innings?', 'How many dots?']){
+      assert.match(ask(q).answer,/1 of 3 legal balls \(33%\)/)
+      assert.equal(ask(q).evidence?.deliveries.length,3)
+    }
+    assert.match(ask('Dot ball percentage in this match?').answer,/11 of 15 legal balls \(73%\)/)
+    assert.match(ask('How many balls are left?').answer,/57 legal/)
+    for(const q of ['Who will be bowling next over?', 'Dot ball percentage yesterday?', 'How many runs does Australia need to win?','Who was batting last match?'])
+      assert.equal(ask(q).source,'unavailable')
+  }
+})
+test('no premature chase, current pair or dot denominator across innings boundaries',()=>{
+  const need='How many runs does Delhi Kings need to win the match?'
+  assert.match(grounded(need,null,match('4')).answer,/still batting/)
+  assert.match(grounded('Dot ball percentage',null,match('Wd')).answer,/No legal balls/)
+  const allOut=Array(10).fill('W')
+  assert.match(grounded(need,null,match(...allOut)).answer,/1 run from 60 balls/)
+  assert.match(grounded('Current batters',null,match(...allOut)).answer,/innings has ended/)
+  const done=match(...allOut,'1')
+  assert.equal(grounded(need,null,done).answer,done.at(-1)?.result)
+  assert.match(grounded('Who is bowling?',null,match(...Array(6).fill('0'))).answer,/completed over 1/)
+})
