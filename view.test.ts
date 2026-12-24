@@ -64,3 +64,17 @@ test('score, batter figures, pips and fixed recap render from the same deliverie
     assert.match(more,/Show more \(15 left\)/)
   }finally{await v.close()}
 })
+
+import {inningsStats} from './insights.ts'
+test('innings percentages separate penalty runs and dots, and roll at over six',()=>{
+  const rows:Ball[]=[]
+  function add(event:string){rows.push(next(rows.at(-1),event))}
+  add('Wd')
+  assert.equal(inningsStats(rows).dotShare,'—')
+  add('Nb4');add('0');add('4')
+  assert.deepEqual(inningsStats(rows),{start:1,runs:10,lost:0,boundaryShare:'80%',dotShare:'50%'})
+  for(let i=0;i<28;i++)add('0')
+  add('W');add('Wd')
+  const result=inningsStats(rows)
+  assert.deepEqual([result.start,result.runs,result.lost],[2,1,1])
+})

@@ -1,15 +1,22 @@
-import React from 'react'
-import {Crest} from './MatchView.tsx'
+import React,{useState} from 'react'
+import {Crest,Pip} from './MatchView.tsx'
 import {scorecard,type Card} from './card.ts'
+import {inningsStats} from './insights.ts'
 import type {Ball} from './score.ts'
-function OverChart({overs}:{overs:Card[number]['overTotals']}){
+function OverChart({overs,rows}:{overs:Card[number]['overTotals'],rows:Ball[]}){
+  const [focus,pin]=useState<number|null>(null)
+  const selected=focus??overs.length
+  const part=rows.filter(b=>b.over===selected)
+  const total=overs[selected-1]
+  const stats=inningsStats(rows)
   const high=Math.max(1,...overs.map(o=>o.runs))
   const count=(n:number,unit:string)=>n+' '+unit+(n===1?'':'s')
   return <figure className="chart">
     <figcaption>Runs per over <small>● Wicket</small></figcaption>
     <ol>{Array.from({length:10},(_,i)=>{
       const over=overs[i]
-      return <li key={i}>
+      return <li key={i} className={selected===i+1?'chosen':undefined}>
+        {over&&<button aria-label={'Inspect over '+(i+1)} aria-pressed={selected===i+1} onClick={()=>pin(i+1)}/>}
         <span className="sr">Over {i+1}, {over?[count(over.runs,'run'),count(over.wickets,'wicket'),count(over.balls,'legal ball')].join(', '):'not played'}</span>
         <div aria-hidden="true">{over&&<b style={{height:(over.runs/high)*74+'%'}}>
           <span>{over.runs}</span>
@@ -18,15 +25,30 @@ function OverChart({overs}:{overs:Card[number]['overTotals']}){
         <small aria-hidden="true">{i+1}</small>
       </li>
     })}</ol>
+    <div className="over-detail">
+      <div><strong>Over {selected}</strong> · {count(total.runs,'run')} · {count(total.wickets,'wicket')}
+        {focus!==null&&<button onClick={()=>pin(null)}>Follow latest</button>}
+      </div>
+      <div className="balls" role="group" aria-label={'Deliveries in over '+selected}>
+        {part.map(b=><Pip key={b.seq} b={b}/>)}
+      </div>
+      <small>{count(total.balls,'legal ball')} · {part.reduce((n,b)=>n+b.added-b.bat,0)} extras</small>
+    </div>
+    <dl className="metrics">
+      <div><dt>Boundary runs</dt><dd>{stats.boundaryShare}</dd></div>
+      <div><dt>Dot balls</dt><dd>{stats.dotShare}</dd></div>
+      <div><dt>Ov {stats.start}–{overs.length}</dt><dd>{stats.runs}/{stats.lost}</dd></div>
+    </dl>
+    <small>Boundary share of runs · Dots per legal ball · Recent runs/wickets</small>
   </figure>
 }
 export function Scorecard({current}:{current:Ball[]}){
  const card={innings:scorecard(current),reconstructed:current.some(b=>'reconstructed' in b)}
  return <div className="card">
  {card.reconstructed&&<p>Earlier player assignments reconstructed from the original demo.</p>}
- {card.innings.slice().reverse().map(c=><div key={c.innings}>
+ {card.innings.slice().reverse().map(c=><div key={current[0].cycle+'-'+c.innings}>
  <h3><span><Crest innings={c.innings}/>{c.team}</span> <small>{c.runs}/{c.wickets} · {c.overs} ov</small></h3>
- <OverChart overs={c.overTotals}/>
+ <OverChart overs={c.overTotals} rows={current.filter(b=>b.innings===c.innings)}/>
  <table aria-label={c.team+' batting'}><thead><tr><th>Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
  <tbody>{c.batting.filter(p=>p.status!=='Did not bat').map(p=><tr key={p.id}>
  <th scope="row">{p.name}{p.onStrike?' *':''}<small>{p.status}</small></th><td>{p.runs}</td><td>{p.balls}</td><td>{p.fours}</td><td>{p.sixes}</td><td>{p.strikeRate?.toFixed(1)??'—'}</td></tr>)}</tbody></table>
