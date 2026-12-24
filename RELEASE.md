@@ -332,3 +332,34 @@ Commit 0f1a2b4 included small-window compression for compatible clients, pacing 
 | 648d47b | Sustained compressed reconnect | 3,000 | 174 ms | 607 ms | 1,311 ms | 1 |
 
 The sole miss in the sustained run was #64451 on hub B, client 35, with an estimated 1,278–1,311 ms while the fastest upper estimate for the same ball was 33 ms. Results include every sampled live receipt after joining. The joining periods took 3.2 to 4.1 seconds on this version. Joining and historical replay remain outside the live measurement.
+
+### Follow-up on the same public URL
+
+We tried two extra pings for unacknowledged deliveries. The repeat did not establish a benefit. Release e7ac6dc restored the lower-traffic schedule and matches the application code of 648d47b. The tests below used 50 Windows clients with 25 on each hub.
+
+| Deployment | Workload | Live receipts | p50 | p99 | Worst upper bound | Above 1 s |
+|---|---|---:|---:|---:|---:|---:|
+| 504e4b4 | Sustained compressed reconnect | 3,000 | 196 ms | 964 ms | 4,999 ms | 27 |
+| 504e4b4 | Plain | 800 | 212 ms | 1,156 ms | 1,260 ms | 25 |
+| 504e4b4 | Compressed | 1,200 | 177 ms | 741 ms | 844 ms | 0 |
+| e7ac6dc | Compressed reconnect | 800 | 195 ms | 1,431 ms | 2,458 ms | 18 |
+| e7ac6dc | Plain | 800 | 207 ms | 798 ms | 1,243 ms | 1 |
+| e7ac6dc | Compressed | 1,200 | 199 ms | 1,830 ms | 2,454 ms | 50 |
+| e7ac6dc | Sustained compressed reconnect | 3,000 | 173 ms | 455 ms | 626 ms | 0 |
+
+All 50 Windows clients were late together on #64662. At #64727 both gateways reported a worst arrival of 13 ms since startup. This measures arrival at the gateway and excludes outbound scheduling, transmission and client processing. A separate 50-client check from the AWS host through the public URL passed all 600 receipts with a maximum of 254 ms. It overlapped part of the sustained external run. These observations cannot isolate the cause of the earlier delay.
+
+The Windows repeat measured 69 late out of 5,800 live receipts. Joining took 3.4 to 5.8 seconds. Sequence and stored replay comparisons passed. Separate public checks recovered three missed balls across gateways, and Chrome recovered a delayed ball in 394 ms with zero duplicate commits. Offline reload and scorecard checks passed at 320, 390, 768 and 1280 px. Browser recovery does not count toward the raw WebSocket latency result.
+
+Run `node latency-suite.mjs https://krikbuzz-13-205-161-132.sslip.io` to repeat the four windows in order. Each uses fresh sockets and compares replay with persisted history. Any failed window or four-minute window timeout fails the suite, even if later windows pass.
+
+A Linux container on the same workstation repeated the suite against e7ac6dc. This changes the client environment while sharing the external connection.
+
+| Workload | Live receipts | p50 | p99 | Worst upper bound | Above 1 s |
+|---|---:|---:|---:|---:|---:|
+| Compressed reconnect | 800 | 182 ms | 543 ms | 856 ms | 0 |
+| Plain | 800 | 207 ms | 1,128 ms | 1,188 ms | 32 |
+| Compressed | 1,200 | 180 ms | 1,282 ms | 1,906 ms | 51 |
+| Sustained compressed reconnect | 3,000 | 178 ms | 431 ms | 954 ms | 0 |
+
+The suite exited 1 as required. Both platforms passed sequence and replay checks. Across these two four-window repeats, 131 of 152 late upper estimates fell on the first live ball after all clients synchronized (53 on Windows and 78 on Linux). The probe now reports this breakdown and still fails on a single late receipt. Both long reconnect runs passed, but the one-second external target remains open. A repeat on a separate access network with concurrent gateway send timestamps would help distinguish gateway queueing from shared link delays.
