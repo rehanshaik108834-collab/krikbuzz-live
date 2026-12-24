@@ -3,9 +3,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {WebSocket} from 'ws'
 
-function setup(offset=0){
+function setup(offset=0,now=()=>performance.now()){
   const tasks:{run:()=>void,ms:number}[]=[]
-  const live=fanout((run,ms)=>tasks.push({run,ms}),offset)
+  const live=fanout((run,ms)=>tasks.push({run,ms}),offset,now)
   function connect(ip:string){
     const sent:string[]=[]
     const peer={sent,pings:0,ping(tag:string){this.pings++;this.tag=tag},tag:"",readyState:WebSocket.OPEN,bufferedAmount:0,
@@ -84,4 +84,25 @@ test('unconfirmed writes keep probing into the latency tail with a fixed deadlin
   assert.equal(elapsed,610)
   assert.equal(peer.pings,8)
   assert.deepEqual(peer.sent,['ball'])
+})
+
+test('release silent sockets while retaining clients with delayed pongs',()=>{
+  let time=0
+  const {tasks,live,connect}=setup(0,()=>time)
+  const silent=connect('a'),delayed=connect('b')
+  for(let i=0;i<7;i++){
+    time=i*2500
+    live.broadcast('ball',true)
+    while(tasks.length)tasks.shift()!.run()
+    live.acknowledge(delayed,delayed.tag)
+  }
+  assert.equal(silent.sent.at(-1),'closed')
+  assert.deepEqual(delayed.sent,Array(7).fill('ball'))
+})
+
+test('a burst of recovered rows cannot exhaust the pong deadline',()=>{
+  const {live,connect}=setup(0,()=>0)
+  const peer=connect('a')
+  for(let i=0;i<50;i++)live.broadcast('ball',true)
+  assert.deepEqual(peer.sent,Array(50).fill('ball'))
 })
