@@ -471,3 +471,28 @@ Both public reports for cycle 600 passed the three-highlight test. All 12 sample
 **Private rehearsal** — TypeScript and 95 tests passed. All five database integration suites passed after fixing a race in the chat test. The database had the sixth message before both paced sockets had received it. The test now allows up to one second for arrival and still checks exact order. The isolated HTTPS stack passed readiness, fan verification and 400 timed receipts across 50 sockets (maximum 255 ms). The strict summary probe correctly failed on scorecard-only results with commentary disabled. The browser must use the edge in this setup because the API alone does not route sockets.
 
 Local axe checks found no violations across ten view/width combinations after repairing heading order. Automated contrast checks were incomplete for some backgrounds. Local HTTPS interaction checks observed one compact snapshot per cold visit. The registry audit reported zero known advisories across 188 dependencies at review time. These checks do not certify full accessibility or security.
+### Public deployment of 0f7117d
+
+The AWS Free Plan check showed USD 118.87 remaining before release. The existing Mumbai host was updated in place. No infrastructure was added. All six services reported healthy. Two Chrome tabs already controlled by the previous worker switched to shell a447019efb26a2b7 after an update check. Both displayed the new chart, and the offline reload succeeded.
+
+The live admin test verified login, simulation and session revocation. The temporary administrator and SSH rule were removed. A database sample of 2,048 deliveries across 18 cycles, excluding the newest ten, had no gaps or missing captions. It included 2,046 generated captions and two fallback lines. The separate live check passed 12 of 12 generated lines with replay, maximum patch delay 2,948 ms. Reports for cycle 602 innings one and cycle 601 innings two passed all three highlight checks. The public API test rejected both controlled abusive inputs with 422. The browser awarded three points for predicting 6-10 against 17 actual runs in cycle 602.
+
+| Mobile Lighthouse | Before | After |
+|---|---:|---:|
+| Performance / accessibility | 99 / 98 | 100 / 100 |
+| First contentful paint | 1,363 ms | 775 ms |
+| Largest contentful paint | 1,963 ms | 1,508 ms |
+| Speed index | 1,363 ms | 886 ms |
+| Total blocking time | 7 ms | 27 ms |
+| Layout shift | 0.0334 | 0.0323 |
+| Total byte weight | 186,367 | 187,754 |
+
+One Lighthouse run per version. Blocking time and transferred bytes increased in this sample. Match state and network conditions vary. In three separate cold interaction tests the browser requested a single compact snapshot per visit (4,298–4,552 bytes transferred). Results below are ranges across those tests.
+
+| View | Connected | Largest contentful paint | Layout shift | Slowest interaction |
+|---|---:|---:|---:|---:|
+| Throttled mobile | 1,885–2,057 ms | 1,764–1,840 ms | 0.0393–0.0576 | 104–152 ms |
+| Desktop | 462–2,208 ms | 368–1,956 ms | 0.0185–0.0252 | 40–48 ms |
+
+Keyboard, focus, reduced motion and four views at eight widths passed. Axe reported zero violations across ten combinations. For incomplete contrast checks, seven solid foreground/background pairs from studio.css were checked separately using relative luminance. Primary, muted and accent on paper measured 13.21, 5.57 and 7.28 to one. White on ink measured 14.48, the match label and lime on the hero base measured 9.17 and 13.02, and small player text on its panel measured 8.20. Gradients, live animation frames, screen-reader announcements and real-device permissions still need human review.
+The first full public suite passed 21 of 22 steps. All four timing windows delivered and replayed correctly, but two later receipts in the 24-ball compressed window had upper bounds above 1,000 ms (maximum 1,024 ms). The 60-ball reconnect window subsequently passed with a maximum of 655 ms. The runner truncated earlier per-receipt diagnostics, so the precise cause cannot be inferred. This remains a failed run. Subsequent runs retain the full timing log.
