@@ -33,7 +33,7 @@ test('isolated PostgreSQL and HTTP authentication lifecycle',{timeout:45000},asy
     })
     assert.equal(r.status,status,path)
     if(status===429)assert.ok(Number(r.headers.get('retry-after'))>0)
-    if(path.startsWith('auth'))assert.equal(r.headers.get('cache-control'),'no-store')
+    assert.equal(r.headers.get('cache-control'),'no-store')
     if(status!==204)return r.json()
   }
   const fan={email:' Fan@Example.org ',name:'Test Fan',password:'test-pass-111',role:'admin'}

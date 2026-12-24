@@ -52,6 +52,7 @@ if(head){
 }
 const app=express()
 app.disable('x-powered-by')
+app.use('/api',(_,res,next)=>{res.set('Cache-Control','no-store');next()})
 // Release Compose publishes only Caddy. Trust exactly one forwarding hop.
 if(process.env.BEHIND_CADDY==='yes')app.set('trust proxy',1)
 const accounts=new pg.Pool()

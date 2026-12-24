@@ -29,7 +29,20 @@ const json=async path=>(await get(path)).json()
 assert.deepEqual(await json('/api/health'),{status:'ok'})
 const head=async()=>(await json('/api/matches')).find(m=>m.id==='demo').lastSeq
 const start=await head()
-const html=await (await get('/')).text()
+const home=await get('/')
+for(const [key,value] of Object.entries({
+  'x-content-type-options':'nosniff','x-frame-options':'DENY','cross-origin-opener-policy':'same-origin',
+  'cross-origin-resource-policy':'same-origin','referrer-policy':'same-origin'
+}))assert.equal(home.headers.get(key),value,key)
+assert.match(home.headers.get('strict-transport-security')??'',/max-age=[1-9]\d*/)
+for(const policy of ["frame-ancestors 'none'","base-uri 'none'","object-src 'none'","form-action 'self'"]){
+  assert.ok(home.headers.get('content-security-policy')?.includes(policy),policy)
+}
+for(const response of [home,await get('/sw.js'),await get('/api/health')]){
+  assert.match(response.headers.get('cache-control')??'',/no-store/)
+  assert.equal(response.headers.get('x-powered-by'),null)
+}
+const html=await home.text()
 const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(m=>m[1])
 assert.ok(assets.some(path=>path.endsWith('.js'))&&assets.some(path=>path.endsWith('.css')))
 const manifest=await json('/app.webmanifest')
@@ -39,6 +52,7 @@ const worker=await (await get('/sw.js')).text()
 for(const path of new Set([...assets,...manifest.icons.map(icon=>icon.src)])){
   assert.ok(worker.includes(path),'Missing from offline shell '+path)
   const r=await get(path)
+  if(path.startsWith('/assets/'))assert.match(r.headers.get('cache-control')??'',/immutable/)
   assert.match(r.headers.get('content-type')??'',path.endsWith('.png')?/image\/png/:path.endsWith('.css')?/text\/css/:/javascript/)
   assert.ok((await r.arrayBuffer()).byteLength)
 }
