@@ -56,8 +56,21 @@ export function predictions(db:pg.Client,pool:pg.Pool,head:()=>Ball,enqueue:Retu
   const router=express.Router()
   router.use((_,res,next)=>{res.set('Cache-Control','no-store');next()})
   router.get('/predictions/me',authorize(pool),async(_,res)=>{
-    const results=await pool.query('select '+fields+' from demo_picks where user_id=$1 order by id desc limit 40',[res.locals.user.id])
-    res.json({predictions:results.rows})
+    // Each non-exact result starts a group when scanning newest first.
+    // Group zero contains only the uninterrupted current run of exact picks.
+    const {rows}=await pool.query(`with scored as (
+      select points,count(*) filter(where points<>10) over(order by id desc) as misses
+      from demo_picks where user_id=$1 and status='scored'
+    ), streaks as (
+      select misses,count(*) filter(where points=10) as hits from scored group by misses
+    ), recent as (
+      select ${fields} from demo_picks where user_id=$1 order by id desc limit 40
+    )
+    select coalesce((select json_agg(to_jsonb(recent) || jsonb_build_object('id',recent.id::text) order by id desc) from recent),'[]') as predictions,
+      json_build_object('played',count(*),'exact',count(*) filter(where points=10),
+        'current',count(*) filter(where misses=0),'best',coalesce((select max(hits) from streaks),0))
+      as stats from scored`,[res.locals.user.id])
+    res.json(rows[0])
   })
   router.post('/predictions',authorize(pool),express.json({limit:'2kb'}),async(req,res)=>{
     const {cycle,innings,over,bucket}=req.body??{}

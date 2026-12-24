@@ -83,6 +83,16 @@ test('isolated PostgreSQL and HTTP prediction lifecycle',{timeout:90000},async t
   const all=(await call(board+'?scope=all')).data.leaderboard
   assert.equal(all.length,3)
   assert.equal(all.find((r:any)=>r.userId===c.user.id).played,1)
+  // History is capped at forty. Statistics must include older scored picks.
+  await db.query(`insert into demo_picks(user_id,cycle,innings,over_no,bucket,status,points)
+    select $1,100+i,1,1,'0-5',case when i=44 then 'void' else 'scored' end,
+    case when i=42 then 3 when i=44 then 0 else 10 end from generate_series(1,45) i order by i`,[c.user.id])
+  const profile=(await call(path+'/me',c.token)).data
+  assert.equal(profile.predictions.length,40)
+  assert.equal(typeof profile.predictions[0].id,'string')
+  assert.equal(profile.predictions[0].cycle,145)
+  assert.deepEqual(profile.stats,{played:45,exact:44,current:2,best:42})
+  assert.equal((await call(path+'/me',a.token)).data.stats.played,1)
   // Exercise actual settlement SQL without changing the live test match.
   await db.query('begin')
   try{
@@ -91,7 +101,7 @@ test('isolated PostgreSQL and HTTP prediction lifecycle',{timeout:90000},async t
     for(const event of Array(10).fill('W'))history.push(next(history.at(-1),event))
     const winning={...next(history.at(-1),'Wd'),seq:99999,cycle:88}
     await persist(db,winning,history)
-    const voids=(await db.query('select status,points,actual_runs,reason from demo_picks where cycle>=88 order by id')).rows
+    const voids=(await db.query('select status,points,actual_runs,reason from demo_picks where cycle in (88,89) order by id')).rows
     assert.deepEqual(voids,[
       {status:'void',points:0,actual_runs:1,reason:'Incomplete over'},
       {status:'void',points:0,actual_runs:null,reason:'Over never started'},

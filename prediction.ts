@@ -25,3 +25,5 @@ export function settlement(b:Ball,history:Ball[]){
   }
   return {runs,actual:complete?runsBucket(runs):null}
 }
+
+export type PickStats={played:number,exact:number,current:number,best:number}
