@@ -21,7 +21,7 @@ cat >/tmp/probe.mjs <<'ENDJS'
 ${source}
 ENDJS
 echo KB-START
-timeout 230 node /tmp/probe.mjs https://krikbuzz-13-205-161-132.sslip.io 60
+timeout 230 node /tmp/probe.mjs https://krikbuzz-13-205-161-132.sslip.io 60 --two-hubs --reconnect --require-compression
 echo KB-PASS`
 assert.ok(Buffer.byteLength(script)<16384)
 if(process.argv[2]!=='--launch')throw Error('Requires --launch')
@@ -44,7 +44,11 @@ try{
     '--user-data',script)
   id=vm.Instances[0].InstanceId
   console.log('Singapore probe launched')
-  for(let i=0;i<22;i++){
+  // Console delivery can lag boot and package installation by minutes.
+  // Allow a full test and console flush after observing KB-START.
+  const launched=Date.now()
+  let deadline=launched+240000,testing=false
+  for(;;){
     await sleep(12000)
     const output=run('get-console-output','--instance-id',id,'--latest').Output??''
     if(output.includes('KB-FINISHED')||output.includes('KB-PASS')){
@@ -52,8 +56,12 @@ try{
       assert.ok(output.includes('KB-PASS'))
       break
     }
-    if(i===21)throw Error('Probe deadline exceeded')
-    console.log(output.includes('KB-START')?'Testing':'Bootstrapping')
+    if(!testing&&output.includes('KB-START')){
+      testing=true
+      deadline=Math.min(launched+510000,Date.now()+300000)
+    }
+    if(Date.now()>=deadline)throw Error(testing?'Probe deadline exceeded':'Probe bootstrap deadline exceeded')
+    console.log(testing?'Testing':'Bootstrapping')
   }
 }finally{
   if(id){
