@@ -389,3 +389,25 @@ Across nine completed windows, 450/450 first live receipts and 14,599/14,600 tot
 The Windows suite failed on #66493. Client 47 on B measured 1,317–1,353 ms while the fastest peer measured at most 37 ms. All 25 writes on A finished within 242 ms and all 25 on B within 247 ms. The additional delay was downstream of the gateway write, with insufficient evidence to distinguish proxy buffering, transport loss or client delay. All eight workstation first-ball sequences had their last gateway write complete within 257 ms. The independent regional run passed, but repeated sub-second delivery for every ball remains unproven.
 
 TypeScript and all 89 tests passed. Public replay checks matched storage and recovered three missed deliveries across A and B. Chrome recovered a delayed delivery in 357 ms without a duplicate and passed offline reload at 320, 390, 768 and 1280 px. Browser fallback is excluded from every socket timing above.
+
+## Sparse TCP retry verification · 24 December 2026 IST
+
+The pre-change proxy had 1,185 retransmitted segments and 112 TCP timeouts across all traffic since startup. The new Windows baseline passed 5,800/5,800 with a 604 ms maximum. It did not reproduce the prior isolated miss. To test retry delays directly, the isolated Linux loopback fixture dropped all traffic for 650 ms. Default TCP backoff produced three late receipts among 50 clients with a maximum of 1,489 ms. Linear retries reduced the maximum to 860 ms. Three strict repetitions covering 0/250/450/650 ms interruptions passed all 600 receipts, peaking at 862/859/858 ms across runs. The experiment with a 120 ms minimum timeout peaked at 778 ms, but the default 200 ms minimum already passed with linear retries. We kept the default minimum.
+
+Release 2b37bb6 changed only the edge container's retry policy. Live diagnostics confirmed the setting was 1. The controlled experiment supports this mitigation but cannot establish the historical cause of #66493.
+
+| Public link, 50 clients per window | Receipts | First live max | p99 | Overall max | Late |
+|---|---:|---:|---:|---:|---:|
+| Windows compressed reconnect | 800 | 297 ms | 299 ms | 547 ms | 0 |
+| Windows plain | 800 | 298 ms | 299 ms | 302 ms | 0 |
+| Windows compressed | 1,200 | 289 ms | 346 ms | 357 ms | 0 |
+| Windows sustained reconnect | 3,000 | 296 ms | 334 ms | 396 ms | 0 |
+| Singapore sustained reconnect | 3,000 | 330 ms | 330 ms | 339 ms | 0 |
+| Linux compressed reconnect | 800 | 294 ms | 523 ms | 526 ms | 0 |
+| Linux plain | 800 | 318 ms | 292 ms | 321 ms | 0 |
+| Linux compressed | 1,200 | 292 ms | 324 ms | 505 ms | 0 |
+| Linux sustained reconnect | 3,000 | 293 ms | 311 ms | 546 ms | 0 |
+
+All 14,600 live receipts (including 450 first-ball receipts) passed the unchanged clock-adjusted one-second limit. Each window also compared streams, ordered replay and stored history. Windows and Linux share a workstation link. Singapore used temporary AWS Free Plan credits and overlapped Windows, including sequences 67792–67829 with both 50-client sustained tests active. The launcher confirmed removal of its instance and security group. Joining and replay remain separate from live timing. All clients synchronized in 260–999 ms on Windows, 459–773 ms on Linux and 4,074 ms in Singapore.
+
+All 89 tests and TypeScript checks passed. Separate public recovery checks replayed three deliveries after a disconnect and three across B to A at cursor 67994. These are measurements under the tested conditions. They cannot guarantee a deadline during arbitrary network disruption.
