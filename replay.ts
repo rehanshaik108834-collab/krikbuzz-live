@@ -27,6 +27,16 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
     // Centre already supplies historical lines. Include replayed deliveries and
     // a short overlap for captions still in flight when the cursor was saved.
     const firstCaption=Math.max(1,pos-2)
+    // ws deflates each message asynchronously. Without a short write batch
+    // even a 1 KB reconnect can reach the TLS proxy in dozens of tiny writes.
+    // Never wait for a send callback to uncork: it needs the socket to flush.
+    let batched=false
+    function batchWrites(){
+      if(batched||!ws.extensions.includes('permessage-deflate'))return
+      batched=true
+      req.socket.cork()
+      setTimeout(()=>req.socket.uncork(),8)
+    }
     async function replay(){
       // The durable log doubles as the buffer. Recheck the head after each await.
       if(pos>head())await refresh()
@@ -37,6 +47,7 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
         if(!page.length)throw Error('history gap')
         // Large cold replays must not monopolize the shared zlib workers.
         const compress=head()-pos<=32
+        if(compress)batchWrites()
         for(const ball of page){
           if(ball.seq!==pos+1)throw Error('history gap')
           ws.send(JSON.stringify(ball),{compress})
@@ -50,7 +61,10 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
         const address=typeof forwarded==='string'?forwarded.split(',').at(-1)?.trim():undefined
         live.add(ws,address||req.socket.remoteAddress||'unknown')
         // Include late lines for deliveries received before a disconnect.
-        for(const [seq,c] of recent)if(seq>=firstCaption)ws.send(JSON.stringify({type:'commentary',seq,...c}))
+        for(const [seq,c] of recent)if(seq>=firstCaption){
+          batchWrites()
+          ws.send(JSON.stringify({type:'commentary',seq,...c}))
+        }
         if(params.get('sync')==='1')ws.send(JSON.stringify({type:'sync',throughSeq:pos}))
       }
     }
