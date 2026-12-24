@@ -17,7 +17,7 @@ async function batch(after:number,end=Number.MAX_SAFE_INTEGER):Promise<Ball[]>{
   const result=await pool.query('select ball from demo_balls where seq>$1 and seq<=$2 order by seq limit 256',[after,end])
   return result.rows.map(row=>row.ball)
 }
-const live=fanout(setTimeout,id==='b'?2:0)
+const live=fanout(setTimeout,id==='b'?5:0)
 const recent=new Map<number,Caption>()
 const latest=(await pool.query('select seq,ball from demo_balls order by seq desc limit 1')).rows[0]
 let cycle=latest?.ball.cycle

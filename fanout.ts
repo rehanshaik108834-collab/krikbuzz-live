@@ -54,7 +54,10 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
         if(pace)queue.ballTag=tag
         continue
       }
-      const delay=offset+4*(rank%50)
+      // Separate two balanced hubs by 5 ms. Beyond 32 peers per hub,
+      // distribute spillover between existing slots instead of delaying
+      // an arbitrary number of viewers behind the same NAT.
+      const delay=offset+10*(rank%32)+(Math.floor(rank/32)%2)*2
       if(!delay){
         write(peer,data)
         if(pace)trail(peer,tag)

@@ -15,7 +15,7 @@ function setup(offset=0,now=()=>performance.now()){
   }
   return {tasks,live,connect}
 }
-test('50 shared clients are spread over 196ms without delaying another address',()=>{
+test('50 shared clients are spread over at most 310ms without delaying another address',()=>{
   const {tasks,live,connect}=setup()
   const peers=Array.from({length:50},()=>connect('shared'))
   const other=connect('other')
@@ -23,7 +23,7 @@ test('50 shared clients are spread over 196ms without delaying another address',
   live.broadcast('board')
   live.broadcast('caption')
   assert.equal(tasks.length,49+2)
-  assert.equal(Math.max(...tasks.map(t=>t.ms)),196)
+  assert.equal(Math.max(...tasks.map(t=>t.ms)),310)
   assert.deepEqual(other.sent,['ball','board','caption'])
   assert.equal(peers[2].sent.length,0)
   while(tasks.length)tasks.shift()!.run()
@@ -62,14 +62,14 @@ test('matching pong cancels follow-ups and stale pongs cannot silence a later pr
   while(tasks.length)tasks.shift()!.run()
   assert.equal(peer.pings,2)
 })
-test('two balanced hubs schedule 50 distinct slots within 100ms',()=>{
-  const slots=[0,2].flatMap(offset=>{
+test('two balanced hubs schedule 50 distinct slots within 250ms',()=>{
+  const slots=[0,5].flatMap(offset=>{
     const {tasks,live,connect}=setup(offset)
     const peers=Array.from({length:25},()=>connect('shared'))
     live.broadcast('ball',true)
     return [...peers.filter(p=>p.sent.length).map(()=>0),...tasks.slice(peers.filter(p=>p.sent.length).length).map(t=>t.ms)]
   })
-  assert.deepEqual(slots.sort((a,b)=>a-b),Array.from({length:50},(_,i)=>i*2))
+  assert.deepEqual(slots.sort((a,b)=>a-b),Array.from({length:50},(_,i)=>i*5))
 })
 test('unconfirmed writes keep probing into the latency tail with a fixed deadline',()=>{
   const {tasks,live,connect}=setup()
@@ -121,7 +121,7 @@ test('a caption burst shares the earliest slot with a subsequent ball and never 
   live.broadcast('ball',true)
   live.broadcast('ranking')
   assert.equal(tasks[0],slot)
-  assert.equal(slot.ms,4)
+  assert.equal(slot.ms,10)
   while(tasks.length)tasks.shift()!.run()
   assert.deepEqual(next.sent,['caption','chat','ball','ranking'])
   assert.equal(next.pings,5)

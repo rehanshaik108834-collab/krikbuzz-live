@@ -72,9 +72,11 @@ PostgreSQL stores each report in demo_summaries with a unique cycle and innings 
 
 ### WebSocket burst handling
 
-Each hub groups peers by forwarded address behind Caddy. With a balanced 25/25 split, hub A schedules deliveries at 0, 4, …, 96 ms and B at 2, 6, …, 98 ms relative to their own Redis arrival. A single hub with 50 clients can schedule up to 196 ms. Later messages queue behind each paced ball. The delay wraps every 50 connections to bound the wait.
+Each hub groups peers by forwarded address behind Caddy. With a balanced 25/25 split, hub A schedules deliveries at 0, 10, …, 240 ms and B at 5, 15, …, 245 ms relative to their own Redis arrival. A single hub with 50 clients can schedule up to 315 ms. Captions, chat and ranking updates use the same slots. Events arriving during a pending slot share its deadline in arrival order, so later messages cannot extend the wait. After 32 peers per hub, the next group interleaves at a two millisecond offset. Slots repeat every 64 peers and never exceed 317 ms.
 
-A tagged WebSocket Ping follows each write after 12 ms. A matching Pong cancels further probes. Unconfirmed writes get up to seven additional probes at about 40, 72, 115, 180, 275, 415 and 610 ms after send. This can help TCP detect lost segments while limiting traffic on healthy connections. A Pong indicates transport progress only. Client sequence checks and PostgreSQL replay remain responsible for recovery. External timing includes application, network and client delays.
+A tagged WebSocket Ping follows each ball batch after 12 ms. A matching Pong cancels further probes. Unconfirmed writes get up to four additional probes at about 100, 205, 360 and 570 ms after send. This can help TCP detect lost segments while limiting traffic on healthy connections. A Pong indicates transport progress only. Client sequence checks and PostgreSQL replay remain responsible for recovery. External timing includes application, network and client delays.
+
+Public match streams negotiate permessage-deflate with supporting clients. A small 2 KiB server history reuses common JSON fields across deliveries. Deflate level 1 and four concurrent zlib jobs per process limit CPU pressure. Replay pages starting more than 32 deliveries behind the tip bypass compression so bulk history does not monopolize zlib. Clients without the extension receive the same JSON in the same order. Keep private account responses and authentication tokens out of this public stream.
 
 ### Overdue browser deliveries
 
