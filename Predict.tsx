@@ -15,17 +15,20 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
   const [entries,rank]=useState<Entry[]>([])
   const [position,setPosition]=useState<{key:string,rank:number,delta:number}|null>(null)
   const [scope,select]=useState('match')
+  const [limit,expand]=useState(10)
+  const [issue,feedback]=useState('')
   const [loading,wait]=useState(true)
   const [sending,send]=useState(false)
   const [error,report]=useState('')
   const [retry,reload]=useState(0)
+  const ready=!loading||!!stats||!session
   const token=session?.token
   const url='/api/matches/demo/'
   const headers=token?{Authorization:'Bearer '+token}:undefined
   const chosen=picks.find(p=>p.cycle===window.cycle&&p.innings===window.innings&&p.over===window.over)
   useEffect(()=>{
     const abort=new AbortController()
-    const signal=abort.signal
+    const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(8000)])
     async function refresh(){
       report('')
       wait(true)
@@ -44,58 +47,65 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
         const me=rows.find(row=>row.userId===session?.user.id)
         const key=scope==='all'?scope:String(ball.cycle)
         setPosition(old=>me?{key,rank:me.rank,delta:old?.key===key?old.rank-me.rank:0}:null)
-      }catch{if(!signal.aborted)report('Could not refresh rankings and picks.')}
-      finally{if(!signal.aborted)wait(false)}
+      }catch{if(!abort.signal.aborted)report('Could not refresh rankings and picks.')}
+      finally{if(!abort.signal.aborted)wait(false)}
     }
     void refresh()
     return ()=>abort.abort()
   },[scope,token,revision,retry,ball.cycle])
   async function submit(bucket:Bucket){
     send(true)
-    report('')
+    feedback('')
     try{
       const r=await fetch(url+'predictions',{method:'POST',headers:{...headers,'Content-Type':'application/json'},
         body:JSON.stringify({...window,bucket}),signal:AbortSignal.timeout(8000)})
       if(r.status===401){expire();return}
       const result=await r.json()
-      if(!r.ok){report(result.error||'Pick failed.');return}
+      if(!r.ok){
+        if(result.code==='DUPLICATE')reload(n=>n+1)
+        feedback(result.error||'Pick failed.')
+        return
+      }
       store(old=>[result,...old.filter(p=>p.id!==result.id)].slice(0,40))
       reload(n=>n+1)
-    }catch{report('Could not confirm your pick. Refresh to check.')}
+    }catch{feedback('Could not confirm your pick. Refresh to check.')}
     finally{send(false)}
   }
-  return <><section className="panel predict" id="predict">
+  return <><section className="panel predict" id="predict" tabIndex={-1} aria-labelledby="pick-title">
     <div className="kicker"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" strokeWidth="2" fill="none">
       <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
     </svg> Over prediction <small>+10 pts</small></div>
-    <h3>Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
-    <small>Runs including extras · Locks on ball one</small>
-    <div className="options" role="group" aria-label="Predicted runs">{buckets.map(k=><button key={k} aria-pressed={(chosen?.bucket??selected)===k}
-      disabled={!live||loading||sending||!!chosen} onClick={()=>choose({...window,bucket:k})}>{k.replace('-','–')}</button>)}</div>
+    <h3 id="pick-title">Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
+    <small id="lock-rule">Includes extras · Locks on the first delivery</small>
+    {live&&!chosen&&<div className="pick-clock">{ball.ended||ball.legalBalls===ball.over*6?
+      'Next delivery locks this pick':(ball.over*6-ball.legalBalls)+' legal '+(ball.over*6-ball.legalBalls===1?'ball':'balls')+' left this over'}</div>}
+    <div className="options" role="group" aria-label="Predicted runs" aria-describedby="pick-title lock-rule">{buckets.map(k=><button key={k} aria-pressed={(chosen?.bucket??selected)===k}
+      disabled={!live||!ready||sending||!!chosen} onClick={()=>{feedback('');choose({...window,bucket:k})}}>{k.replace('-','–')}</button>)}</div>
     {chosen?<div className="locked" role="status">Pick locked · {chosen.bucket} runs</div>:
-      <button className="lock" disabled={!live||sending||loading||!!session&&!selected}
+      <button className="lock" disabled={!live||sending||!ready||!!session&&!selected}
         onClick={()=>session?selected&&submit(selected):signIn()}>
-        {!live?'Waiting for play…':sending?'Locking pick…':loading?'Checking picks…':!session?selected?'Sign in to confirm '+selected.replace('-','–'):'Sign in to predict':
+        {!live?'Waiting for play…':sending?'Locking pick…':!ready?'Checking picks…':!session?selected?'Sign in to confirm '+selected.replace('-','–'):'Sign in to predict':
           selected?'Lock '+selected.replace('-','–')+' runs':'Select a range'}
       </button>}
     <span role="status" className="sr">{selected&&!chosen?'Selected '+selected+' runs for over '+window.over:''}</span>
-    {error&&<div role="alert">{error} <button onClick={()=>reload(n=>n+1)}>Refresh</button></div>}
+    {(issue||error)&&<div role="alert">{issue||error} <button onClick={()=>{feedback('');reload(n=>n+1)}}>Refresh</button></div>}
     {session&&stats&&<MyPicks picks={picks} lockedId={chosen?.id} stats={stats}/>}
     <a className="jump" href="#ranks">Leaderboard ↓</a>
     <details className="rules"><summary>Scoring rules</summary><p>10 points for an exact pick, 3 for a neighboring range and 0 otherwise. Incomplete overs are void. Picks lock on the first delivery.</p></details>
   </section>
-  <section className="panel ranks" id="ranks">
+  <section className="panel ranks" id="ranks" tabIndex={-1} aria-label="Fan rankings">
     <h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>Leaderboard<a className="jump" href="#predict">Predict ↑</a></h3>
     <div className="options" role="group" aria-label="Ranking period">{['match','all'].map(s=><button key={s} aria-pressed={scope===s}
-      onClick={()=>select(s)}>{s==='match'?'This Match':'All Time'}</button>)}</div>
+      onClick={()=>{expand(10);select(s)}}>{s==='match'?'This Match':'All Time'}</button>)}</div>
     {!loading&&!error&&session&&<div className="personal-rank" role="status">
       {position?<><strong>Your rank #{position.rank}</strong>
         {position.delta!==0&&<span>{position.delta>0?'Up ':'Down '}{Math.abs(position.delta)}</span>}
         <b>{entries.find(e=>e.userId===session.user.id)?.points} pts</b></>:'Your rank appears after a scored pick.'}
     </div>}
-    {loading?'Updating…':error?null:!entries.length?<p className="emptyBoard">No scored picks yet.<small>Rankings update after a predicted over ends.</small></p>:
+    {loading?<div role="status">Updating…</div>:error?<button onClick={()=>reload(n=>n+1)}>Retry rankings</button>:!entries.length?<p className="emptyBoard">No scored picks yet.<small>Rankings update after a predicted over ends.</small></p>:
       <table aria-label="Leaderboard"><thead><tr><th>Rank · Fan</th><th>Picks</th><th>Exact</th><th>Pts</th></tr></thead>
-      <tbody>{entries.map(r=><tr key={r.userId} className={session?.user.id===r.userId?'mine':undefined}><th scope="row"><span className="rankno">{r.rank}</span> {r.name}{session?.user.id===r.userId?' (you)':''}</th>
+      <tbody>{entries.slice(0,limit).map(r=><tr key={r.userId} className={session?.user.id===r.userId?'mine':undefined}><th scope="row"><span className="rankno">{r.rank}</span> {r.name}{session?.user.id===r.userId?' (you)':''}</th>
         <td>{r.played}</td><td>{Math.round(100*r.exact/r.played)}%</td><td>{r.points}</td></tr>)}</tbody></table>}
+    {!loading&&!error&&entries.length>limit&&<button className="older" onClick={()=>expand(n=>n+10)}>Show more fans · {entries.length-limit} remaining</button>}
   </section></>
 }
