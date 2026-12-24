@@ -2,7 +2,23 @@ import {Voice} from './Voice.tsx'
 import React,{useState} from 'react'
 import type {Session} from './Account.tsx'
 
-type Reply={question:string,answer:string,source:string,cycle:number,innings:number,overs:string,throughSeq:number}
+import type {Evidence} from './evidence.ts'
+type Reply={id:number,question:string,answer:string,source:string,cycle:number,innings:number,overs:string,throughSeq:number,evidence?:Evidence}
+function Proof({proof}:{proof:Evidence}){
+  const [limit,show]=useState(6)
+  const {notes,deliveries}=proof
+  return <details className="proof">
+    <summary>View calculation</summary>
+    {notes.map(note=><div key={note}>{note}</div>)}
+    {deliveries.length?<><strong>Source deliveries · {deliveries.length}</strong>
+      <ol>{deliveries.slice(0,limit).map(b=><li key={b.seq}>
+        <small>#{b.seq} · Innings {b.innings} · {b.overs} ov</small>
+        <div>{b.name} · {b.dismissal??(b.bat+' off bat'+(b.extras?' + '+b.extras+' extras ('+b.event+')':''))}</div>
+      </li>)}</ol>
+      {limit<deliveries.length&&<button type="button" onClick={()=>show(limit+12)}>More deliveries ({deliveries.length-limit} left)</button>}
+    </>:<small>No matching deliveries in this snapshot.</small>}
+  </details>
+}
 const examples=['Who is the top scorer?','How many sixes?','Current partnership?','Who hit the most boundaries?']
 export function Ask({session,live,expire,visible=true}:{visible?:boolean,session:Session|null,live:boolean,expire:()=>void}){
   const [draft,write]=useState('')
@@ -29,7 +45,7 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
         return
       }
       if(!response.ok){report(data.error||'Could not answer. Please retry.');return}
-      save(old=>[{...data,question},...old.slice(0,9)])
+      save(old=>[{...data,question,id:(old[0]?.id??0)+1},...old.slice(0,9)])
       write('')
     }catch{report('Could not reach Ask the Match. Please retry.')}
     finally{wait(false)}
@@ -49,8 +65,9 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
     </form>
     {error&&<div role="alert">{error}</div>}
     <div role="status">{!live?'Waiting for the live feed…':busy?'Checking the scorecard…':''}</div>
-    <div aria-live="polite">{replies.map((r,i)=><p key={i}><small>{r.question}</small><br/>
+    <div aria-live="polite" aria-relevant="additions">{replies.map(r=><div className="reply" key={r.id}><p><small>{r.question}</small><br/>
       <b>{r.answer}</b><br/><small>Match {r.cycle} · Innings {r.innings} · {r.overs} ov · #{r.throughSeq}
-      {r.source==='unavailable'?' · Try a suggested question':r.source==='cloudflare'?' · AI + scorecard':' · Scorecard'}</small></p>)}</div>
+      {r.source==='unavailable'?' · Try a suggested question':r.source==='cloudflare'?' · AI + scorecard':' · Scorecard'}</small></p>
+      {r.evidence&&<Proof proof={r.evidence}/>}</div>)}</div>
   </div>
 }

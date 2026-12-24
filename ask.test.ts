@@ -160,3 +160,24 @@ test('spoken delivery windows include intervening extras and reject scope change
     assert.equal(grounded(q,'EXTRAS',rows).source,'unavailable',q)
   }
 })
+test('frozen evidence is scoped to the question and excluded on refusals and corrupt inputs',()=>{
+  const rows=match('6','Wd','Nb4','1','1','6','6','6','6','0','0','0','0','0')
+  const reply=grounded('Who is the top scorer?',null,rows)
+  const seq=reply.throughSeq
+  assert.ok(reply.evidence)
+  assert.ok(!reply.evidence.deliveries.some(b=>b.seq===2))
+  assert.equal(reply.evidence.deliveries.find(b=>b.seq===3)?.bat,4)
+  rows.push(next(rows.at(-1),'6'))
+  assert.ok(reply.evidence.deliveries.every(b=>b.seq<=seq!))
+  for(const q of ['What is the score?','Current partnership?','Most expensive over','Who hit the most boundaries?',
+    'Highest strike rate','Who reached 20 fastest?','Runs in the last 12 legal balls','How many sixes?','Wickets','Extras',
+    'How many fours?','Run rate','How many boundaries?']){
+    assert.ok(grounded(q,null,rows).evidence,q)
+  }
+  for(const q of ['Target','Required rate','Runs needed'])assert.ok(grounded(q,null,sample).evidence,q)
+  assert.equal(grounded('How fast was that ball?', 'TOP',rows).evidence,undefined)
+  assert.equal(grounded('Top scorer','TOP',[{...rows[0],bat:999}]).source,'unavailable')
+  const tied=grounded('Top scorer',null,match('1','1'))
+  assert.equal(tied.evidence?.deliveries.length,2)
+  assert.equal(tied.evidence?.notes.length,3)
+})

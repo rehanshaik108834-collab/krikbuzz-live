@@ -1,4 +1,5 @@
 import {answer,snapshot} from './workers.ts'
+import {evidence} from './evidence.ts'
 import {player} from './teams.ts'
 import type {Ball} from './score.ts'
 
@@ -94,6 +95,8 @@ export function grounded(question:string,label:string|null,history:Ball[]){
     const prev=rows[i-1]
     const reset=!prev||prev.ended
     return !('reconstructed' in b)&&b.batter!=null&&(!prev||b.seq===prev.seq+1)&&
+      b.added===b.bat+b.wide+b.noBall+b.bye+b.legBye&&b.legal===!(b.wide||b.noBall)&&
+      (b.innings===1?b.target===null:b.target===(reset?prev.runs+1:prev.target))&&
       b.innings===(reset?(prev?2:1):prev.innings)&&
       b.runs===(reset?0:prev.runs)+b.added&&
       b.legalBalls===(reset?0:prev.legalBalls)+Number(b.legal)&&
@@ -108,5 +111,6 @@ export function grounded(question:string,label:string|null,history:Ball[]){
     text=intent==='NEED'&&last.result?last.result:deliveryAnswer(intent,rows)??refusal
   }
   return {answer:text,source:text===refusal?'unavailable':source,
+    evidence:text===refusal?undefined:evidence(intent,rows),
     cycle:last?.cycle,throughSeq:last?.seq,innings:last?.innings,overs:last?.overs}
 }
