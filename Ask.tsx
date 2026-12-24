@@ -27,15 +27,16 @@ function Proof({proof}:{proof:Evidence}){
     </>:<small>No matching deliveries in this snapshot.</small>}
   </details>
 }
-const examples=['Who is the top scorer?','How many sixes?','Current partnership?','Who hit the most boundaries?']
+const examples=['Who is the top scorer?','How many sixes?','Current partnership?','Who hit the most boundaries?','Who are the current batsmen?','Who is the current bowler?','What is the dot-ball percentage?','How many runs does Delhi Kings need to win?']
 export function Ask({session,live,expire,visible=true}:{visible?:boolean,session:Session|null,live:boolean,expire:()=>void}){
   const [draft,write]=useState('')
+  const [listening,record]=useState(false)
   const [busy,wait]=useState(false)
   const [error,report]=useState('')
   const [remaining,quota]=useState<number>()
   const [replies,save]=useState<Reply[]>([])
   async function submit(question:string){
-    if(!question||busy||!live)return
+    if(!question||listening||busy||!live)return
     wait(true)
     report('')
     try{
@@ -61,14 +62,15 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
   return <div className="chat ask">
     <h2>Ask the Match</h2>
     <form onSubmit={e=>{e.preventDefault();void submit(draft.trim())}}>
-      <label htmlFor="question">Ask about the score, batting leader, boundaries or chase.</label>
-      <div><input id="question" disabled={busy} maxLength={240} value={draft}
+      <label htmlFor="question">Ask about players, the chase or scoring patterns.</label>
+      <div><input id="question" readOnly={listening} disabled={busy} maxLength={240} value={draft}
         placeholder="Who has the most runs?" onChange={e=>write(e.target.value)}/>
-        <button disabled={!live||busy||!draft.trim()}>Ask</button></div>
-      {visible&&live&&!busy&&<Voice write={write}/>}
+        <button disabled={!live||busy||listening||!draft.trim()}>Ask</button></div>
+      {visible&&live&&!busy&&<Voice write={write} active={record}/>}
       <small>Cloudflare AI may interpret your question. Figures come from the scorecard. Keep personal details private.</small>
-      <div className="suggestions">{examples.map(q=><button key={q} type="button"
-        disabled={!live||busy} onClick={()=>submit(q)}>{q}</button>)}</div>
+      <div className="suggestions">{examples.slice(0,2).map(q=><button key={q} type="button" disabled={!live||busy||listening} onClick={()=>submit(q)}>{q}</button>)}</div>
+      <details className="topics"><summary>More questions</summary><div className="suggestions">{examples.slice(2).map(q=><button key={q} type="button"
+        disabled={!live||busy||listening} onClick={()=>submit(q)}>{q}</button>)}</div></details>
       <small>{session?'Fans · 20':'Guests · 3'} questions per 10 minutes{remaining!=null?' · '+remaining+' left at last request':''}</small>
     </form>
     {error&&<div role="alert">{error}</div>}

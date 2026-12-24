@@ -13,8 +13,13 @@ try{
     window.SpeechRecognition=class {
       start(){
         if(window.denyVoice)this.onerror({error:'not-allowed'})
-        else this.onresult({results:[[{transcript:'Who is the top scorer?'}]]})
+        else {
+          if(!this.continuous||!this.interimResults)throw Error('Incomplete recognition mode')
+          window.mic=this
+          if(!window.resumed)this.onresult({results:[[{transcript:'Who'}]]})
+        }
       }
+      stop(){this.onend()}
       abort(){}
     }
   })
@@ -61,7 +66,27 @@ try{
     assert.ok(placement)
   }
   await button('Speak question').click()
-  assert.equal(await page.locator('#question').inputValue(),'Who is the top scorer?')
+  const input=page.locator('#question')
+  assert.equal(await input.inputValue(),'Who')
+  await page.evaluate(()=>{
+    window.mic.onresult({results:[[{transcript:'Who is'}],[{transcript:'the curr'}]]})
+    window.mic.onresult({results:[[{transcript:'Who is'}],[{transcript:'the current'}]]})
+    window.resumed=true
+    window.oldMic=window.mic
+    window.mic.onend()
+  })
+  await page.waitForFunction(()=>window.oldMic!==window.mic)
+  await page.waitForTimeout(850)
+  await page.evaluate(()=>window.mic.onresult({results:[[{transcript:'batsmen?'}]]}))
+  await button('Done').click()
+  assert.equal(await input.inputValue(),'Who is the current batsmen?')
+  await input.fill('Who are the current batsmen?')
+  await page.evaluate(()=>window.oldMic.onresult({results:[[{transcript:'stale'}]]}))
+  assert.equal(await input.inputValue(),'Who are the current batsmen?')
+  await button('Speak question').click()
+  await page.evaluate(()=>window.mic.onresult({results:[[{transcript:'Who is bowling?'}]]}))
+  await button('Speak question').waitFor({timeout:6000})
+  assert.equal(await input.inputValue(),'Who is bowling?')
   await page.evaluate(()=>{window.denyVoice=true})
   await button('Speak question').click()
   await page.getByText(/Microphone permission denied/).waitFor()
