@@ -52,9 +52,14 @@ for(const id of ['a','b']){
 const db=new pg.Client()
 await db.connect()
 console.log((await db.query('select source,count(*) from (select source from demo_captions order by seq desc limit 2048) recent group by source')).rows)
-for(const table of ['caption_budget','ask_budget']){
+const usageToday={}
+for(const table of ['caption_budget','ask_budget','chat_budget','summary_budget']){
   console.log(table,(await db.query('select day,used from '+table+' order by day desc limit 2')).rows)
+  const {rows:[row]}=await db.query("select used from "+table+" where day=(now() at time zone 'UTC')::date")
+  usageToday[table]=Number(row?.used??0)
 }
+const {rows:[coverage]}=await db.query("select count(*)::int as total,count(*) filter(where source='local')::int as local from (select source from demo_captions order by seq desc limit 2048) recent")
+console.log('AI_USAGE '+JSON.stringify({at:new Date().toISOString(),usageToday,coverage}))
 const {rows:[usage]}=await db.query(`
   select used, count(*) as deliveries from caption_budget
   join demo_balls on (to_timestamp((ball->>'generatedAt')::bigint/1000.0) at time zone 'UTC')::date=day
