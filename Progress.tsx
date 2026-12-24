@@ -20,11 +20,11 @@ export function Progress({rows}:{rows:Ball[]}){
     <div className="legend">{labels.map(label=><strong key={label}>{label}</strong>)}</div>
     <svg viewBox="0 0 320 130" aria-hidden="true">
       {[0,high/2,high].map(n=><g key={n}>
-        <path d={'M28 '+y(n)+'H304'} stroke="#dbe4f4"/>
+        <path d={'M28 '+y(n)+'H304'} stroke="#dbe3de"/>
         <text x="22" y={y(n)+4} textAnchor="end">{n}</text>
       </g>)}
       {[0,2,4,6,8,10].map(n=><text key={n} x={x(n*6)} y="124" textAnchor="middle">{n}</text>)}
-      {lines.map((line,i)=><polyline key={i} fill="none" stroke={i?'#ab2854':'#254ee0'} strokeWidth="2.6"
+      {lines.map((line,i)=><polyline key={i} fill="none" stroke={i?'#ab2854':'#075c47'} strokeWidth="2.6"
         strokeLinejoin="round" strokeDasharray={i?'6 2':undefined}
         points={'28,106 '+line.map(b=>x(b.legalBalls)+','+y(b.runs)).join(' ')}/>)}
       <path d={'M'+x(at)+' 5v104'} stroke="#162849" strokeDasharray="3 3"/>

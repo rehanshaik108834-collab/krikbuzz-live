@@ -93,9 +93,9 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
   return <><section className="panel predict" id="predict" tabIndex={-1} aria-labelledby="pick-title">
     <div className="kicker"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" strokeWidth="2" fill="none">
       <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
-    </svg> Over prediction <small>+10 pts</small></div>
-    <h3 id="pick-title" tabIndex={-1}>Predict over {window.over}<small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
-    <small id="lock-rule">Includes extras · Locks on the first delivery</small>
+    </svg> Your pick <small>+10 pts</small></div>
+    <h3 id="pick-title" tabIndex={-1}><span>Predict over {window.over}</span><small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h3>
+    <small id="lock-rule">Includes extras · Locks at first ball</small>
     {live&&!chosen&&<div className="pick-clock">{ball.ended||ball.legalBalls===ball.over*6?
       'Next delivery locks this pick':(ball.over*6-ball.legalBalls)+' legal '+(ball.over*6-ball.legalBalls===1?'ball':'balls')+' left this over'}</div>}
     <div className="options" role="group" aria-label="Predicted runs" aria-describedby="pick-title lock-rule">{buckets.map(k=><button key={k} aria-pressed={(chosen?.bucket??selected)===k}

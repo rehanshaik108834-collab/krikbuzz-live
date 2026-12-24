@@ -1,3 +1,4 @@
+import {Leather} from './Leather.tsx'
 import React,{useState} from 'react'
 import {scorecard} from './card.ts'
 import {teams,player} from './teams.ts'
@@ -23,15 +24,16 @@ export function Score({current,saved=false}:{current:Delivery[],saved?:boolean})
   const b=current.at(-1)!
   const c=scorecard(current).at(-1)!
   const over=current.filter(x=>x.innings===b.innings&&x.over===b.over)
+  const previous=current.findLast(x=>x.innings===1)
   const left=60-b.legalBalls
   const overRuns=c.overTotals.at(-1)?.runs??0
   const name=teams[2-b.innings].name
   return <section className="hero panel" aria-label={saved?'Saved score':'Live score'}>
-    <div className="sky">
+    <div className="sky"><Leather seq={b.seq} saved={saved}/>
       <div className="eyebrow">T10 <span> / </span> MATCH {b.cycle} <span> / </span> {b.innings===1?'1ST':'2ND'} INNINGS</div>
-      <h1><Crest innings={b.innings}/>{c.team} <small>vs {name}</small></h1>
+      <h1><Crest innings={b.innings}/>{c.team} <small>vs {name} {b.innings===2&&previous?previous.runs+'/'+previous.wickets:''}</small></h1>
       <span className="sr">{count(b.runs,'run')} for {count(b.wickets,'wicket')} after {count(Math.floor(b.legalBalls/6),'over')} and {count(b.legalBalls%6,'ball')}.</span>
-      <div className="total" aria-hidden="true">{b.runs}<span>/{b.wickets}</span><small>{b.overs} <span>/ 10 ov</span></small></div>
+      <div className="total" aria-hidden="true"><b key={b.seq}>{b.runs}<span>/{b.wickets}</span></b><small>{b.overs} <span>/ 10 ov</span></small></div>
       <div className="chase">{b.result|| (b.ended?'Innings complete':b.target?'Need '+(b.target-b.runs)+' from '+left+' ball'+(left===1?'':'s'):'Batting first')}
         <span>{b.target?'Target '+b.target:'CRR '+(b.rate?.toFixed(2)??'—')}</span>
         {b.target&&!b.ended&&left>0&&<span>RRR {((b.target-b.runs)*6/left).toFixed(2)}</span>}</div>
@@ -54,7 +56,7 @@ export function Row({b}:{b:Delivery}){
   const fallback=b.dismissal||(!b.legal?(b.wide?'Wide':'No-ball')+' · '+b.added+' total':
     b.bye?b.bye+' bye'+(b.bye===1?'':'s'):b.legBye?b.legBye+' leg bye'+(b.legBye===1?'':'s'):b.added===0?'Dot ball':b.added===1?'Single':b.added+' runs')
   return <article className={b.dismissal?'wicket-row':b.bat>=4?'boundary-row':undefined}><time>{b.overs}</time><Pip b={b}/><div><strong>{b.line||fallback}</strong>
-    <small>{bow?bow+' to '+bat+' · ':''}#{b.seq}</small></div><b>{b.runs}/{b.wickets}</b></article>
+    <small>{bow?bow+' to '+bat :''}<span className="sr"> · #{b.seq}</span></small></div><b>{b.runs}/{b.wickets}</b></article>
 }
 function boundary(b:Delivery,prev?:Delivery){
   return !prev||b.cycle!==prev.cycle||b.innings!==prev.innings||b.over!==prev.over

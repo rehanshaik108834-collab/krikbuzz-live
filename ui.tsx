@@ -12,6 +12,7 @@ import {Scorecard} from './Scorecard.tsx'
 import {Commentary,Recap,Score} from './MatchView.tsx'
 import {useMatch} from './useMatch.ts'
 import './style.css'
+import './studio.css'
 
 function Match(){
   const {centre,saved,reports,messages,update,revision,status,missed,dismiss,retry}=useMatch()
@@ -126,9 +127,7 @@ function Match(){
               <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>
                 {v!=='Ask'&&<svg className="navicon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d={v==='Commentary'?'M4 6h16M4 12h12M4 18h8':v==='Scorecard'?'M4 4h16v16H4zM4 10h16M10 10v10':'M5 4h14q2 0 2 2v10q0 2-2 2h-9l-5 3v-3q-2 0-2-2V6q0-2 2-2M8 10h8M8 14h4'}/>
-                </svg>}{v==='Ask'&&<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-                <path d="M10 2Q11 11 20 12Q11 13 10 22Q9 13 0 12Q9 11 10 2M19 0Q20 4 24 5Q20 6 19 10Q18 6 14 5Q18 4 19 0"/>
-              </svg>}{v}</button>)}</nav>
+                </svg>}{v==='Ask'&&<svg aria-hidden='true' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9a3 3 0 1 1 4 3l-1 2m0 2v2'/></svg>}{v}</button>)}</nav>
             <div className="view" hidden={view!=='Fan chat'}><FanChat signIn={signIn} key={id} session={session} live={live} messages={messages} update={update} expire={expire}/></div>
             <div className="view" hidden={view!=='Ask'}><Ask visible={view==='Ask'} key={id} session={session} live={live} expire={expire}/></div>
             {view==='Scorecard'&&<Scorecard current={centre.current}/>}
