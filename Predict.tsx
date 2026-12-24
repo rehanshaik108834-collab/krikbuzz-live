@@ -22,7 +22,8 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
   const [sending,send]=useState(false)
   const [error,report]=useState('')
   const [retry,reload]=useState(0)
-  const ready=!loading||!!stats||!session
+  const [historyError,setHistoryError]=useState(false)
+  const ready=!!stats||!session
   const token=session?.token
   const url='/api/matches/demo/'
   const headers=token?{Authorization:'Bearer '+token}:undefined
@@ -34,26 +35,40 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
       report('')
       wait(true)
       try{
-        const [board,mine]=await Promise.all([
-          fetch(url+'leaderboard?scope='+scope,{signal}),
-          token?fetch(url+'predictions/me',{signal,headers}):null])
-        if(mine?.status===401){if(!signal.aborted)expire();return}
-        if(!board.ok||mine&&!mine.ok)throw Error()
+        const board=await fetch(url+'leaderboard?scope='+scope,{signal})
+        if(!board.ok)throw Error()
         const rows:Entry[]=(await board.json()).leaderboard
-        const history=mine?await mine.json():null
         if(signal.aborted)return
         rank(rows)
-        store(history?.predictions??[])
-        setStats(history?.stats??null)
         const me=rows.find(row=>row.userId===session?.user.id)
         const key=scope==='all'?scope:String(ball.cycle)
         setPosition(old=>me?{key,rank:me.rank,delta:old?.key===key?old.rank-me.rank:0}:null)
-      }catch{if(!abort.signal.aborted)report('Could not refresh rankings and picks.')}
+      }catch{if(!abort.signal.aborted)report('Could not refresh rankings.')}
       finally{if(!abort.signal.aborted)wait(false)}
     }
     void refresh()
     return ()=>abort.abort()
   },[scope,token,revision,retry,ball.cycle])
+  // Keep private results independent of the selected leaderboard and its availability.
+  useEffect(()=>{
+    if(!token)return
+    const abort=new AbortController()
+    const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(8000)])
+    async function refreshPicks(){
+      try{
+        const response=await fetch(url+'predictions/me',{signal,headers})
+        if(response.status===401){if(!signal.aborted)expire();return}
+        if(!response.ok)throw Error()
+        const history=await response.json()
+        if(signal.aborted)return
+        store(history.predictions)
+        setStats(history.stats)
+        setHistoryError(false)
+      }catch{if(!abort.signal.aborted)setHistoryError(true)}
+    }
+    void refreshPicks()
+    return ()=>abort.abort()
+  },[token,revision,retry,ball.cycle])
   async function submit(bucket:Bucket){
     const title=document.getElementById('pick-title')
     if(document.activeElement?.classList.contains('lock'))title?.focus({preventScroll:true})
@@ -88,11 +103,11 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
     {chosen?<div className="locked">Pick locked · {chosen.bucket} runs</div>:
       <button className="lock" disabled={!live||sending||!ready||!!session&&!selected}
         onClick={()=>session?selected&&submit(selected):signIn()}>
-        {!live?'Waiting for play…':sending?'Locking pick…':!ready?'Checking picks…':!session?selected?'Sign in to confirm '+selected.replace('-','–'):'Sign in to predict':
+        {!live?'Waiting for play…':sending?'Locking pick…':!ready?historyError?'Picks unavailable':'Checking picks…':!session?selected?'Sign in to confirm '+selected.replace('-','–'):'Sign in to predict':
           selected?'Lock '+selected.replace('-','–')+' runs':'Select a range'}
       </button>}
     <span role="status" className="sr">{selected&&!chosen?'Selected '+selected+' runs for over '+window.over:notice}</span>
-    {(issue||error)&&<div role="alert">{issue||error} <button onClick={()=>{feedback('');reload(n=>n+1)}}>Refresh</button></div>}
+    {(issue||historyError)&&<div role="alert">{issue||'Could not refresh your picks.'} <button onClick={()=>{feedback('');reload(n=>n+1)}}>Refresh</button></div>}
     {session&&stats&&<MyPicks picks={picks} lockedId={chosen?.id} stats={stats}/>}
     <a className="jump" href="#ranks">Leaderboard ↓</a>
     <details className="rules"><summary>Scoring rules</summary><p>10 points for an exact pick, 3 for a neighboring range and 0 otherwise. Incomplete overs are void. Picks lock on the first delivery.</p></details>
@@ -106,7 +121,7 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
         {position.delta!==0&&<span>{position.delta>0?'Up ':'Down '}{Math.abs(position.delta)}</span>}
         <b>{entries.find(e=>e.userId===session.user.id)?.points} pts</b></>:'Your rank appears after a scored pick.'}
     </div>}
-    {loading?<div role="status">Updating…</div>:error?<button onClick={()=>reload(n=>n+1)}>Retry rankings</button>:!entries.length?<p className="emptyBoard">No scored picks yet.<small>Rankings update after a predicted over ends.</small></p>:
+    {loading?<div role="status">Updating…</div>:error?<div role="alert">{error} <button onClick={()=>reload(n=>n+1)}>Retry rankings</button></div>:!entries.length?<p className="emptyBoard">No scored picks yet.<small>Rankings update after a predicted over ends.</small></p>:
       <table aria-label="Leaderboard"><thead><tr><th>Rank · Fan</th><th>Picks</th><th>Exact</th><th>Pts</th></tr></thead>
       <tbody>{entries.slice(0,limit).map(r=><tr key={r.userId} className={session?.user.id===r.userId?'mine':undefined}><th scope="row"><span className="rankno">{r.rank}</span> {r.name}{session?.user.id===r.userId?' (you)':''}</th>
         <td>{r.played}</td><td>{Math.round(100*r.exact/r.played)}%</td><td>{r.points}</td></tr>)}</tbody></table>}
