@@ -429,3 +429,34 @@ The public match centre now includes frozen calculation trails, deterministic ca
 | Sustained compressed reconnect | 3,000 | 313 ms | 440 ms | 1,383 ms | 1 |
 
 The repeat failed on three receipts for #68924 and one for #68949. All five windows combined passed ordered replay and storage checks. All 250 first live receipts passed, but only 6,995 of 7,000 live receipts met the one-second limit. The earlier passing release does not override this failure. The subsequent interval check from #68761 through #68999 found zero intervals over three seconds and a maximum of 2,509 ms. No transport policy changed in Phase 17.
+## Edge retry floor · 24 December 2026 IST · e098242
+
+Phase 17 had five late receipts among 7,000. A new baseline before this release passed 1,200/1,200 at a maximum of 550 ms. The variation on the unchanged link means the historical cause is uncertain. To isolate retransmission timing we added an 810 ms complete packet interruption to the disposable local test. The delayed mode adds 20 ms each way even while establishing connections. The table reports the slowest receipt of 50 in the 810 ms case. All configurations kept thin-stream linear timeouts enabled.
+
+| Minimum retry | Loopback | With 40 ms round trip added |
+|---|---:|---:|
+| 200 ms | 1,017 ms | 1,081 ms |
+| 140 ms | 954 ms | 1,020 ms |
+| 120 ms | 945 ms | 1,002 ms |
+| 100 ms | 1,021–1,026 ms | 976–984 ms |
+| 115 ms | 935 ms | 1,001 ms |
+| 112 ms | 932 ms | 985 ms |
+
+Six further strict runs at 112 ms passed 1,500/1,500 receipts across 0/250/450/650/810 ms outages. Worst times were 932/934/935 ms on loopback and 992/994/995 ms with delay. These trials are specific to the fixture and have little margin at the longest outage. The edge setting was confirmed on the running container after release. No changes to the application payload, simulator, thresholds or measurement start were made. Type checking and all 92 automated tests passed.
+
+| Public 50-client window | Live receipts | First live max | p99 | Worst upper estimate | Late |
+|---|---:|---:|---:|---:|---:|
+| Windows compressed reconnect | 800 | 294 ms | 442 ms | 702 ms | 0 |
+| Windows plain | 800 | 289 ms | 289 ms | 292 ms | 0 |
+| Windows compressed | 1,200 | 173 ms | 356 ms | 421 ms | 0 |
+| Windows sustained reconnect | 3,000 | 301 ms | 380 ms | 415 ms | 0 |
+| Singapore sustained reconnect | 3,000 | 331 ms | 331 ms | 339 ms | 0 |
+| Linux compressed reconnect | 800 | 290 ms | 290 ms | 334 ms | 0 |
+| Linux plain | 800 | 288 ms | 288 ms | 738 ms | 0 |
+| Linux compressed | 1,200 | 359 ms | 306 ms | 359 ms | 0 |
+| Linux sustained reconnect | 3,000 | 292 ms | 817 ms | 829 ms | 0 |
+| Windows 120-ball reconnect | 6,000 | 301 ms | 375 ms | 472 ms | 0 |
+
+All ten post-release windows passed the one-second check for 20,600/20,600 receipts, including all 500 first live receipts. Each compared ordered live streams against replay and stored HTTP history. The extra five-minute window used `node probe.ts https://krikbuzz-13-205-161-132.sslip.io 120 --two-hubs --require-compression --reconnect`. Sequence numbers 72078–72130 were measured simultaneously by two groups of 50 in the Windows and Singapore sustained windows. Linux and Windows share a workstation connection. The independent Singapore probe used AWS Free Plan credits and its temporary resources were removed.
+
+Synchronization took 258–1,131 ms on Windows, 289–1,039 ms on Linux and 4,324 ms in Singapore. This includes any initial history and is separate from the live deadline. Public intervals from #72017 through #72397 peaked at 2,503 ms. Separate reconnect and A-to-B handoff checks recovered three missed balls each. At final verification both Redis subscriptions were up. The edge reported 1,943 retransmitted segments, 223 timeouts, one spurious retry timeout and one timeout abort across all traffic since restart. No measured client failed. The aggregate counters cannot attribute individual events to a connection or prove loss-free operation. The successful windows do not guarantee latency over an arbitrary network.

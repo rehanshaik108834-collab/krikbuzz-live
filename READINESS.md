@@ -2,9 +2,13 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
+## Latest WebSocket verification
+
+Release e098242 passed ten public 50-client windows, including a five-minute run and an independent Singapore test. All 20,600 live receipts arrived within 829 ms. See [the retry experiment and release evidence](RELEASE.md) for the timing boundary, earlier failures and limitations. Repeat the suite before submission.
+
 ## Phase 17 verification
 
-The calculation trails, catch-up highlights and prediction breakdowns are deployed. See [Phase 17 release evidence](RELEASE.md) and the [AI evaluation](benchmarks/QUALITY.md). All 92 automated tests and five database integration suites passed. The external WebSocket timing gate remains open with five late upper estimates among 7,000 live receipts. The latest physical-device checks predate the redesign. The repository still needs genuine work on two further dates and an authorized push.
+The calculation trails, catch-up highlights and prediction breakdowns are deployed. See [Phase 17 release evidence](RELEASE.md) and the [AI evaluation](benchmarks/QUALITY.md). All 92 automated tests and five database integration suites passed. Before the retry change, five upper estimates among 7,000 live receipts exceeded the deadline. The latest physical-device checks predate the redesign. The repository still needs genuine work on two further dates and an authorized push.
 
 ## Phase 12 verification
 
