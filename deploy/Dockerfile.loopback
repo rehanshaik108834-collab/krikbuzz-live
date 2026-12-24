@@ -1,0 +1,9 @@
+# Build locally from the application image. This is never a production service.
+ARG APP_IMAGE=kb-g1-web:latest
+FROM ${APP_IMAGE}
+USER root
+RUN apt-get update -qq && apt-get install -y --no-install-recommends iproute2
+WORKDIR /app
+COPY fanout.ts ./
+COPY deploy/loopback-test.ts ./deploy/
+CMD ["node","deploy/loopback-test.ts"]
