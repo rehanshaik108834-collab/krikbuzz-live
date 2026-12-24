@@ -23,6 +23,8 @@ These steps require no cloud credentials. To exercise the public demo as its ope
 
 The runner builds two local browser images. It runs checks sequentially, including timing tests at the end. Keep the machine awake and avoid concurrent network loads. Inspect the console for measurements. After each step, `reports/<UTC timestamp>/report.md` and `results.json` record the runner's Git revision, mode, status and duration. These files are ignored by Git. Verify the deployed revision separately. Pending steps mean the run is incomplete. A failure, timeout or missing executable makes the overall command fail even if later steps pass. Preserve failed evidence alongside reruns.
 
+The timing step also writes `timing.log` beside the report, including each window, clock bounds and any late receipt diagnostics. Keep raw logs private and publish reviewed summaries.
+
 ## What each result proves
 
 | Area | Implementation | Evidence and limits |

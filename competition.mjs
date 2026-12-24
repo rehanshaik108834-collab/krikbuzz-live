@@ -39,6 +39,12 @@ export function plan(full){
   ]
 }
 
+export function diagnostics(args,output,failed){
+  // Preserve every window and clock bound, including the earliest outlier.
+  if(args[0]==='latency-suite.mjs'||args[0]==='probe.ts')return output
+  return output.slice(failed?-1600:-800)
+}
+
 export function execute(steps,run,record){
   const results=[]
   for(const step of steps){
@@ -69,8 +75,11 @@ function main(){
     const result=spawnSync(cmd,args,{env,encoding:'utf8',input:file?read(file):undefined,
       timeout:build?600000:args[0]==='latency-suite.mjs'?1020000:240000,maxBuffer:8*1024*1024})
     const output=[result.stdout,result.stderr,result.error?.message].filter(Boolean).join('\n')
-    if(result.status!==0||result.error)console.error(output.slice(-1600))
-    else if(!build)console.log(output.slice(-800))
+    const failed=result.status!==0||Boolean(result.error)
+    const detail=diagnostics(args,output,failed)
+    if(args[0]==='latency-suite.mjs'||args[0]==='probe.ts')writeFileSync(dir+'/timing.log',detail)
+    if(failed)console.error(detail)
+    else if(!build)console.log(detail)
     return result
   }
   const passed=execute(steps,run,(item,results)=>{

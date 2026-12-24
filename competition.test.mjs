@@ -1,7 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {execute,plan} from './competition.mjs'
+import {diagnostics,execute,plan} from './competition.mjs'
 import {existsSync} from 'node:fs'
+
+test('timing logs preserve early receipt bounds in both modes even after a failure',()=>{
+  const data='lateReceipt: first\n'+'x'.repeat(4000)+'\nlast window'
+  for(const full of [true,false])for(const failed of [true,false]){
+    assert.equal(diagnostics(plan(full).at(-1)[2],data,failed),data)
+  }
+  assert.equal(diagnostics(['verify.ts'],data,false).length,800)
+})
 
 test('one failure, timeout or spawn error fails the suite without skipping the next check',()=>{
   for(const bad of [{status:1},{status:null,signal:'SIGTERM'},{status:0,error:new Error('failed')},null]){
