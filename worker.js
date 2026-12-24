@@ -2,7 +2,9 @@
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(version)
-    await cache.addAll(files.map(path=>new Request(path,{cache:'reload'})))
+    // Vite's content hashes change on edits. Reuse those downloads when
+    // available while explicitly refreshing the HTML and unversioned files.
+    await cache.addAll(files.map(path=>new Request(path,{cache:path.startsWith('/assets/')?'default':'reload'})))
     await self.skipWaiting()
   })())
 })

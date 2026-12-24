@@ -13,7 +13,8 @@ function worker(){
     location:{origin:'https://demo.test'}
   }
   const env={self:scope,version:'test',files:['/','/assets/a.js'],URL,AbortSignal,
-    Request:class {},caches:{open:async()=>cache},fetch:async()=>new Response('latest')}
+    Request:class {constructor(path:string,init:RequestInit){requests.push([path,init.cache!])}},caches:{open:async()=>cache},fetch:async()=>new Response('latest')}
+  const requests:string[][]=[]
   runInNewContext(readFileSync('worker.js','utf8'),env)
   function request(path:string){
     let response:Promise<Response>|undefined
@@ -26,12 +27,13 @@ function worker(){
     events.install({waitUntil:(p:Promise<void>)=>{done=p}})
     return done!
   }
-  return {actions,env,request,cache,install}
+  return {actions,env,request,cache,install,requests}
 }
 
 test('only a completed precache may replace the working app',async()=>{
   const w=worker()
   await w.install()
+  assert.deepEqual(w.requests,[['/','reload'],['/assets/a.js','default']])
   assert.deepEqual(w.actions,['cached','activate'])
   const interrupted=worker()
   interrupted.cache.addAll=async()=>{throw Error('interrupted')}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {next,type Ball} from './score.ts'
-import {checkpoint,recovery,summarize,catchupMoment} from './recovery.ts'
+import {checkpoint,recovery,summarize,catchupMoment,unpack} from './recovery.ts'
 const balls:Ball[]=[]
 for(const event of ['0','4','Wd','W','1','2'])balls.push(next(balls.at(-1),event))
 
@@ -66,4 +66,17 @@ test('catch-up rates count extras and avoid comparing across innings',()=>{
   const recap=catchupMoment([...rows,end],rows)!
   assert.equal(recap.moment.seq,end.seq)
   assert.equal(recap.chase,undefined)
+})
+test('compact startup keeps two innings separate from the newest-first commentary window',()=>{
+  const deliveries:Ball[]=[]
+  for(let i=0;i<123;i++)deliveries.push(next(deliveries.at(-1),'1'))
+  const lines={121:'First ball'}
+  const start=unpack({deliveries,lines})
+  assert.deepEqual(start.current,deliveries.slice(120))
+  assert.equal(start.recent.length,100)
+  assert.equal(start.recent[2].line,'First ball')
+  assert.equal(start.recent.at(-1)!.seq,24)
+  assert.equal(unpack(start),start)
+  assert.equal(unpack({deliveries:deliveries.slice(0,110),lines}).current.length,110)
+  assert.throws(()=>unpack({deliveries:deliveries.filter(b=>b.seq!==84),lines}))
 })

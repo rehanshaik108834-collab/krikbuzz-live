@@ -1,7 +1,7 @@
 import type {Summary} from './innings.ts'
 import {loadSaved,persistScore} from './offline.ts'
 import {useEffect,useState} from 'react'
-import {checkpoint,recovery,catchupMoment,type Centre,type Delivery} from './recovery.ts'
+import {checkpoint,recovery,catchupMoment,unpack,type Centre,type Delivery} from './recovery.ts'
 import {mergeChat} from './chatHistory.ts'
 import type {Message} from './chat.ts'
 
@@ -49,11 +49,11 @@ export function useMatch(){
       heartbeat()
       try{
         if(!navigator.onLine)return reconnect()
-        const response=await fetch('/api/matches/demo/centre',{signal:controller.signal,cache:'no-store'})
+        const response=await fetch('/api/matches/demo/centre?compact=1',{signal:controller.signal,cache:'no-store'})
         if(!response.ok)throw Error()
         const stamp=Number(response.headers.get("X-Server-Time-Ms"))
         const received=performance.now()
-        const snapshot:Centre=await response.json()
+        const snapshot=unpack(await response.json())
         if(stopped||closed)return
         const end=snapshot.current.at(-1)!.seq
         const from=checkpoint(confirmed,end)

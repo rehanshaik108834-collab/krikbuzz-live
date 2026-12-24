@@ -155,9 +155,18 @@ async function batch(after:number,end:number):Promise<Ball[]>{
   const rows=await readers.query('select ball from demo_balls where seq>$1 and seq<=$2 order by seq limit 256',[after,end])
   return rows.rows.map(r=>r.ball)
 }
-app.get('/api/matches/demo/centre',async(_,res)=>{
+app.get('/api/matches/demo/centre',async(req,res)=>{
   const end=head!.seq
   const current=history.slice()
+  if(req.query.compact==='1'){
+    // Snapshot before yielding. The current match is already in memory.
+    const first=current[0].seq,after=Math.max(0,end-100)
+    const older=first>after+1?await batch(after,first-1):[]
+    const deliveries=older.concat(current)
+    const lines=Object.fromEntries(deliveries.slice(-100).map(b=>[b.seq,recent.get(b.seq)?.line]))
+    res.set('X-Server-Time-Ms',String(Date.now())).set('Cache-Control','no-store').json({deliveries,lines})
+    return
+  }
   const deliveries=await batch(Math.max(0,end-100),end)
   res.set('X-Server-Time-Ms',String(Date.now())).set('Cache-Control','no-store').json({current,recent:deliveries.reverse().map(b=>({...b,line:recent.get(b.seq)?.line}))})
 })
@@ -195,6 +204,7 @@ const apiFailure:express.ErrorRequestHandler=(error,_,res,next)=>{
   res.status(status).json({error:status===503?'Service temporarily unavailable.':'Invalid request body.'})
 }
 app.use('/api',apiFailure)
+app.use('/assets',express.static('dist/assets',{immutable:true,maxAge:'1y'}))
 app.use(express.static('dist'))
 if(sockets)attach(sockets,live,()=>head!.seq,batch,recent)
 http.listen(8080,()=>console.log('demo ready at',head!.seq))

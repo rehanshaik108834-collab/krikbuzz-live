@@ -2,6 +2,15 @@ import type {Ball} from './score.ts'
 
 export type Delivery=Ball & {line?:string}
 export type Centre={current:Delivery[],recent:Delivery[]}
+type Compact={deliveries:Ball[],lines:Record<number,string>}
+export function unpack(snapshot:Centre|Compact):Centre{
+  if('current' in snapshot)return snapshot
+  const {deliveries,lines}=snapshot
+  const last=deliveries.at(-1)
+  if(!last||deliveries.some((b,i)=>i>0&&deliveries[i-1].seq+1!==b.seq))throw Error('Incomplete match snapshot')
+  return {current:deliveries.filter(b=>b.cycle===last.cycle),
+    recent:deliveries.slice(-100).reverse().map(b=>({...b,line:lines[b.seq]}))}
+}
 export function checkpoint(raw:string|null,end:number){
   const n=Number(raw)
   return Number.isSafeInteger(n)&&n>0&&n<=end?n:end
