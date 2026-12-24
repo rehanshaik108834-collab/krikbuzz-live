@@ -40,7 +40,10 @@ try{
   assert.doesNotMatch(await page.getByRole('log').innerText(),/worthless idiot/)
   await page.locator('nav button').filter({hasText:'Ask'}).click()
   await button('Who is the top scorer?').click()
-  await page.getByText(/Top score in this match/).waitFor()
+  const visible=page.locator('.ask .reply b').first()
+  await visible.waitFor()
+  assert.match(await visible.innerText(),/Top score in this match/)
+  assert.ok((await page.locator('.ask > [role=status][aria-live=polite]').textContent()).includes(await visible.innerText()))
   const signOut=async()=>{
     await button('Match visitor').click()
     assert.equal(await dialog.getByText('Ensure running').count(),0)
