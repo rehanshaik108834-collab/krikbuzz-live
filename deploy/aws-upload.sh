@@ -8,6 +8,21 @@ ssh-keyscan -T 12 -t ed25519 "$ip" > /tmp/known_hosts
 actual=$(ssh-keygen -lf /tmp/known_hosts | awk '{print $2}')
 [[ $actual == "$fingerprint" ]] || { echo 'Unexpected SSH host key'; exit 1; }
 opts=(-i /keys/demo -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/tmp/known_hosts)
+if [[ $revision == verify-timer ]]; then
+  ssh -T "${opts[@]}" "ubuntu@$ip" 'sudo -n bash -se' <<'CHECK'
+systemctl is-active krikbuzz-backup.timer
+systemctl show krikbuzz-backup.timer -p NextElapseUSecRealtime
+systemctl start krikbuzz-backup.service
+systemctl show krikbuzz-backup.service -p Result
+cd /opt/krikbuzz/backups
+latest=$(find . -maxdepth 1 -type d -name 'verified-*' | sort | tail -1)
+test -n "$latest"
+cd "$latest"
+stat -c '%a %U %s %n' demo.dump
+sha256sum -c SHA256SUMS
+CHECK
+  exit
+fi
 if [[ $revision == backup ]]; then
   ssh -T "${opts[@]}" "ubuntu@$ip" "sudo -n bash -s" < /deploy/backup.sh
   exit

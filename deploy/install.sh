@@ -32,3 +32,9 @@ compose=(docker compose -p krikbuzz --env-file ../runtime.tmp -f compose.yaml -f
 mv ../runtime.tmp ../runtime.env
 ln -sfn "$release" ../current
 curl --retry 15 --retry-all-errors --retry-delay 5 --max-time 10 -fsS "https://$host/api/health"
+# The verified archive remains private on the existing VM.
+install -m 0644 deploy/krikbuzz-backup.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now krikbuzz-backup.timer
+systemctl show krikbuzz-backup.timer -p NextElapseUSecRealtime
+systemctl is-active krikbuzz-backup.timer

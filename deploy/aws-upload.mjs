@@ -34,7 +34,7 @@ export async function upload(args,revision,input){
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  assert.ok(['--probe','--admin-check','--hub-status','--backup'].includes(process.argv[2]))
+  assert.ok(['--probe','--admin-check','--hub-status','--backup','--verify-timer'].includes(process.argv[2]))
   await upload(['run','--rm','-i','--mount','type=bind,source='+resolve('deploy')+',target=/deploy,readonly'],
-    process.argv[2].slice(2),['--hub-status','--backup'].includes(process.argv[2])?'':readFileSync(process.argv[2]==='--probe'?'probe.ts':'deploy/admin-check.mjs'))
+    process.argv[2].slice(2),['--hub-status','--backup','--verify-timer'].includes(process.argv[2])?'':readFileSync(process.argv[2]==='--probe'?'probe.ts':'deploy/admin-check.mjs'))
 }

@@ -1,0 +1,11 @@
+[Unit]
+Description=Krikbuzz verified PostgreSQL backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+Nice=15
+TimeoutStartSec=30min
+ExecStart=/bin/bash /opt/krikbuzz/current/deploy/backup.sh
