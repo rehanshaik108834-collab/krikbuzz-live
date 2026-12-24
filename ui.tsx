@@ -1,7 +1,7 @@
 import {InningsReview} from './InningsReview.tsx'
 import {Alerts} from './Alerts.tsx'
 import {Install} from './Install.tsx'
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Account,type Session} from './Account.tsx'
 import type {Bucket,Window} from './prediction.ts'
@@ -64,16 +64,22 @@ function Match(){
   },[updateReady,session,opened,draft])
   const dialog=useRef<HTMLDialogElement>(null)
   const returnToPick=useRef(false)
-  const signIn=()=>{
-    returnToPick.current=!!document.activeElement?.closest('#predict')
+  const showAccount=(fromPick=false)=>{
+    returnToPick.current=fromPick
     open(true)
     dialog.current?.showModal()
   }
-  function closeAccount(){
-    open(false)
-    if(returnToPick.current)document.getElementById('predict')?.focus()
-    returnToPick.current=false
-  }
+  const signIn=()=>showAccount()
+  // The signed-in panel replaces the guest panel. Focus only after it mounts.
+  useLayoutEffect(()=>{
+    if(opened)return
+    dialog.current?.close()
+    if(returnToPick.current){
+      const target=document.getElementById('predict')??document.getElementById('match')
+      target?.focus()
+      returnToPick.current=false
+    }
+  },[opened])
   const expire=()=>{choose(null);save(null);signIn()}
   const ball=centre?.current.at(-1)
   const live=status==='Live'
@@ -98,9 +104,9 @@ function Match(){
       </button>
       <button disabled={offline} className="login" onClick={signIn} aria-haspopup="dialog">{session?.user.name||'Sign in'}</button>
     </div></header>
-    <dialog ref={dialog} onClose={closeAccount} aria-label="Fan account">
+    <dialog ref={dialog} onClose={()=>open(false)} aria-label="Fan account">
       <div className="dialogTitle">Fan account<button aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button></div>
-      {opened&&<Account key={id} session={session} save={s=>{if(!s)choose(null);save(s);dialog.current?.close()}}/>}
+      {opened&&<Account key={id} session={session} save={s=>{if(!s)choose(null);save(s);open(false)}}/>}
     </dialog>
     <section id="device" className="wrap" hidden={!tools} aria-label="Match on this device">
       <Install saved={saved}><Alerts session={session} signIn={signIn} live={live}/></Install>
@@ -130,7 +136,7 @@ function Match(){
           </section>
         </div>
         <aside className="rail" aria-label="Fan competition">
-          {cached?<div className="panel waiting">Predictions and rankings resume when connected.</div>:<Predict draft={draft} choose={choose} key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={signIn}/> }
+          {cached?<div className="panel waiting">Predictions and rankings resume when connected.</div>:<Predict draft={draft} choose={choose} key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={()=>showAccount(true)}/> }
         </aside>
       </div>:<div className="panel waiting" role="status">{offline?'No saved match yet. Connect once to save the scorecard.':'Connecting to the live match…'}</div>}
       {ball&&<a className="back" href="#match">Back to score ↑</a>}
