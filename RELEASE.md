@@ -496,3 +496,17 @@ One Lighthouse run per version. Blocking time and transferred bytes increased in
 
 Keyboard, focus, reduced motion and four views at eight widths passed. Axe reported zero violations across ten combinations. For incomplete contrast checks, seven solid foreground/background pairs from studio.css were checked separately using relative luminance. Primary, muted and accent on paper measured 13.21, 5.57 and 7.28 to one. White on ink measured 14.48, the match label and lime on the hero base measured 9.17 and 13.02, and small player text on its panel measured 8.20. Gradients, live animation frames, screen-reader announcements and real-device permissions still need human review.
 The first full public suite passed 21 of 22 steps. All four timing windows delivered and replayed correctly, but two later receipts in the 24-ball compressed window had upper bounds above 1,000 ms (maximum 1,024 ms). The 60-ball reconnect window subsequently passed with a maximum of 655 ms. The runner truncated earlier per-receipt diagnostics, so the precise cause cannot be inferred. This remains a failed run. Subsequent runs retain the full timing log.
+### Full repeat with runner 5ac6734
+
+All 22 checks passed on the same deployed application (0f7117d). The change between runs preserved diagnostics and did not change transport settings, thresholds or the start of measurement. The first failure remains unresolved. This repeat demonstrates an on-time sample, without guaranteeing every network path will meet the deadline.
+
+| 50-client window | Timed receipts | First live max | p99 | Maximum upper bound | Late |
+|---|---:|---:|---:|---:|---:|
+| 16 balls, compressed reconnect | 800 | 297 ms | 359 ms | 424 ms | 0 |
+| 16 balls, plain | 800 | 295 ms | 294 ms | 300 ms | 0 |
+| 24 balls, compressed | 1,200 | 298 ms | 297 ms | 321 ms | 0 |
+| 60 balls, compressed reconnect | 3,000 | 297 ms | 297 ms | 409 ms | 0 |
+
+All 5,800 timed receipts matched, with replay compared against HTTP history. Lighthouse repeated at 100 performance and 100 accessibility, LCP 1,838 ms, TBT 42 ms and CLS 0.0050. The second caption sample generated and replayed 12 of 12, with median patch delay 1,043 ms and maximum 16,100 ms. Fans saw the corresponding balls before these asynchronous patches. No missing commentary was observed in either live sample.
+
+The final suite included 96 automated tests. The initial offline redacted history scan covered 231 commits with no matches. The AWS and GitHub workflows remain separate. This deployment did not publish the local commits.

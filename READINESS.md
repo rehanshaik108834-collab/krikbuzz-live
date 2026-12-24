@@ -2,7 +2,13 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
-## Latest WebSocket verification
+## Phase 18 · current deployment
+
+[Public release 0f7117d](RELEASE.md#phase-18) passed all 22 checks on the second full run, including 5,800 timed receipts across two hubs with a maximum of 424 ms. The first run failed two receipt bounds, up to 1,024 ms. The repeat used the same deployment and stricter log retention. Keep this risk visible during evaluation. One asynchronous commentary patch took 16.1 seconds.
+
+Use the [verification guide](docs/verification.md) for local and live checks. Admin access, cleanup, automatic two-tab upgrade and offline chart reload passed separately. Repeat device-specific checks after the redesign. Preserve genuine author dates (22–24 December so far), obtain authorization before pushing and verify the public repository against the release before submitting.
+
+## Earlier WebSocket verification
 
 Release e098242 passed ten public 50-client windows, including a five-minute run and an independent Singapore test. All 20,600 live receipts arrived within 829 ms. See [the retry experiment and release evidence](RELEASE.md) for the timing boundary, earlier failures and limitations. Repeat the suite before submission.
 
