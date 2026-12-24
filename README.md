@@ -4,6 +4,12 @@
 
 [Interface design and resource review](DESIGN.md) explains the score-and-predict layout, the visual system and browser checks. During this redesign Codex helped review the supplied references, draw original SVGs, implement responsive styles and test the application. The two font packages include their own license files.
 
+## Try the match explorer
+
+Below the over strip, open **This over**, **Wickets** or **Scorebook**. Move across the illustration or use the numbered buttons to inspect the underlying deliveries. The view holds its match and over while live play advances. Choose **Back to match** to resume watching. Reopen to inspect the new state. All three views also work on the saved offline scorecard.
+
+Codex helped implement the approved Phase 16 design, the canvas ball, the original Hairline figures, snapshot grouping and tests. The [design notes](DESIGN.md) identify the third-party engine and its MIT license. The figures use match history and do not call a model.
+
 ## Judge access and feature status
 
 The demo opens as a guest. For a fan test login choose Sign in → Create account with a unique email, display name and new password of 8–128 characters. Reuse those credentials to log in. Admin setup is private.

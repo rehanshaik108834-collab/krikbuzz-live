@@ -291,3 +291,26 @@ Run probe.ts with the public origin and 40 --two-hubs --reconnect, 16 --two-hubs
 - Public Chromium recap filters matched HTTP history for 155, 44 and 9 entries. After the first history request was deliberately dropped, the delayed #62422 appeared once in 610 ms. All 12 sampled AI captions replayed, with 11 distinct lines and a maximum patch delay of 1,458 ms. Two innings summaries each returned three verified highlights. Public checks also covered fan permissions, duplicate picks, moderation, rate limits and unsupported questions.
 - Failure injection ran on the local release stack only. A 12-second write block caused one automatic restart and continuous recovery from #230 through #233. With Redis unavailable both gateways emitted the same leaderboard change at #269. One gateway continued during peer shutdown. A subsequent reconnect replayed four missed deliveries.
 - The first isolated production restore verified 56,264 deliveries and their complete JSON prefix. It contained 56,264 captions, 34 picks, 18 messages, 42 users and 531 summaries. The installed service then passed a manual run with a root-owned mode 600 archive of 2,852,270 bytes and a valid checksum. The timer was active with its first scheduled run pending at 21:15 UTC. No production database was overwritten. See README.md for recovery and same-disk limitations.
+
+## Phase 16 · 24 December 2026 IST · 5c2755f
+
+The redesigned match centre and three original Hairline figures shipped to the existing Mumbai host. The preflight reported an active AWS Free Plan with 118.87 USD remaining and expiry on 24 March 2027. No new cloud resource was provisioned. All six services became healthy, the daily backup timer remained active and the per-deployment SSH rule was removed.
+
+- Type checking, the production build and 86 automated tests passed. The explorer unit tests cover illegal deliveries, a chase ending on a wide, innings separation and the last three of up to ten dismissals.
+- Both already-open public Chrome tabs moved from shell 2ae38d98e6063b05 to 7f7961f5e2f4dfb7 after an update check. The updated chart reopened offline. The production explorer passed 24 width and mode combinations, pointer and keyboard checks, snapshot stability during live updates and all three offline views. Chrome reported no content-security-policy violations in the explorer.
+- Four public match views passed at eight widths. Both innings summaries opened at 320, 390, 768 and 1280 pixels. Keyboard navigation, focus return, reduced motion, guest draft, explicit confirmation and logout passed. A pick for match 517, innings 2, over 5 earned three points for 6–10 against five actual runs. The browser recovered from a simulated failed ranking request.
+- Offline reload preserved the scorecard and recovered #63718–63720. Recap filters matched 156 deliveries, 39 boundaries and 13 wickets. A delayed frame appeared once in 339 ms. The live fan journey covered signup, both ranking periods, moderated chat, Ask and login. Chrome simulated voice and push events. This release has no new physical-device result.
+- All 10 sampled captions were generated and replayed. Two innings reports returned three verified highlights each. The rolling host sample included 2 local fallbacks among 2,048 captions.
+
+### Delivery measurements
+
+All streams passed order and stored-history checks. Reconnect samples each received 750 joining receipts before the measured live window. A separate gateway handoff replayed three balls from cursor #63749, then advanced through #63753.
+
+| Client location and scenario | Live receipts | Upper estimates above 1 s | Maximum upper estimate |
+|---|---:|---:|---:|
+| Workstation reconnect during browser tests | 1,200 | 89 | 2,194 ms |
+| Workstation reconnect in isolation | 1,500 | 67 | 7,314 ms |
+| AWS host through the public hostname | 600 | 0 | 107 ms |
+| Workstation live only, no catch-up | 1,000 | 43 | 1,341 ms |
+
+The one-second external target failed. The first live delivery #63837 accounted for 42 of the 43 live-only late estimates. For #63854 the slow peer took at least 1,066 ms while the fastest upper estimate was 38 ms. The initial server snapshot showed a worst arrival of 7 ms per hub before pacing and network delivery. Separate workstation HTTPS health timings ranged from 40 to 231 ms. Neither the host run nor these small HTTP responses establish the end-to-end WebSocket timing on another network. The source of the delay remains unconfirmed.
