@@ -19,8 +19,20 @@ async function batch(after:number,end=Number.MAX_SAFE_INTEGER):Promise<Ball[]>{
 }
 const live=fanout(setTimeout,id==='b'?2:0)
 const recent=new Map<number,Caption>()
-const initial=Number((await pool.query('select max(seq) as seq from demo_balls')).rows[0].seq)
-const log=deliveryLog(initial,batch,b=>live.broadcast(JSON.stringify(b),true))
+const latest=(await pool.query('select seq,ball from demo_balls order by seq desc limit 1')).rows[0]
+let cycle=latest?.ball.cycle
+let worstArrival={seq:0,ms:0}
+const log=deliveryLog(Number(latest?.seq??0),batch,b=>{
+  const age=Date.now()-b.generatedAt
+  if(age>worstArrival.ms)worstArrival={seq:b.seq,ms:age}
+  live.broadcast(JSON.stringify(b),true)
+  // Settlement and the delivery share a database transaction. Derive the
+  // invalidation from that row even when the Redis notification was missed.
+  if(b.ended||b.legal&&b.legalBalls%6===0||b.cycle!==cycle){
+    live.broadcast(JSON.stringify({type:'leaderboard',matchId:'demo',cycle:b.cycle,settledSeq:b.seq}))
+  }
+  cycle=b.cycle
+})
 for(const row of (await pool.query('select * from demo_captions order by seq desc limit 100')).rows)
   recent.set(Number(row.seq),{line:row.line,source:row.source})
 const sub=broker(process.env.REDIS_URL)
@@ -34,6 +46,7 @@ sub.on('message',(_,data)=>{
   let event
   try{event=JSON.parse(data)}catch{return}
   if(event.type==='ball'){void log.receive(event).catch(failed);return}
+  if(event.type==='leaderboard')return
   if(event.type==='commentary'){
     recent.set(event.seq,{line:event.line,source:event.source})
     for(const seq of recent.keys())if(seq<=log.head()-100)recent.delete(seq)
@@ -54,7 +67,7 @@ loop.enable()
 const http=createServer((req,res)=>{
   if(req.url!=='/ready'){res.writeHead(404).end();return}
   res.writeHead(Date.now()-checked<6000?200:503,{'Content-Type':'application/json'})
-  res.end(JSON.stringify({id,subscribed,seq:log.head(),clients:sockets.clients.size,
+  res.end(JSON.stringify({id,subscribed,seq:log.head(),worstArrival,clients:sockets.clients.size,
     rssMiB:Math.round(process.memoryUsage().rss/1048576),loopP99Ms:loop.percentile(99)/1e6,loopMaxMs:loop.max/1e6}))
 })
 const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})

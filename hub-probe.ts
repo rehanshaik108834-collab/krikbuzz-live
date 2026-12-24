@@ -49,6 +49,8 @@ async function other(after:number,id:string){
     const c=await connect(after)
     if(c.hub!==id)return c
     c.ws.close()
+    // Allow the proxy health check to observe a recently restarted peer.
+    if(i<7)await wait(800)
   }
   throw Error('Both hubs not reachable')
 }
@@ -90,9 +92,19 @@ try{
     try{
       docker('stop','kb-g1-redis-1')
       const during=b.balls.length
-      await until(()=>b.balls.length>=during+3&&a.balls.length>=during+3)
-      assert.deepEqual(a.balls.slice(baseline,during+3),b.balls.slice(baseline,during+3))
-      console.log('Redis outage: three ordered deliveries on both hubs')
+      const settles=(ball:Ball)=>ball.ended||ball.legal&&ball.legalBalls%6===0
+      const boundary=()=>b.balls.slice(during).find(settles)
+      const received=(client:typeof a)=>client.events.filter(raw=>{
+        const event=JSON.parse(raw)
+        return event.type==='leaderboard'&&event.settledSeq===boundary()?.seq
+      }).length
+      for(let i=0;i<400&&(!boundary()||!received(a)||!received(b)||a.balls.length<during+3||b.balls.length<during+3);i++)await wait(100)
+      assert.ok(boundary())
+      assert.deepEqual([received(a),received(b)],[1,1])
+      const end=Math.max(during+3,b.balls.indexOf(boundary()!)+1)
+      assert.ok(a.balls.length>=end&&b.balls.length>=end)
+      assert.deepEqual(a.balls.slice(baseline,end),b.balls.slice(baseline,end))
+      console.log('Redis outage: both hubs recovered deliveries and one ranking update at',boundary()!.seq)
     }finally{docker('start','kb-g1-redis-1')}
     await wait(4500)
     assert.equal(docker('exec','kb-g1-redis-1','redis-cli','--raw','pubsub','numsub','demo:events').split(/\s+/).at(-1),'2')
