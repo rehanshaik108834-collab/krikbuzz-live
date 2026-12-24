@@ -36,6 +36,7 @@ if [[ $revision == hub-status ]]; then
   ssh -T "${opts[@]}" "ubuntu@$ip" 'sudo docker exec -i krikbuzz-edge-1 sh -s' <<'TCP'
 uname -r
 echo "Edge thin timeouts: $(cat /proc/sys/net/ipv4/tcp_thin_linear_timeouts)"
+echo "Edge minimum RTO us: $(cat /proc/sys/net/ipv4/tcp_rto_min_us)"
 awk '/^Tcp(Ext)?:/ {
   if ($2 !~ /^[0-9]+$/) {for(i=2;i<=NF;i++) name[i]=$i}
   else for(i=2;i<=NF;i++) if(name[i] ~ /^(OutSegs|RetransSegs|TCPTimeouts|TCPLossProbes|TCPLossProbeRecovery|TCPFastRetrans|TCPSpuriousRTOs|TCPBacklogDrop|TCPAbortOnTimeout)$/) print name[i], $i
