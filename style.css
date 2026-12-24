@@ -316,3 +316,15 @@ nav button:focus-visible{outline-color:var(--accent)}
 .metrics div+div{border-left:1px solid var(--rule)}
 .metrics dd{font-size:20px;margin:0;font-weight:750;color:var(--ink)}
 .chart>small{display:block;color:var(--muted);text-align:center}
+.progress{background:#f4f7ff;border:1px solid #d8e2ff;border-radius:14px;padding:0 12px}
+.progress summary{font-size:14px;min-height:46px}
+.progress summary small{color:var(--accent);margin-left:6px}
+.progress svg{display:block;width:100%;font-size:11px;fill:var(--muted)}
+.progress>small{display:block;color:var(--muted);padding-bottom:12px;font-size:12px}
+.legend,.scrub{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;font-size:13px}
+.legend{color:var(--accent);margin:4px 0 10px}
+.legend strong+strong{color:#962149}
+.scrub input{flex:1;min-width:60px;width:60px;accent-color:var(--accent);height:44px;padding:0}
+.scrub button{background:white;color:var(--accent)}
+.scrub button:disabled{color:var(--muted)}
+.stand{font-size:13px;color:var(--green);font-weight:700}

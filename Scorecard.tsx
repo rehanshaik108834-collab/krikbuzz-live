@@ -1,3 +1,4 @@
+import {Progress} from './Progress.tsx'
 import React,{useState} from 'react'
 import {Crest,Pip} from './MatchView.tsx'
 import {scorecard,type Card} from './card.ts'
@@ -45,9 +46,13 @@ function OverChart({overs,rows}:{overs:Card[number]['overTotals'],rows:Ball[]}){
 export function Scorecard({current}:{current:Ball[]}){
  const card={innings:scorecard(current),reconstructed:current.some(b=>'reconstructed' in b)}
  return <div className="card">
+ <Progress key={current[0].cycle+'/'+current.at(-1)!.innings} rows={current}/>
  {card.reconstructed&&<p>Earlier player assignments reconstructed from the original demo.</p>}
  {card.innings.slice().reverse().map(c=><div key={current[0].cycle+'-'+c.innings}>
  <h3><span><Crest innings={c.innings}/>{c.team}</span> <small>{c.runs}/{c.wickets} · {c.overs} ov</small></h3>
+ {c.innings===current.at(-1)!.innings&&!current.at(-1)!.ended&&<div className="stand">
+   Current partnership · {c.runs-(c.falls.at(-1)?.score??0)} runs
+ </div>}
  <OverChart overs={c.overTotals} rows={current.filter(b=>b.innings===c.innings)}/>
  <table aria-label={c.team+' batting'}><thead><tr><th>Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
  <tbody>{c.batting.filter(p=>p.status!=='Did not bat').map(p=><tr key={p.id}>
