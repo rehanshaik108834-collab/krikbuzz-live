@@ -89,3 +89,18 @@ This protects the displayed score when a single socket stalls. It adds a databas
 Each gateway shares one pending PostgreSQL read for identical replay bounds. Settlement removes the entry even on failure. Each socket tracks its own sequence, checks for newly committed deliveries after each page, and waits independently when its send buffer exceeds 256 KiB. A replay buffer stalled for 30 seconds causes a disconnect. The client resumes from its confirmed sequence. The internal readiness response includes process RSS and event-loop delay since gateway startup.
 
 Ask freezes the current cycle before inference. The last twelve legal balls include all extras since the preceding legal ball, including any subsequent illegal deliveries. An incomplete window is unavailable. The current partnership starts after the latest wicket and ends with the innings. Required rate uses six times runs remaining divided by remaining legal balls in the 60-ball chase. Strike rate and fastest to twenty count balls faced excluding wides. Boundary leaders count bat fours and sixes. Over totals include extras and the current partial over. Tied leaders are included. These calculations use stored facts even when model classification fails.
+
+## Recovery from short packet loss
+
+Release compose sets `net.ipv4.tcp_thin_linear_timeouts=1` in the edge container only. Public WebSocket TCP connections terminate there. The [Linux kernel documentation](https://docs.kernel.org/networking/ip-sysctl.html#tcp-variables) describes linear retries for up to six timeouts when fewer than four packets are in flight. This can cost more retries during a sustained outage. The minimum retransmission timeout stays at the kernel default. This requires Linux support for the namespaced sysctl. Check the running value and aggregate transport counters with `node deploy/aws-upload.mjs --hub-status`. These counters include HTTPS traffic and cannot identify which socket lost a segment.
+
+The loopback fixture runs two paced fanouts with 50 real sockets in a disposable Linux network namespace. It blocks all loopback traffic during each specified interval and measures through receipt of the original frame. It omits TLS, Redis and the proxy, isolating TCP recovery. Run the following from the project root with Docker Desktop in Linux mode. The application image supplies Node and ws. Keep the test network disabled, never use host networking, and do not run the loss fixture on the public service.
+
+```sh
+docker build -t kb-g1-web:latest .
+docker build -f deploy/Dockerfile.loopback -t kb-loopback-test .
+docker run --rm --network none --cap-add NET_ADMIN -e KB_LOOPBACK_TEST=isolated kb-loopback-test
+docker run --rm --network none --cap-add NET_ADMIN -e KB_LOOPBACK_TEST=isolated --sysctl net.ipv4.tcp_thin_linear_timeouts=1 kb-loopback-test node deploy/loopback-test.ts --strict
+```
+
+The first run reports the local default for comparison. The second enforces one second including the simulated outage. A scheduler stall or a longer real outage can still exceed the target. Public probes separately enforce ordered replay, persistent history and clock-bounded receipt times.
