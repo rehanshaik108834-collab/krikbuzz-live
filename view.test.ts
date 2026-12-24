@@ -46,6 +46,11 @@ test('score, batter figures, pips and fixed recap render from the same deliverie
     const chart=render(Scorecard,{current})
     assert.match(chart,/Over 1, 11 runs, 1 wicket, 4 legal balls/)
     assert.match(chart,/aria-label="Mumbai Waves batting"/)
+    const {MyPicks}=await v.ssrLoadModule('/MyPicks.tsx')
+    const log=render(MyPicks,{stats:{played:4,exact:2,current:1,best:2},picks:
+      [10,3,0,null,null].map((points,id)=>({id,points,bucket:id===2?'0-5':'6-10',cycle:7,innings:2,over:6-id,
+        status:id===3?'void':id===4?'pending':'scored',reason:'Incomplete over',actualRuns:[7,1,14][id]}))})
+    for(const label of ['Exact · 7 runs · +10 pts','Adjacent range · 1 run · +3 pts','Outside range','Void · Incomplete over','Awaiting result','50%'])assert.ok(log.includes(label),label)
     const draft={cycle:1,innings:1,over:2,bucket:'6-10'}
     const selected=render(Predict,{ball:current.at(-1),draft,session:null,live:true})
     assert.match(selected,/Selected 6-10 runs for over 2/)

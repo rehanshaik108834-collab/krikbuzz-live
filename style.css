@@ -328,3 +328,16 @@ nav button:focus-visible{outline-color:var(--accent)}
 .scrub button{background:white;color:var(--accent)}
 .scrub button:disabled{color:var(--muted)}
 .stand{font-size:13px;color:var(--green);font-weight:700}
+.active-pick{display:block;margin-top:10px;color:var(--muted)}
+.result-card,.personal-rank{border-radius:12px;padding:12px 14px;background:var(--tint);margin:12px 0}
+.result-card{display:grid;gap:3px;border-left:4px solid var(--accent)}
+.result-card.pts10{color:var(--green);border-color:var(--green);background:var(--mint)}
+.result-card.pts0{border-color:#8695ac;background:#f3f6fb}
+.result-card strong{font-size:16px}
+.personal-rank{display:flex;align-items:center;gap:8px;color:var(--green);background:var(--mint);flex-wrap:wrap}
+.personal-rank b{margin-left:auto}
+.pick-log ol{padding:0;list-style:none;margin:0 0 10px}
+.pick-log li{border-top:1px solid var(--rule);padding:10px 0}
+.pick-log h4{margin:16px 0 6px}
+.pick-log small,.result-card small{color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.result-card{animation:reveal .22s ease-out}}
