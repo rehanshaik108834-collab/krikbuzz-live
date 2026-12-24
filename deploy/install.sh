@@ -28,7 +28,7 @@ printf 'WORKERS_FREE_ASK=yes\nWORKERS_FREE_CHAT=yes\nWORKERS_FREE_COMMENTARY=yes
 cd "$release"
 compose=(docker compose -p krikbuzz --env-file ../runtime.tmp -f compose.yaml -f compose.release.yaml)
 "${compose[@]}" config --quiet
-"${compose[@]}" up --build --wait --wait-timeout 180 -d
+"${compose[@]}" up --build --timeout 3 --wait --wait-timeout 180 -d
 mv ../runtime.tmp ../runtime.env
 ln -sfn "$release" ../current
 curl --retry 15 --retry-all-errors --retry-delay 5 --max-time 10 -fsS "https://$host/api/health"

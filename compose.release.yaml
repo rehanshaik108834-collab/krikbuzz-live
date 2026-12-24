@@ -5,6 +5,7 @@ services:
       driver: local
       options: {max-size: "10m", max-file: "3"}
   web:
+    init: true
     ports: !reset []
     environment:
       REDIS_URL: redis://redis:6379
@@ -30,6 +31,7 @@ services:
       timeout: 2s
       retries: 10
   hub-a: &hub
+    init: true
     image: ${COMPOSE_PROJECT_NAME}-web
     pull_policy: never
     restart: unless-stopped

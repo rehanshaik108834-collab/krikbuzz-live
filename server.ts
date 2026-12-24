@@ -19,7 +19,9 @@ import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {next,type Ball} from './score.ts'
 
-const db=new pg.Client()
+// A blocked write must fail before it can leave an apparently healthy frozen demo.
+// Restart from the committed head, including when a write acknowledgement was lost.
+const db=new pg.Client({connectionTimeoutMillis:6000,query_timeout:10000,statement_timeout:8000})
 await db.connect()
 db.on('error',err=>{console.error(err.message);process.exit(1)})
 // Exactly one writer for demo. Its entire restart state lives on the latest row.
@@ -112,10 +114,12 @@ async function recoverCaptions(){
   }
 }
 void recoverCaptions().catch(()=>console.warn('Caption recovery failed'))
+let lastCommit=performance.now()
 async function tick(){
   const previousCycle=head?.cycle
   const ball=next(head)
   const settled=await persist(db,ball,history)
+  lastCommit=performance.now()
   head=ball
   if(history.at(-1)?.cycle!==ball.cycle)history=[]
   history.push(ball)
@@ -136,6 +140,9 @@ void reports.recover().catch(()=>console.warn('Summary recovery failed'))
 let started:Promise<void>|undefined
 function ensureRunning(){return started??=tick()}
 await ensureRunning()
+setInterval(()=>{
+  if(performance.now()-lastCommit>15000)fatal(new Error('Delivery writer stalled'))
+},2500).unref()
 app.post('/api/matches/demo/simulate',authorize(accounts,true),async(_,res)=>{
   await ensureRunning()
   res.json({matchId:'demo',running:true,lastSeq:head!.seq})
