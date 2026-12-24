@@ -4,6 +4,7 @@ import {next,type Ball} from './score.ts'
 import {infer,questionRule,questionInput,chatRule,model,config} from './workers.ts'
 import {grounded} from './grounding.ts'
 import {verdict} from './moderate.ts'
+import {dashboard} from './quality-report.ts'
 
 const run=process.argv.includes('--live')
 const file='benchmarks/quality.json'
@@ -71,5 +72,6 @@ report.push('','Local commentary fallbacks — '+local+' of '+total+' recent sto
   '', '## Method','', 'The 48 labeled rows of [the fixture set](granite.jsonl) run in file order with current prompts. Required rate is supported now. Exact answer text and evidence presence are checked on a fixed match. Moderation compares single model responses with the local veto applied. Tests use synthetic messages and never post to chat. Times include the network and local decision. A small fixed sample cannot establish general accuracy.',
   '', 'Run `node quality.ts` to rebuild this report offline from [recorded measurements](quality.json). See the README for the live procedure.')
 writeFileSync('benchmarks/QUALITY.md',report.join('\n')+'\n')
+writeFileSync('benchmarks/quality.html',dashboard(at,tested,usage,samples,checks.map(x=>x.input))+'\n')
 console.log(report.slice(0,12).join('\n'))
 if(bad.length)process.exitCode=1
