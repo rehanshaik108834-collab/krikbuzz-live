@@ -238,3 +238,24 @@ The final 40-ball probe after #38966 verified 40 generated lines against the del
 The production build and all 80 automated checks passed. Chromium tested all four match views at eight widths from 320 through 1440 pixels, reduced motion, guest selection, explicit prediction lock and sign-out. The isolated offline run reopened the scorecard, exercised the score slider and over selection, then recovered #89–91. A separate 320-pixel test compared 74 recovered deliveries, 17 boundaries and two wickets with HTTP history while live play continued past #75.
 
 The public readiness check advanced from #55241 to #55243 on the previous release. Phase 13 deployment needs a renewed AWS login. No cloud resources were added.
+
+## Phase 13 public rollout · 24 December 2026 IST
+
+The initial archive dc41d5b reached the public AWS demo after the session was renewed. The active Free Plan showed 119.06 USD in credits. Both deployments removed the temporary SSH ingress rule. No paid service was added.
+
+| Revision | Clients | Measured live receipts | p99 upper estimate | Maximum upper estimate | Above 1 s |
+|---|---:|---:|---:|---:|---:|
+| dc41d5b reconnect | 50 | 1,800 | 220 ms | 732 ms | 0 |
+| dc41d5b reconnect | 100 | 1,200 | 615 ms | 617 ms | 0 |
+| dc41d5b repeat | 50 | 1,800 | 484 ms | 944 ms | 0 |
+| 5448474 reconnect | 50 | 1,200 | 526 ms | 640 ms | 0 |
+
+Both Redis hubs participated in each sample. The live windows began after synchronization. The 100-client group took 1,391 ms to join. The final 50 clients synchronized in 627 ms and recovered 600 earlier deliveries. Ordered streams matched HTTP and replay. The estimates account for clock offset. Results apply to the measured windows.
+
+A public Chromium test withheld a frame for 1,800 ms. The original browser took 1,801 ms to confirm the ball despite issuing a history read. The test did not determine why that read failed to recover the ball earlier. Revision 5448474 added a single second read if the same cursor remains outstanding after 220 ms. With the first read deliberately aborted, recovery took 553 ms locally and 398 ms on the deployment. With the normal read, recovery took 459 ms on the deployment. Neither public run committed the delayed copy twice. Two open tabs switched to the updated worker after a browser update check. The offline scorecard reopened successfully.
+
+The extended judge checked 2,048 deliveries, 16 cycle transitions, concurrent predictions, chat limits, supported answers and refusals. Public contract tests exercised authentication, prediction scoring, chat delivery and two 422 responses. All 20 sampled commentary lines were generated and matched replay. Both summaries for match 450 passed three-highlight verification. Chromium checked the signed-in fan flow, four views at eight widths, offline reload, and 156 recovered deliveries with 39 boundaries and 10 wickets. The new insights.browser.mjs check loaded a completed public match in an isolated offline tab and compared 61 slider positions and 20 over breakdowns with stored deliveries. Local checks passed all 80 tests, TypeScript and six isolated integration suites.
+
+A transient HTTP 502 occurred during the first replacement. Simulator gaps were 13,237 ms at #55432 and 14,780 ms at #55560. The 24 most recent intervals through #55589 peaked at 2,501 ms. The single writer still pauses during replacement. Avoid deploying during evaluation. Browser automation simulated speech and push events. Earlier physical Android checks were on a previous release.
+
+The final browser repeat matched 156 recovered rows through #55612, including 34 boundaries and six wickets. Match 451 passed all 61 slider positions and 20 overs with six illegal deliveries. The final offline reload recovered #55642–55645 in order.
