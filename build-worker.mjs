@@ -1,6 +1,6 @@
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-const files=['/','/app.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png',
+const files=['/','/hairline-034f4bf.js','/app.webmanifest','/icon-180.png','/icon-192.png','/icon-512.png',
   ...readdirSync('dist/assets').map(name=>'/assets/'+name)]
 const worker=readFileSync('worker.js','utf8')
 const hash=createHash('sha256').update(worker)

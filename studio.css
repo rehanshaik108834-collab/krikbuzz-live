@@ -107,3 +107,10 @@ dialog{padding:16px}.showcase{padding:12px 10px 12px 0;gap:2px}.showcase h3{font
  .total b{animation:score-in .20s cubic-bezier(.2,.9,.3,1)}
 }
 @media(max-width:860px){.predict .rules{margin-bottom:0}.predict .jump{margin-top:7px}.predict .rules summary{padding-block:7px}.predict .rules:not([open]){min-height:34px}}
+
+/* Hairline paths are styled here so the live CSP never needs inline styles. */
+.figure{position:relative;user-select:none}
+.figure svg path{stroke-width:.9;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.figure svg path.nf{fill:none}
+.figure svg path.hi{stroke-width:1.6}
+.stamp{flex-wrap:wrap}

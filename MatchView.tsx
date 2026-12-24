@@ -1,3 +1,4 @@
+import {Lens} from './Lens.tsx'
 import {Leather} from './Leather.tsx'
 import React,{useState} from 'react'
 import {scorecard} from './card.ts'
@@ -48,6 +49,7 @@ export function Score({current,saved=false}:{current:Delivery[],saved?:boolean})
     <div className="over"><strong>Over {b.over}</strong><div className="balls" role="group" aria-label="This over">
       {over.map(x=><Pip key={x.seq} b={x}/>)}{Array.from({length:b.over*6-b.legalBalls},(_,i)=><em aria-hidden="true" className="empty" key={'e'+i}/>)}
     </div><b>{overRuns} run{overRuns===1?'':'s'}</b>{b.nextFreeHit&&!b.ended&&<small>Free hit</small>}</div>
+    <Lens current={current}/>
   </section>
 }
 export function Row({b}:{b:Delivery}){
