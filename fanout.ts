@@ -3,7 +3,9 @@ import {WebSocket} from 'ws'
 type Peer=Pick<WebSocket,'readyState'|'bufferedAmount'|'send'|'terminate'|'ping'>
 // A healthy ~40 ms connection used to get a second ping before its first
 // reply could arrive. Reserve the follow-ups for actual tail loss.
-const intervals=[12,88,105,155,210] // 12, 100, 205, 360, 570 ms
+// When the first pong is missing, give TCP several distinct opportunities
+// to observe a gap before its retransmission timeout. Do not resend the ball.
+const intervals=[12,88,24,28,78,130,210] // 12, 100, 124, 152, 230, 360, 570 ms
 type Schedule=(fn:()=>void,ms:number)=>void
 // A burst into a shared access link can drop packets across many TCP flows.
 // Stagger the hubs sharing that link, with bounded delay even on a single hub.

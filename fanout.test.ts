@@ -27,7 +27,7 @@ test('50 shared clients are spread over at most 310ms without delaying another a
   assert.deepEqual(other.sent,['ball','board','caption'])
   assert.equal(peers[2].sent.length,0)
   while(tasks.length)tasks.shift()!.run()
-  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pings,5)}
+  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pings,7)}
 })
 test('rejoining peers avoid scheduled duplicates and slow peers are disconnected',()=>{
   const {tasks,live,connect}=setup()
@@ -82,7 +82,7 @@ test('unconfirmed writes keep probing into the latency tail with a fixed deadlin
     task.run()
   }
   assert.equal(elapsed,570)
-  assert.equal(peer.pings,5)
+  assert.equal(peer.pings,7)
   assert.deepEqual(peer.sent,['ball'])
 })
 
@@ -124,7 +124,7 @@ test('a caption burst shares the earliest slot with a subsequent ball and never 
   assert.equal(slot.ms,10)
   while(tasks.length)tasks.shift()!.run()
   assert.deepEqual(next.sent,['caption','chat','ball','ranking'])
-  assert.equal(next.pings,5)
+  assert.equal(next.pings,7)
 })
 test('ordinary round trips complete before a follow-up ping',()=>{
   const {tasks,live,connect}=setup()
@@ -135,4 +135,21 @@ test('ordinary round trips complete before a follow-up ping',()=>{
   live.acknowledge(peer,peer.tag)
   tasks.shift()!.run()
   assert.equal(peer.pings,1)
+})
+
+test('a gap receives early follow-ups only until acknowledged, never a duplicate delivery',()=>{
+  const {tasks,live,connect}=setup()
+  const peer=connect('delayed')
+  live.broadcast('one',true)
+  let elapsed=0
+  for(const expected of [12,100,124,152]){
+    const task=tasks.shift()!
+    elapsed+=task.ms
+    task.run()
+    assert.equal(elapsed,expected)
+  }
+  live.acknowledge(peer,peer.tag)
+  while(tasks.length)tasks.shift()!.run()
+  assert.equal(peer.pings,4)
+  assert.deepEqual(peer.sent,['one'])
 })
