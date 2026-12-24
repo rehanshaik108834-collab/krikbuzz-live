@@ -47,6 +47,12 @@ try{
   const scored=!result.includes('Void')
   const exact=result.includes('Exact')
   if(scored)assert.match(result,/\+(3|10) pts/)
+  if(scored){
+    const pts=exact?'10':'3'
+    assert.equal(await page.locator('.recent-form li').first().innerText(),pts)
+    assert.deepEqual(await page.locator('.pick-split tbody tr').nth(1).locator('td').allTextContents(),
+      [exact?'1/1':'0/1',exact?'0':'1',pts])
+  }
   assert.deepEqual(await page.locator('.pick-log dd').allTextContents(),[scored?exact?'100%':'0%':'—',exact?'1':'0',exact?'1':'0'])
   await page.route('**/leaderboard?scope=all',route=>route.fulfill({status:503,body:'{}'}),{times:1})
   await button('All Time').press('Enter')

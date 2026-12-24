@@ -18,6 +18,8 @@ try{
   const n=Number((await controls.first().innerText()).split(' ').at(-1))
   const {balls}=await (await fetch(origin+'/api/matches/demo/balls?since='+from)).json()
   const rows=balls.slice(0,n)
+  const moment=rows.findLast(b=>b.result)||rows.findLast(b=>b.dismissal)||rows.findLast(b=>b.bat===6)||rows.findLast(b=>b.bat===4)||rows.at(-1)
+  assert.ok((await box.locator('.moment').innerText()).includes('#'+moment.seq))
   assert.equal(rows.length,n)
   for(const [i,expected] of [rows,rows.filter(b=>b.bat===4||b.bat===6),rows.filter(b=>b.dismissal)].entries()){
     const btn=controls.nth(i)

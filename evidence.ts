@@ -1,5 +1,5 @@
 import {scorecard} from './card.ts'
-import type {Ball} from './score.ts'
+import {deliveryLabel,type Ball} from './score.ts'
 import {player} from './teams.ts'
 
 // Build the audit trail from the same frozen match as the answer.
@@ -83,7 +83,7 @@ export function evidence(intent:string,rows:Ball[]){
   }
   return {notes,fromSeq:rows[0].seq,deliveries:selected.map(b=>({
     seq:b.seq,innings:b.innings,overs:b.overs,name:player(b.innings,b.batter).name,
-    event:b.event,bat:b.bat,extras:extra(b),dismissal:b.dismissal
+    label:deliveryLabel(b),bat:b.bat,extras:extra(b)
   }))}
 }
 export type Evidence=NonNullable<ReturnType<typeof evidence>>

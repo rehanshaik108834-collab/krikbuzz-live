@@ -10,6 +10,13 @@ export interface Ball {
 }
 export function overs(n:number){return Math.floor(n/6)+'.'+n%6}
 
+export function deliveryLabel(b:Ball){
+  const count=(n:number,unit:string)=>n+' '+unit+(n===1?'':'s')
+  return b.dismissal?'Wicket, '+b.dismissal:b.wide?count(b.wide,'wide'):
+    [b.noBall?'No-ball':'',b.bye?count(b.bye,'bye'):b.legBye?count(b.legBye,'leg bye'):
+      b.bat?count(b.bat,'run'):b.noBall?'':'Dot ball'].filter(Boolean).join(', ')
+}
+
 function sample(random:()=>number,over:number,free:boolean) {
   const n=random()
   if(n<.035)return 'Wd'

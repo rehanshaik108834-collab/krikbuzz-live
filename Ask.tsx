@@ -13,9 +13,17 @@ function Proof({proof}:{proof:Evidence}){
     {deliveries.length?<><strong>Source deliveries · {deliveries.length}</strong>
       <ol>{deliveries.slice(0,limit).map(b=><li key={b.seq}>
         <small>#{b.seq} · Innings {b.innings} · {b.overs} ov</small>
-        <div>{b.name} · {b.dismissal??(b.bat+' off bat'+(b.extras?' + '+b.extras+' extras ('+b.event+')':''))}</div>
+        <div>{b.name} · {b.label}</div>
       </li>)}</ol>
-      {limit<deliveries.length&&<button type="button" onClick={()=>show(limit+12)}>More deliveries ({deliveries.length-limit} left)</button>}
+      {limit<deliveries.length&&<button type="button" onClick={e=>{
+        const firstNew=e.currentTarget.previousElementSibling?.children.length??0
+        const list=e.currentTarget.previousElementSibling
+        show(limit+12)
+        requestAnimationFrame(()=>{
+          const target=list?.children[firstNew] as HTMLElement|undefined
+          if(target){target.tabIndex=-1;target.focus()}
+        })
+      }}>More deliveries ({deliveries.length-limit} left)</button>}
     </>:<small>No matching deliveries in this snapshot.</small>}
   </details>
 }
@@ -64,8 +72,9 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
       <small>{session?'Fans · 20':'Guests · 3'} questions per 10 minutes{remaining!=null?' · '+remaining+' left at last request':''}</small>
     </form>
     {error&&<div role="alert">{error}</div>}
-    <div role="status">{!live?'Waiting for the live feed…':busy?'Checking the scorecard…':''}</div>
-    <div aria-live="polite" aria-relevant="additions">{replies.map(r=><div className="reply" key={r.id}><p><small>{r.question}</small><br/>
+    <div role="status" aria-live="polite" aria-atomic="true">{!live?'Waiting for the live feed…':busy?'Checking the scorecard…':
+      replies[0]&&<span className="sr">{replies[0].answer}{replies[0].evidence?' Calculation available below.':''}</span>}</div>
+    <div className="answers">{replies.map(r=><div className="reply" key={r.id}><p><small>{r.question}</small><br/>
       <b>{r.answer}</b><br/><small>Match {r.cycle} · Innings {r.innings} · {r.overs} ov · #{r.throughSeq}
       {r.source==='unavailable'?' · Try a suggested question':r.source==='cloudflare'?' · AI + scorecard':' · Scorecard'}</small></p>
       {r.evidence&&<Proof proof={r.evidence}/>}</div>)}</div>

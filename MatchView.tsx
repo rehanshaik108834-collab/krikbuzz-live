@@ -2,6 +2,7 @@ import {Lens} from './Lens.tsx'
 import {Leather} from './Leather.tsx'
 import React,{useState} from 'react'
 import {scorecard} from './card.ts'
+import {deliveryLabel} from './score.ts'
 import {teams,player} from './teams.ts'
 import {summarize,type Delivery,type catchupMoment} from './recovery.ts'
 
@@ -16,9 +17,7 @@ export function Crest({innings}:{innings:number}){
 const count=(n:number,unit:string)=>n+' '+unit+(n===1?'':'s')
 export function Pip({b}:{b:Delivery}){
 
-  const label=b.dismissal?'Wicket, '+b.dismissal:b.wide?count(b.wide,'wide'):
-    [b.noBall?'No-ball':'',b.bye?count(b.bye,'bye'):b.legBye?count(b.legBye,'leg bye'):
-      b.bat?count(b.bat,'run'):b.noBall?'':'Dot ball'].filter(Boolean).join(', ')
+  const label=deliveryLabel(b)
   return <em role="img" aria-label={label} className={b.event==='W'?'out':b.bat===6?'six':b.bat===4?'four':!b.legal?'extra':''}>{b.event==='0'?'•':b.event}</em>
 }
 export function Score({current,saved=false}:{current:Delivery[],saved?:boolean}){

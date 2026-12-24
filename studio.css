@@ -134,3 +134,16 @@ dialog{padding:16px}.showcase{padding:12px 10px 12px 0;gap:2px}.showcase h3{font
 .pick-split th:first-child{text-align:left}
 .pick-split thead{color:var(--muted)}
 .pick-log li small{display:block}
+.ask .reply p{padding:12px 14px;border:0}
+.ask .reply:first-child{border:1px solid var(--rule);border-radius:12px;padding:0 0 10px;margin-top:14px}
+.ask .reply:first-child p{background:var(--mint);border-radius:11px}
+.ask .reply:first-child:not(:has(.proof)){padding-bottom:0}
+.ask .reply p b{display:block;font-size:16px;line-height:1.4;margin:4px 0}
+.ask .reply p br{display:none}
+.proof li,.proof summary{scroll-margin-top:72px}
+@media (prefers-reduced-motion:no-preference){
+  .proof[open] ol,.recent-form ol,.moment{animation:rise .2s ease-out}
+}
+@media (forced-colors:active){
+  .recent-form li,.moment,.proof summary{outline:1px solid CanvasText}
+}
