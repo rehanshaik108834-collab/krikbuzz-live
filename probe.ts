@@ -142,6 +142,9 @@ for(const [index,ms] of maxLatency.entries()){
 // Keep the first post-sync ball in the strict total. Separate it in the
 // diagnostics to distinguish join-time bursts from later stalls.
 const firstLiveSeq=baseline+1
+const firstLive=maxLatency.filter((_,i)=>receipts[i].seq===firstLiveSeq)
+assert.equal(firstLive.length,clients)
+console.log({firstLiveClients:firstLive.length,firstLiveBestMs:Math.min(...firstLive),firstLiveWorstMs:Math.max(...firstLive)})
 const lateReceipts=receipts.filter((_,i)=>maxLatency[i]>1000)
 const firstLiveLate=lateReceipts.filter(r=>r.seq===firstLiveSeq).length
 console.log({firstLiveSeq,firstLiveLate,laterLate:lateReceipts.length-firstLiveLate,
