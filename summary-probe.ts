@@ -64,7 +64,12 @@ async function check(s:Summary){
   assert.ok(s.summary.includes(total+'/'+rows.filter(b=>b.event==='W').length))
   console.log(s.cycle,s.innings,s.source,s.summary,highlights.map(h=>h.text))
 }
-for(const row of await latest())await check(row)
+const reports=await latest()
+assert.ok(reports.length>0,'No completed innings available')
+for(const row of reports){
+  await check(row)
+  if(process.argv.includes('--require-ai'))assert.equal(row.source,'granite')
+}
 if(process.argv.includes('--live')){
   const [match]=await get('')
   let seq=match.lastSeq,finish=0,report:Summary|undefined

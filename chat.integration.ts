@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
+import {setTimeout as delay} from 'node:timers/promises'
 import {randomBytes} from 'node:crypto'
 import pg from 'pg'
 
@@ -61,6 +62,11 @@ test('isolated PostgreSQL and HTTP live Cloudflare chat',{timeout:60000,skip:pro
   }
   await db.query("update chat_attempts set attempted_at=now()-interval '11 seconds'")
   assert.equal((await post(url,{text:'Terrible shot selection.'},a)).status,200)
+  // HTTP completion and two separately paced sockets are independent.
+  // Require both observers before checking exact ordering against storage.
+  const deadline=performance.now()+1000
+  while(listeners.some(messages=>messages.length<6)&&performance.now()<deadline)await delay(5)
+  for(const seen of listeners)assert.equal(seen.length,6)
   const budget=(await db.query('select used from chat_budget')).rows[0].used
   console.log('Metered neurons',budget)
   assert.ok(Number(budget)>0&&Number(budget)<18)
