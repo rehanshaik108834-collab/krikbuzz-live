@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import WebSocket from 'ws'
+import {monitorEventLoopDelay} from 'node:perf_hooks'
 import type {Ball} from './score.ts'
 
 const origin = process.argv[2] ?? 'http://127.0.0.1:8080'
@@ -41,6 +42,8 @@ assert.equal(match.id,'demo')
 const start:number = reconnect?Math.max(0,match.lastSeq-12):match.lastSeq
 const maxLatency:number[] = []
 const receipts:{seq:number,hub:string,client:number}[]=[]
+const loop=monitorEventLoopDelay({resolution:10})
+loop.enable()
 const connectedAt=Date.now()
 let ready=0,latest=start,baseline:number|undefined
 const joining:number[]=[]
@@ -100,7 +103,8 @@ function receive(after:number, replayEnd?:number,client=0){
   })
 }
 const streams=await Promise.all(Array.from({length:clients},(_,i)=>receive(start,undefined,i+1)))
-console.log({hubs:Object.fromEntries(hubs)})
+loop.disable()
+console.log({hubs:Object.fromEntries(hubs),clientLoopP99Ms:loop.percentile(99)/1e6,clientLoopMaxMs:loop.max/1e6})
 if(requireTwo)assert.deepEqual([...hubs.keys()].sort(),['a','b'])
 for(const stream of streams)assert.deepEqual(stream,streams[0])
 assert.ok(baseline!==undefined)
