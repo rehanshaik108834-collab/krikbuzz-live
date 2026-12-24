@@ -1,6 +1,30 @@
 # Krikbuzz Live
 
-[Open Krikbuzz Live](https://krikbuzz-13-205-161-132.sslip.io/) on AWS Mumbai. The demo simulates a two-innings T10 match and streams each committed delivery to a React scoreboard. It currently supports the public health, matches, balls and WebSocket interfaces. Fan accounts, admin simulation control and optional hosted commentary are available. Prediction scoring and both leaderboards are live. Fan chat uses Cloudflare moderation when enabled. Ask the Match answers supported scorecard questions. Offline reopening passed on the public site in Chromium. See the [judge simulation](READINESS.md) for current checks, latency results and remaining verification.
+[Watch the live T10 match](https://krikbuzz-13-205-161-132.sslip.io/) · [Run locally](#run-locally) · [Verification guide](docs/verification.md) · [Architecture](ARCHITECTURE.md) · [Release evidence](RELEASE.md)
+
+Follow Mumbai Waves and Delhi Kings through a continuous T10 simulation. Predict the next over, compare your results with other fans, and ask questions you can check against the original deliveries.
+
+![Desktop match centre showing the score, next-over pick, highlights and commentary](docs/desktop.png)
+
+### Try the reconnect journey
+
+1. Open the [demo](https://krikbuzz-13-205-161-132.sslip.io/) as a guest and let the score advance.
+2. Switch off the connection for ten seconds in the same tab. The saved score remains available.
+3. Reconnect and expand **Back in sync**. Read the missed balls in order while the scoreboard continues to advance. Switch between all deliveries, boundaries and wickets.
+4. Sign up to lock a prediction before the next over, join chat and opt in to wicket alerts.
+
+<details>
+<summary>Mobile preview at 390 pixels</summary>
+
+<img src="docs/mobile.png" width="390" alt="Phone layout with the live chase and run ranges above the commentary tabs">
+
+</details>
+
+Screenshots show the local simulator on consecutive deliveries. The public match runs independently. React and TypeScript connect through Caddy to Express and two WebSocket gateways on one AWS Mumbai host. PostgreSQL records every ball. Redis distributes updates. Cloudflare Workers AI runs outside the scoring transaction.
+
+### Reproduce the competition checks
+
+With the prerequisites below, run `pnpm verify:competition` for the deployed demo. The command **creates synthetic fan accounts, submits picks and sends test chat**. It also uses the deployment's AI quota. Read the [verification guide and requirement map](docs/verification.md) before running it. For a review without writing to the demo, open [recorded results](RELEASE.md) or run `pnpm test` locally.
 
 [Interface design and resource review](DESIGN.md) explains the score-and-predict layout, the visual system and browser checks. During this redesign Codex helped review the supplied references, draw original SVGs, implement responsive styles and test the application. The two font packages include their own license files.
 
@@ -54,6 +78,8 @@ The probe opens 50 sockets for five new balls each, then replays from the saved 
 Stop with docker compose stop. The database uses a persistent volume. Do not publish .env or share the database password.
 
 ## AI usage log
+
+24 December 2026 · Phase 18. Codex assisted with the compact startup snapshot, cache policy, heading fixes, browser measurements, verification runner and review documentation. Checks included regression tests, isolated PostgreSQL integration, HTTPS rehearsal and comparison against the public demo. See [measured results](RELEASE.md#phase-18) for scope and limitations.
 
 22 December 2026. Codex assisted with the design, scoring function, Docker setup, TypeScript implementation, client and tests. Verification covers selected scoring cases and a local transport probe. Human review and the deployed evaluation are still required.
 

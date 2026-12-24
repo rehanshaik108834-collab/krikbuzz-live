@@ -16,13 +16,35 @@ flowchart TD
   B -->|Read gaps| DB
   Tick[T10 timer inside Node] --> Node
   Node <-->|Transactions and HTTP history| DB[(PostgreSQL 17)]
-  Node -->|Intent, moderation, line choice| AI[Cloudflare Workers AI]
+  Node -->|Intent, moderation, commentary and highlights| AI[Cloudflare Workers AI]
   Node -->|Opt-in wicket alerts| Push[Browser push service]
 ```
 
 Caddy owns ports 80 and 443. The app trusts one proxy in the release configuration. The database and port 8080 have no published ports. Compose keeps PostgreSQL data and certificate volumes across rebuilds. Losing the VM disk can still lose all state.
 
 ## Delivery and recovery
+
+```mermaid
+sequenceDiagram
+  participant Fan as Browser
+  participant API as Express
+  participant Hub as Either gateway
+  participant DB as PostgreSQL
+  Fan->>API: Request compact snapshot
+  API-->>Fan: Current cycle and recent deliveries through N
+  Fan->>Hub: Subscribe from last confirmed sequence K
+  loop While behind the committed head
+    Hub->>DB: Read next ordered page after cursor
+    DB-->>Hub: Stored deliveries
+    Hub-->>Fan: Replay in order
+  end
+  Hub->>Hub: Check head and subscribe without yielding
+  Hub-->>Fan: Sync through S
+  Fan->>Fan: Commit cursor and freeze recap through N
+  Hub-->>Fan: Follow S+1 and later deliveries
+```
+
+The compact snapshot carries one copy of each delivery. The API reads only the older prefix needed to fill the 100-ball commentary window. The client derives both views from this snapshot, keeping the original response shape available for older tabs. Deliveries between N and S update the score but stay outside the recap. An interrupted sync restarts from the last confirmed cursor.
 
 The server holds a PostgreSQL advisory lock on a dedicated connection. A single writer schedules deliveries 2.5 seconds apart. It restores the latest committed row and current cycle on startup. Wides and no-balls add runs without incrementing legal balls. Six legal balls complete an over. Each T10 cycle starts afresh while the sequence continues.
 

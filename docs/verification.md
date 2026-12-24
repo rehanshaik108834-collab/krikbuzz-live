@@ -1,0 +1,55 @@
+# Verify Krikbuzz Live
+
+[Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Setup](../README.md#run-locally) · [Architecture](../ARCHITECTURE.md) · [Measurements](../RELEASE.md#phase-18)
+
+## Choose a run
+
+Use Git, Node 24.7+ in the 24 series, pnpm 11.25.0 and Docker with Linux containers. From the repository root, install the locked dependencies and build.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+pnpm test
+```
+
+These steps require no cloud credentials. To exercise the public demo as its operator, choose **one** of the following commands.
+
+| Command | Coverage |
+|---|---|
+| `pnpm verify:competition` | 22 steps including a single 24-ball window with 50 sockets |
+| `pnpm verify:competition --full` | Same checks with four timing windows for final sign-off |
+
+**Public writes** — The suite registers synthetic fans, places predictions, sends a benign chat message and checks moderation with controlled inputs. It consumes shared free AI quota and can leave test accounts, chat and rankings visible. Avoid repeated runs during evaluation. The target is fixed in [competition.mjs](../competition.mjs). No administrator token is passed. No AWS login or infrastructure change is required to run the checks.
+
+The runner builds two local browser images. It runs checks sequentially, including timing tests at the end. Keep the machine awake and avoid concurrent network loads. Inspect the console for measurements. After each step, `reports/<UTC timestamp>/report.md` and `results.json` record the runner's Git revision, mode, status and duration. These files are ignored by Git. Verify the deployed revision separately. Pending steps mean the run is incomplete. A failure, timeout or missing executable makes the overall command fail even if later steps pass. Preserve failed evidence alongside reruns.
+
+## What each result proves
+
+| Area | Implementation | Evidence and limits |
+|---|---|---|
+| M1 | [Accounts](../accounts.ts), [permissions](../auth.ts) | Judge and verify check signup, login, rejection of fan simulation and logout. Check successful admin simulation separately in [isolated integration](../auth.integration.ts). |
+| M2 | [Scoring](../score.ts) | Extended judge recalculates recorded deliveries. Unit tests cover extras and legal balls. |
+| M3 | [Recovery](../recovery.ts), [hub](../hub.ts) | Catch-up compares replay with persisted history. Delayed socket and recap tests exercise the UI. [Timing](../probe.ts) separates replay from live receipts and accounts for clock offset. Inspect the worst upper bound and late count, including the first live ball. |
+| M4 | [Prediction rules](../prediction.ts) | Check all nine bucket combinations locally, then concurrent duplicates, lock, settlement, leaderboard and browser confirmation. Both adjacent buckets earn three points. Incomplete overs are void. |
+| M5 | [Chat](../chat.ts) | Verify delivery and 422 rejection. Check quotas in judge and both sockets in [integration](../chat.integration.ts). |
+| M6 | [Caption check](../caption-probe.ts), [answer tests](../ask.test.ts) | Require generated captions and exact replay for 12 deliveries. Compare answers with stored events, test refusal and inspect the frozen calculation. Samples cannot establish perfect future availability. |
+| M7 | [Keyboard](../accessibility.browser.mjs), [axe](../audit.browser.mjs), [layout](../design.browser.mjs) | Check focus and reduced motion, five views at two widths and four views at eight widths. Review incomplete contrast findings manually, particularly text over gradients. |
+| G1 | [Hub handoff](../hub-probe.ts) | Check both Redis-backed socket instances. They share one physical host. |
+| G2 | [Summary](../summary-probe.ts) | Recalculate three distinct highlights per returned innings. Strict mode rejects absent reports and scorecard fallbacks. |
+| Bonus | [Offline test](../offline.browser.mjs) | Reload offline and reconnect. Voice and push use browser simulations. Confirm real permissions, speech and locked-screen delivery on a phone. |
+
+## Reading performance results
+
+[Lighthouse](../lighthouse.browser.mjs) reports mobile scores and timing diagnostics. A completed measurement alone does not certify a particular score. [Interaction measurements](../experience.browser.mjs) use cold contexts at 390 × 844 and 1440 × 900. The smaller viewport has fourfold CPU slowdown, 150 ms latency and 200,000/95,000 bytes per second down/up. Check that the initial match snapshot is requested once. Compare LCP, layout shift, time until connected and slowest observed interaction across comparable runs. Synthetic interaction duration does not measure field INP. Local versus public differences include network, match state and hardware.
+
+## Defensive review
+
+- Passwords use Argon2id with a random 16-byte salt, 19 MiB memory and two passes. Random 32-byte bearer tokens have a digest stored in PostgreSQL and expire after 24 hours. Logout revokes the session. Roles come from the database.
+- The API validates request sizes and inputs and binds query parameters. Authentication throttles attempts per minute by IP (40) and action/email (10). Shared IPs may affect unrelated fans. In-memory limits assume one API writer.
+- Only [Caddy](../Caddyfile) publishes ports in the release configuration. Preserve that single trusted proxy boundary. HTTPS uses one-day HSTS for the demo host, a same-origin resource and opener policy, framing restrictions and a content security policy. The microphone is available to the same origin for voice questions.
+- Public versioned assets can be immutable. API responses and update entry points use no-store. The offline worker caches the shell separately and the app saves a public scorecard. Never include tokens or personal responses in that cache. Push destinations are restricted to approved services.
+- Run `pnpm audit --json` with registry access and a local redacted history scan using `gitleaks git . --redact --log-opts="--all"` before publishing. Review staged files separately. Keep secrets in private environment configuration. Rotate any exposed credential before publication. Automated scans cover known patterns and advisories, with no guarantee of exhaustive coverage.
+
+## Manual sign-off
+
+Recheck on a phone with TalkBack, large text and reduced motion. Read the score, confirm a pick, navigate tabs, disconnect and verify the recap after reconnect. Test an installed cold start offline, microphone acceptance and denial, and a real push while locked. Record browser, device, date and observed outcomes. Confirm public repository visibility, five genuine work dates, live URL, hosting runway and personal declarations separately. See [readiness](../READINESS.md).
