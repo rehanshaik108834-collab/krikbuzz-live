@@ -59,3 +59,19 @@ test('stalled replay releases its page while a progressing slow reader remains c
     assert.equal(elapsed,drains?50000:30000)
   }
 })
+
+test('a stalled SQL poll cannot block consecutive committed Redis deliveries',async()=>{
+  const sent:number[]=[]
+  let release!:(batch:Ball[])=>void
+  const pending=new Promise<Ball[]>(resolve=>{release=resolve})
+  const log=deliveryLog(0,()=>pending,b=>sent.push(b.seq))
+  const poll=log.refresh()
+  await Promise.resolve()
+  const a=log.receive(rows[0]),b=log.receive(rows[1])
+  assert.deepEqual(sent,[1,2])
+  const fourth=log.receive(rows[3])
+  assert.equal(log.head(),2)
+  release(rows.slice(0,3))
+  await Promise.all([poll,a,b,fourth])
+  assert.deepEqual(sent,[1,2,3,4])
+})

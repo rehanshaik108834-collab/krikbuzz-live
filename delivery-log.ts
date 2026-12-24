@@ -1,6 +1,6 @@
 import type {Ball} from './score.ts'
 
-// Serialize Redis callbacks with database catch-up. A late Redis message and a
+// Only gaps need to wait for database catch-up. A late Redis message and a
 // concurrently fetched row can describe the same ball. Only the first advances.
 export function deliveryLog(initial:number,read:(cursor:number)=>Promise<Ball[]>,send:(b:Ball)=>void){
   let head=initial
@@ -26,9 +26,14 @@ export function deliveryLog(initial:number,read:(cursor:number)=>Promise<Ball[]>
   return {
     head:()=>head,
     refresh:()=>enqueue(recover),
-    receive:(ball:Ball)=>enqueue(async()=>{
-      if(ball.seq>head+1)await recover()
-      accept(ball)
-    })
+    async receive(ball:Ball){
+      // Redis publishes only committed rows. accept advances synchronously, so
+      // a pending SQL read can safely return a duplicate of this sequence.
+      if(ball.seq<=head+1)return accept(ball)
+      await enqueue(async()=>{
+        if(ball.seq>head+1)await recover()
+        accept(ball)
+      })
+    }
   }
 }
