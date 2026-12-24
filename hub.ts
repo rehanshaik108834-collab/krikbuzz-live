@@ -5,7 +5,7 @@ import {broker,channel} from './bus.ts'
 import {deliveryLog} from './delivery-log.ts'
 import {fanout} from './fanout.ts'
 import {monitorEventLoopDelay} from 'node:perf_hooks'
-import {attach,sharedPage} from './replay.ts'
+import {matchSocketOptions,attach,sharedPage} from './replay.ts'
 import type {Caption} from './hosted.ts'
 import type {Ball} from './score.ts'
 
@@ -70,7 +70,7 @@ const http=createServer((req,res)=>{
   res.end(JSON.stringify({id,subscribed,seq:log.head(),worstArrival,clients:sockets.clients.size,
     rssMiB:Math.round(process.memoryUsage().rss/1048576),loopP99Ms:loop.percentile(99)/1e6,loopMaxMs:loop.max/1e6}))
 })
-const sockets=new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
+const sockets=new WebSocketServer({server:http,...matchSocketOptions})
 sockets.on('headers',headers=>{
   headers.push('X-Krikbuzz-Hub: '+id,'X-Krikbuzz-Transport: '+(subscribed?'redis':'recovery'))
 })

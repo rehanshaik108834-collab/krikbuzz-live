@@ -3,6 +3,16 @@ import type {fanout} from './fanout.ts'
 import type {Ball} from './score.ts'
 import type {Caption} from './hosted.ts'
 
+// Only public match events travel on this socket. Reuse a small dictionary
+// per viewer for repetitive ball JSON. Unextended clients still get plain JSON.
+export const matchSocketOptions={
+  path:'/ws',maxPayload:1024,
+  perMessageDeflate:{
+    serverMaxWindowBits:11,clientNoContextTakeover:true,
+    zlibDeflateOptions:{level:1,memLevel:4},concurrencyLimit:4
+  }
+}
+
 export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,head:()=>number,
   batch:(after:number,end:number)=>Promise<Ball[]>,recent:Map<number,Caption>,
   refresh:()=>Promise<void>=async()=>{}){
@@ -25,9 +35,11 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
         const page=await batch(pos,head())
         if(ws.readyState!==WebSocket.OPEN)return
         if(!page.length)throw Error('history gap')
+        // Large cold replays must not monopolize the shared zlib workers.
+        const compress=head()-pos<=32
         for(const ball of page){
           if(ball.seq!==pos+1)throw Error('history gap')
-          ws.send(JSON.stringify(ball))
+          ws.send(JSON.stringify(ball),{compress})
           pos=ball.seq
         }
         if(ws.bufferedAmount>262144&&!await drainReplay(ws))return

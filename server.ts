@@ -1,5 +1,5 @@
 import {publisher} from './bus.ts'
-import {attach} from './replay.ts'
+import {matchSocketOptions,attach} from './replay.ts'
 import {summaries} from './summaries.ts'
 import {fanout} from './fanout.ts'
 import {alerts,notify} from './wickets.ts'
@@ -68,7 +68,7 @@ app.use('/api/matches/demo',predictions(db,accounts,()=>head!,enqueue))
 app.use('/api/auth',auth(accounts))
 setInterval(()=>accounts.query('delete from sessions where expires_at<=now()').catch(()=>console.warn('Session cleanup failed')),3600000).unref()
 const http=createServer(app)
-const sockets=process.env.REDIS_URL?null:new WebSocketServer({server:http,path:'/ws',maxPayload:1024})
+const sockets=process.env.REDIS_URL?null:new WebSocketServer({server:http,...matchSocketOptions})
 const live=fanout()
 const broadcast=publisher(process.env.REDIS_URL,live.broadcast)
 await setupChat(accounts)
