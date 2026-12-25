@@ -160,7 +160,11 @@ Codex assisted with the moderation adapter, chat interface, storage and tests. R
 
 ## Ask the Match
 
-Try “Who are the current batsmen?”, “Who is bowling?”, “How many runs does Delhi Kings need to win the match?” or “What is the dot-ball percentage?” Both batters reflect strike rotation after the last delivery. At an over boundary the bowler is identified as the one who just completed the over. Before the chase starts, the answer explains when a target becomes available. Dot percentage defaults to the current innings. Add “in this match” for both innings. Zero-run legal balls include scoreless wickets and exclude all wides and no-balls. Open **View calculation** for the frozen delivery evidence.
+Try “What is boundary runs percentage?”, “What share of Mumbai’s runs came from extras in over 2?” or “What percentage of Delhi batters got bowled?” The default team is the current batting side. Name either team to isolate that innings. Boundary share uses runs off fours and sixes divided by all runs including extras. The scorecard rounds to whole percentages, while Ask shows up to one decimal place. A general question about percentage of runs shows the split between boundaries, other bat runs and extras.
+
+For a dismissal percentage, “batters” counts everyone who has come in, even a non-striker who has faced no balls. “Wickets” counts dismissals only. “Playing XI” uses the full side. A side yet to bat or a zero denominator receives an explanation. The demo records bowled, caught and LBW.
+
+Try “Who are the current batsmen?”, “Who is bowling?”, “How many runs does Delhi Kings need to win the match?” or “What is the dot-ball percentage?” Open **View calculation** to check the arithmetic and delivery evidence for percentages. Both batters reflect strike rotation after the last delivery. At an over boundary the bowler is identified as the one who just completed the over. Before the chase starts, the answer explains when a target becomes available. Dot percentage defaults to the current innings. Add “in this match” for both innings. Zero-run legal balls include scoreless wickets and exclude all wides and no-balls. Each answer stays tied to its original delivery number.
 
 Open Ask or POST /api/matches/demo/ask with JSON {"question":"Who is the top scorer?"}. A success includes answer, source, cycle, innings, overs, throughSeq and remaining. The client shows the last ten replies in memory. The answer is a snapshot at request time and may trail the live score when inference takes time.
 
@@ -171,7 +175,7 @@ Guests get three questions per rolling ten minutes per anonymous cookie. Fans an
 ### Walkthrough
 
 1. The server copies current-cycle delivery references before calling the model. The simulator appends only after the PostgreSQL write commits and restores history on restart.
-2. Cloudflare Granite suggests a category. grounding.ts checks the question scope independently. Common direct questions work from the scorecard even if the model disagrees or is offline. Less direct supported paraphrases require agreement. Unexpected labels and generated prose are never interpolated into replies.
+2. Cloudflare Granite suggests a category or a calculation plan. grounding.ts validates the snapshot and analysis-plan.ts checks the population, measure and denominator independently. Common direct questions work from the scorecard even if the model disagrees or is offline. Less direct supported paraphrases require agreement. Unexpected labels and generated prose are never interpolated into replies.
 3. card.ts adds only runs off the bat for each player. workers.ts finds the highest score across both innings and lists ties. Match totals cover fours, sixes and their combined boundary count. Once a chase ends, a runs-needed question returns the result. Current innings questions cover score, wickets, extras and run rate. Target, required rate and runs needed require a chase. Ask also supports the active partnership, runs in the last twelve legal balls, most boundaries by a batter, highest batting strike rate, most expensive over and fastest to twenty. Unsupported team or player breakdowns, hypothetical questions, unknown speeds and incomplete data receive a refusal.
 4. Run pnpm test, then the following opt-in live test with a built web image and running db. It uses synthetic questions and consumes Workers AI quota.
 
