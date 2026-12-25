@@ -16,10 +16,10 @@ These steps require no cloud credentials. To exercise the public demo as its ope
 
 | Command | Coverage |
 |---|---|
-| `pnpm verify:competition` | 22 steps including a single 24-ball window with 50 sockets |
+| `pnpm verify:competition` | 25 steps including a single 24-ball window with 50 sockets |
 | `pnpm verify:competition --full` | Same checks with four timing windows for final sign-off |
 
-**Public writes** — The suite registers synthetic fans, places predictions, sends a benign chat message and checks moderation with controlled inputs. It consumes shared free AI quota and can leave test accounts, chat and rankings visible. Avoid repeated runs during evaluation. The target is fixed in [competition.mjs](../competition.mjs). No administrator token is passed. No AWS login or infrastructure change is required to run the checks.
+**Public writes** — The suite registers synthetic fans, places predictions, sends a benign chat message and checks moderation with controlled inputs. It consumes shared free AI quota and can leave test accounts, chat and rankings visible. Avoid repeated runs during evaluation. The analyst check creates its own test fan, revokes the bearer session, and checks the result against the public delivery log. The offline benchmark uses 270 distinct questions and makes no AI calls by default. The target is fixed in [competition.mjs](../competition.mjs). No administrator token is passed. No AWS login or infrastructure change is required to run the checks.
 
 The runner builds two local browser images. It runs checks sequentially, including timing tests at the end. Keep the machine awake and avoid concurrent network loads. Inspect the console for measurements. After each step, `reports/<UTC timestamp>/report.md` and `results.json` record the runner's Git revision, mode, status and duration. These files are ignored by Git. Verify the deployed revision separately. Pending steps mean the run is incomplete. A failure, timeout or missing executable makes the overall command fail even if later steps pass. Preserve failed evidence alongside reruns.
 

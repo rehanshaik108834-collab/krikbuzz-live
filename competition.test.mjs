@@ -27,6 +27,8 @@ test('one failure, timeout or spawn error fails the suite without skipping the n
 test('every competition probe is present and the full mode retains strict windows',()=>{
   for(const full of [true,false]){
     const steps=plan(full)
+    assert.equal(steps.length,25)
+    for(const file of ['analyst-benchmark.ts','conversation-probe.ts','analyst.browser.mjs'])assert.ok(steps.some(s=>s[2][0]===file||s[3]===file))
     for(const [,command,args,file] of steps)assert.ok(existsSync(command==='docker'?file:args[0]==='--test'?'test.ts':args[0]))
     assert.equal(steps.at(-1)[2][0],full?'latency-suite.mjs':'probe.ts')
   }
