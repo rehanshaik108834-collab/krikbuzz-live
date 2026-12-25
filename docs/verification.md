@@ -55,3 +55,23 @@ The timing step also writes `timing.log` beside the report, including each windo
 ## Manual sign-off
 
 Recheck on a phone with TalkBack, large text and reduced motion. Read the score, confirm a pick, navigate tabs, disconnect and verify the recap after reconnect. Test an installed cold start offline, microphone acceptance and denial, and a real push while locked. Record browser, device, date and observed outcomes. Confirm public repository visibility, five genuine work dates, live URL, hosting runway and personal declarations separately. See [readiness](../READINESS.md).
+## Investigate a slow delivery
+
+After a full timing run, capture the internal gateway histories promptly. Only the last 180 active delivery samples per hub are retained. Use an authenticated operator session on the existing AWS host. The status command verifies the host key and temporarily restricts SSH access to the operator's IP. Keep these files in the ignored reports directory.
+
+```sh
+node deploy/aws-upload.mjs --hub-status > reports/gateways.log
+node delivery-audit.mjs reports/RUN_DIRECTORY/timing.log reports/gateways.log
+```
+
+Replace RUN_DIRECTORY with the directory printed by the competition suite. Run this in a UTF-8 shell. Each measured sequence must appear on both gateways with at least the expected client counts and successful write completions. Other spectators may increase counts. An expired history means insufficient evidence. If the client bound exceeds one second the command still fails, even when writes were fast. The gateway callback measures local socket completion. It cannot establish delivery through the proxy or network. Keep the original suite result for ordering and clock checks.
+
+For the exact competition URL, omit the app's optional synchronization marker with `node probe.ts https://krikbuzz-13-205-161-132.sslip.io 24 --contract --two-hubs --reconnect --require-compression`. Use a separate timing window without other load tests.
+
+## Practise offline
+
+With the audit image built, run the following from a POSIX shell to test the practice page without external network access.
+
+```sh
+docker run --rm -i --network none -v "$PWD/rehearsal.html:/practice.html:ro" kb-audit18 node --input-type=module < rehearsal.browser.mjs
+```

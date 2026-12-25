@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krikbuzz Live · Walkthrough practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4ef;color:#132d29;font:17px/1.55 system-ui,sans-serif}
+main{max-width:760px;margin:6vh auto;padding:20px}header,footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+small,b{font-size:.84rem;letter-spacing:.04em}time{font-size:1.55rem;font-variant-numeric:tabular-nums}
+progress{width:100%;accent-color:#096348;margin:18px 0;height:9px}article{background:white;border:1px solid #d7e1db;border-radius:20px;padding:clamp(17px,4vw,34px);margin-bottom:18px}
+h1{font-size:clamp(1.45rem,4vw,2.05rem);line-height:1.22;letter-spacing:-.03em;margin:15px 0}
+details{margin-top:24px;border-top:1px solid #d7e1db;padding-top:18px}
+button,summary{font:inherit;font-weight:650;cursor:pointer;color:#085540}
+button{min-height:48px;border-radius:12px;border:1px solid #b4c8c0;background:white;padding:8px 18px}
+#ready,#start{background:#075944;color:white}button:focus-visible,summary:focus-visible{outline:3px solid #bb5603;outline-offset:3px}
+p{margin:12px 0}#files{overflow-wrap:anywhere}small{color:#455f56}#result{white-space:pre-line}
+</style>
+<main>
+<header><b>KRIKBUZZ LIVE &nbsp; / &nbsp; REHEARSAL</b><time id="timer" role="timer">20:00</time></header>
+<progress value="0" max="10" aria-label="Completed questions"></progress>
+<article><small id="topic">10 QUESTIONS &nbsp; · &nbsp; 20 MINUTES</small>
+<h1 tabindex="-1">Can you explain the match from ball to browser?</h1>
+<p id="result">Answer aloud in your own words. Aim for two minutes per question. Check the evidence after you answer, then mark anything to revisit. This practice session runs offline and records nothing.</p>
+<details hidden><summary>Check your explanation</summary><p id="answer"></p><small id="files"></small></details>
+</article>
+<footer><button id="start">Start rehearsal</button><button hidden id="review">Revisit</button><button hidden id="ready">Explained</button></footer>
+</main>
+<script>
+const questions=[
+['Product','Why does a returning fan see a current score before the recap finishes?','Show two tabs and disconnect one for three deliveries.','The snapshot restores the board and fixes the recap boundary. The saved sequence drives oldest-first recovery. Only newer balls advance the visible score. A cached offline score must be marked stale.','useMatch.ts · recovery.ts · recap.browser.mjs'],
+['Replay','A ball arrives during the last database read. How do you avoid losing it?','Trace an example starting at sequence 40.','Read committed rows strictly after 40. Validate continuity and repeat while the head advances. Register for live events without yielding after the final check. The optional sync marker confirms the cursor. A reconnect resumes from the last confirmed delivery.','replay.ts · delivery-log.ts · socket.test.ts'],
+['Scoring','What happens when a no-ball is hit for four?','Assume a first innings with no byes. What changes on a wide?','Five team runs and four batter runs. The legal count stays unchanged and the next ball is a free hit. A single wide adds one extra and no ball faced. Rate uses six times runs divided by legal balls and is undefined before the first legal ball.','score.ts · card.ts · test.ts'],
+['Predictions','Two tabs submit a pick as the first wide of the over arrives. What wins?','Explain a 6–10 prediction when the over produces 11.','The writer serializes picks and deliveries. A first delivery locks the over even if illegal. PostgreSQL enforces uniqueness per user, cycle, innings and over. Settlement and ball insertion are atomic. Adjacent earns three, exact ten, incomplete overs are void.','picks.ts · prediction.ts · judge.ts'],
+['AI grounding','Who computes the top score and how does a follow-up know who “she” is?','Ask about the share of her runs from boundaries.','A model can select an allowed operation. The server checks the scope and computes bat runs, excluding extras. Keep ties explicit. An owner-bound token refers to a frozen snapshot for up to ten minutes. Divide boundary bat runs by personal runs only when positive.','analyst.ts · turns.ts · cricket-tools.ts · conversation-probe.ts'],
+['AI failure','What happens if the model is slow, wrong or over its allowance?','Contrast a live ball with a chat message.','Publish the delivery independently. Validate generated commentary and fall back to a labelled local line. A moderation outage withholds chat. Abuse returns 422, the sixth attempt in ten seconds returns 429. Ask refuses unsupported data such as ball speed.','call.ts · moderate.ts · chat.ts · ask.ts'],
+['Latency','How would you investigate one slow receipt among 50 fans?','Why can a fast server write coexist with a late browser receipt?','Preserve every result, including first live balls. Bound the clock offset using health requests. Match the sequence and gateway, check queueing, write errors and client event-loop lag. A write to the proxy cannot establish end-to-end arrival.','probe.ts · delivery-audit.mjs · hub.ts · RELEASE.md'],
+['Scale','What breaks first with 100,000 fans?','Give a testable hypothesis and a first scaling step.','Measure gateway CPU, buffering and egress. At an illustrative 500 bytes per ball every 2.5 seconds, payload alone is 20 MB/s. Two hubs share a VM. Spread gateways across hosts, measure mass reconnects, and keep a single ordered writer. Redis gaps recover from PostgreSQL.','fanout.ts · hub.ts · bus.ts · ARCHITECTURE.md'],
+['Operations','Can you recover from database corruption or losing the entire server?','Explain exactly what the backup test establishes.','Daily dumps are restored in a network-isolated PostgreSQL container and compared with the immutable ball prefix. Three verified local copies share the host failure risk. A separate encrypted off-host copy and restore drill would reduce it. Track disk, credits and sequence progress.','deploy/backup.sh · deploy/krikbuzz-backup.timer'],
+['Ownership','Which AI-assisted decision did you check independently?','Give a genuine failure, your role, the test and the remaining limitation.','Use only work you can explain. One regression confused highest economy with best. Recalculate charged runs × 6 divided by legal balls. Compare minimum and maximum, including ties, and test a team switch. Describe the AI assistance honestly.','analyst.test.ts · conversation-probe.ts · README.md']
+]
+const el=id=>document.getElementById(id)
+const heading=document.querySelector('h1'), details=document.querySelector('details')
+let i,deadline,clock,missed
+function tick(){
+  const s=Math.max(0,Math.ceil((deadline-Date.now())/1000))
+  el('timer').textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')
+  if(!s)finish()
+}
+function finish(){
+  clearInterval(clock)
+  const remaining=missed.concat(questions.slice(i).map(q=>q[0]))
+  details.hidden=el('review').hidden=el('ready').hidden=true
+  el('start').hidden=false
+  el('start').textContent='Practise again'
+  el('topic').textContent='SELF-ASSESSMENT'
+  heading.textContent=(10-remaining.length)+' of 10 explained'
+  el('result').textContent=remaining.length?'Revisit these topics\n'+remaining.join('\n'):'Try the walkthrough again without opening the explanations.'
+  heading.focus()
+}
+function show(){
+  document.querySelector('progress').value=i
+  if(i===questions.length)return finish()
+  const [topic,title,prompt,answer,files]=questions[i]
+  details.open=false
+  el('topic').textContent=(i+1)+' / 10   ·   '+topic.toUpperCase()
+  heading.textContent=title
+  el('result').textContent=prompt
+  el('answer').textContent=answer
+  el('files').textContent=files
+  heading.focus()
+}
+el('start').onclick=()=>{
+  i=0; missed=[]; deadline=Date.now()+1200000
+  el('start').hidden=true
+  details.hidden=el('review').hidden=el('ready').hidden=false
+  tick();clock=setInterval(tick,500);show()
+}
+for(const id of ['review','ready'])el(id).onclick=()=>{
+  if(Date.now()>=deadline)return tick()
+  if(id==='review')missed.push(questions[i][0])
+  i++;show()
+}
+</script></html>

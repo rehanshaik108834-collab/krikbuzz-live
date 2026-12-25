@@ -1,5 +1,7 @@
 # Krikbuzz Live walkthrough rehearsal
 
+[Open the timed rehearsal](rehearsal.html) from your checkout. Start the timer, explain each decision aloud, then expand the evidence and mark what to revisit. The score is a self-assessment. No audio, answers or personal data are stored. The browser test covers both screen sizes, keyboard focus, the end screen, retry and expiry.
+
 Use this as a practice plan. Explain each decision in your own words and distinguish personal decisions from AI-assisted implementation. Never show the environment file, cloud console, admin credentials or bearer headers during a recording.
 
 ## Minutes 0–3 · Demonstrate the fan journey

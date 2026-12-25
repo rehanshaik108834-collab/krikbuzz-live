@@ -79,6 +79,8 @@ Stop with docker compose stop. The database uses a persistent volume. Do not pub
 
 ## AI usage log
 
+25 December 2026 · Phase 20. Codex assisted with reproducing the reversed economy ranking, preserving ranks through team changes, matching gateway write logs to client measurements and preparing a timed practice session. The API probe calculates the highest and lowest rates separately from stored deliveries. See [verification instructions](docs/verification.md).
+
 25 December 2026 · Phase 19. Codex assisted with the read-only cricket tools, conversational API, mobile interface, model prompt and test fixtures. [The analyst benchmark](benchmarks/ANALYST.md) records the incorrect model proposals, the prompt revision and how the final answers were checked.
 
 24 December 2026 · Phase 18. Codex assisted with the compact startup snapshot, cache policy, heading fixes, browser measurements, verification runner and review documentation. Checks included regression tests, isolated PostgreSQL integration, HTTPS rehearsal and comparison against the public demo. See [measured results](RELEASE.md#phase-18) for scope and limitations.
@@ -181,6 +183,8 @@ On Workers Free set WORKERS_FREE_ASK=yes in .env and use the same server credent
 Guests get three questions per rolling ten minutes per anonymous cookie. Fans and admins get 20 per account, subject to a shared 120 per network. Invalid credentials return 401. A 429 response supplies Retry-After. Counters are in memory and reset on process restart. Clearing cookies can reset guest identity. The network cap remains. Configure the trusted proxy boundary before hosting.
 
 ### Walkthrough
+
+Open [the offline practice session](rehearsal.html) from a local checkout for ten questions in twenty minutes. It requires no account or microphone. Use it before the interview. Close practice aids during the actual assessment.
 
 1. The server copies current-cycle delivery references before calling the model. The simulator appends only after the PostgreSQL write commits and restores history on restart.
 2. Cloudflare Granite suggests a category or a calculation plan. grounding.ts validates the snapshot and analysis-plan.ts checks the population, measure and denominator independently. Common direct questions work from the scorecard even if the model disagrees or is offline. Less direct supported paraphrases require agreement. Unexpected labels and generated prose are never interpolated into replies.
