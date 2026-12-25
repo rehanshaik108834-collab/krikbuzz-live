@@ -136,3 +136,48 @@ test('ordinary round trips complete before a follow-up ping',()=>{
   tasks.shift()!.run()
   assert.equal(peer.pings,1)
 })
+test('two timely acknowledgements shorten the 50-client schedule to 147ms, with a slow-peer fallback',()=>{
+  const slots=[0,5].flatMap(offset=>{
+    let now=0
+    const {tasks,live,connect}=setup(offset,()=>now)
+    const peers=Array.from({length:25},()=>connect('shared'))
+    function send(ackMs:number,skip=false){
+      live.broadcast('ball',true)
+      const slots=tasks.slice(offset?0:1).map(t=>t.ms)
+      if(!offset)slots.unshift(0)
+      while(tasks.length)tasks.shift()!.run()
+      now+=ackMs
+      for(const [i,p] of peers.entries())if(i||!skip)live.acknowledge(p,p.tag)
+      now+=2500
+      return slots
+    }
+    const wide=Array.from({length:25},(_,i)=>10*i+offset)
+    assert.deepEqual(send(65),wide)
+    assert.deepEqual(send(65),wide)
+    const fast=send(151)
+    assert.deepEqual(send(40),wide)
+    assert.deepEqual(send(40),wide)
+    assert.deepEqual(send(60,true),fast)
+    assert.deepEqual(send(40),wide)
+    const added=connect('shared')
+    assert.equal(send(40).at(-1),250+offset)
+    live.remove(added)
+    return fast
+  })
+  assert.deepEqual(slots.sort((a,b)=>a-b),Array.from({length:50},(_,i)=>3*i))
+})
+
+test('slow peers only affect their own address and stale pongs cannot unlock faster pacing',()=>{
+  const {tasks,live,connect}=setup(5,()=>0)
+  const a=connect('a'),b=connect('a'),c=connect('b'),d=connect('b')
+  for(let n=0;n<2;n++){
+    live.broadcast('ball',true)
+    while(tasks.length)tasks.shift()!.run()
+    for(const p of [a,b,c,d])live.acknowledge(p,p===d?'stale':p.tag)
+  }
+  live.broadcast('ball',true)
+  assert.deepEqual(tasks.map(t=>t.ms),[3,9,5,15])
+  live.broadcast('caption')
+  while(tasks.length)tasks.shift()!.run()
+  for(const p of [a,b,c,d])assert.deepEqual(p.sent,['ball','ball','ball','caption'])
+})

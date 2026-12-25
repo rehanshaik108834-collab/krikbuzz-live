@@ -36,6 +36,13 @@ await Promise.all(clients.map(c=>once(c,'open')))
 await pause(100)
 try {
   for(const lossMs of [0,250,450,650,810]){
+    // Exercise an outage immediately after an acknowledged healthy streak.
+    if(process.argv.includes('--warm'))for(let i=0;i<2;i++){
+      const received=clients.map(c=>once(c,'message',{signal:AbortSignal.timeout(2000)}))
+      for(const hub of hubs)hub.broadcast('warm',true)
+      for(const [data] of await Promise.all(received))assert.equal(data.toString(),'warm')
+      await pause(180)
+    }
     const frame=JSON.stringify({type:'ball',seq:lossMs+1,padding:'x'.repeat(350)})
     const times=clients.map(async c=>{
       const [data]=await once(c,'message',{signal:AbortSignal.timeout(5000)})

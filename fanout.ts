@@ -19,7 +19,10 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
   }
   // A Pong confirms receipt of the preceding TCP bytes. Only an unconfirmed
   // write needs further probes to trigger recovery of a lost tail segment.
-  const waiting=new Map<Peer,string>()
+  const waiting=new Map<Peer,{tag:string,started:number}>()
+  // Require two timely ball acknowledgements from every peer sharing an
+  // address on this hub. New, missing or slow Pongs restore conservative pacing.
+  const timely=new Map<Peer,number>()
   // A burst of recovered rows must not age a socket by multiple heartbeats.
   const unconfirmed=new Map<Peer,number>()
   let generation=0
@@ -31,10 +34,11 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
       return
     }
     unconfirmed.set(peer,since)
-    waiting.set(peer,tag)
+    if(waiting.has(peer))timely.delete(peer)
+    waiting.set(peer,{tag,started:now()})
     function probe(index:number){
       schedule(()=>{
-        if(waiting.get(peer)!==tag||peer.readyState!==WebSocket.OPEN)return
+        if(waiting.get(peer)?.tag!==tag||peer.readyState!==WebSocket.OPEN)return
         if(!peer.bufferedAmount)peer.ping(tag)
         if(index+1<intervals.length)probe(index+1)
         // Keep the tag until the next write so a late Pong still counts.
@@ -46,6 +50,10 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
     const frame={data,flushed}
     const tag=String(++generation)
     const ranks=new Map<string,number>()
+    const conservative=new Set<string>()
+    if(pace)for(const [peer,address] of peers){
+      if(waiting.has(peer)||(timely.get(peer)??0)<2)conservative.add(address)
+    }
     for(const [peer,address] of peers){
       // Schedule captions and ranking changes too. An unpaced burst of
       // earlier frames can otherwise block a later ball on the same TCP flow.
@@ -57,10 +65,11 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
         if(pace)queue.ballTag=tag
         continue
       }
-      // Separate two balanced hubs by 5 ms. Beyond 32 peers per hub,
+      // Separate healthy balanced hubs by 3 ms and other traffic by 5 ms. Beyond 32 peers per hub,
       // distribute spillover between existing slots instead of delaying
       // an arbitrary number of viewers behind the same NAT.
-      const delay=offset+10*(rank%32)+(Math.floor(rank/32)%2)*2
+      const fast=pace&&!conservative.has(address)
+      const delay=(fast?Math.round(offset*0.6):offset)+(fast?6:10)*(rank%32)+(Math.floor(rank/32)%2)*2
       if(!delay){
         write(peer,frame)
         if(pace)trail(peer,tag)
@@ -80,11 +89,15 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
   return {
     size:()=>peers.size,
     add:(peer:Peer,address:string)=>peers.set(peer,address),
-    acknowledge(peer:Peer,tag:string){if(waiting.get(peer)===tag){
-        waiting.delete(peer)
-        unconfirmed.delete(peer)
-      }},
-    remove(peer:Peer){peers.delete(peer);unconfirmed.delete(peer);waiting.delete(peer);pending.delete(peer)},
+    acknowledge(peer:Peer,tag:string){
+      const sent=waiting.get(peer)
+      if(!sent||sent.tag!==tag)return
+      if(now()-sent.started<=150)timely.set(peer,Math.min(2,(timely.get(peer)??0)+1))
+      else timely.delete(peer)
+      waiting.delete(peer)
+      unconfirmed.delete(peer)
+    },
+    remove(peer:Peer){peers.delete(peer);timely.delete(peer);unconfirmed.delete(peer);waiting.delete(peer);pending.delete(peer)},
     broadcast
   }
 }
