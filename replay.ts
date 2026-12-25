@@ -65,7 +65,7 @@ export function attach(sockets:WebSocketServer,live:ReturnType<typeof fanout>,he
           batchWrites()
           ws.send(JSON.stringify({type:'commentary',seq,...c}))
         }
-        if(params.get('sync')==='1')ws.send(JSON.stringify({type:'sync',throughSeq:pos}))
+        if(params.get('sync')==='1')ws.send(JSON.stringify({type:'sync',throughSeq:pos,serverTime:Date.now()}))
       }
     }
     replay().catch(()=>ws.close(1011,'Replay failed'))

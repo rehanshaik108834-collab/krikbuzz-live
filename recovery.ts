@@ -11,6 +11,21 @@ export function unpack(snapshot:Centre|Compact):Centre{
   return {current:deliveries.filter(b=>b.cycle===last.cycle),
     recent:deliveries.slice(-100).reverse().map(b=>({...b,line:lines[b.seq]}))}
 }
+// Each observation gives a lower bound on server time at receipt. A slow
+// response can never move a better bound backwards. Use monotonic client time.
+export function deliveryClock(){
+  let offset=-Infinity
+  return {
+    observe(server:number,received:number){
+      if(Number.isSafeInteger(server)&&server>0)offset=Math.max(offset,server-received)
+    },
+    delay(generated:number,now:number){
+      const age=Math.max(0,now+offset-generated)
+      return Math.max(0,2825-age)
+    }
+  }
+}
+
 export function checkpoint(raw:string|null,end:number){
   const n=Number(raw)
   return Number.isSafeInteger(n)&&n>0&&n<=end?n:end

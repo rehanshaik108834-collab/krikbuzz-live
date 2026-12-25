@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {next,type Ball} from './score.ts'
-import {checkpoint,recovery,summarize,catchupMoment,unpack} from './recovery.ts'
+import {deliveryClock,checkpoint,recovery,summarize,catchupMoment,unpack} from './recovery.ts'
 const balls:Ball[]=[]
 for(const event of ['0','4','Wd','W','1','2'])balls.push(next(balls.at(-1),event))
 
@@ -79,4 +79,21 @@ test('compact startup keeps two innings separate from the newest-first commentar
   assert.equal(unpack(start),start)
   assert.equal(unpack({deliveries:deliveries.slice(0,110),lines}).current.length,110)
   assert.throws(()=>unpack({deliveries:deliveries.filter(b=>b.seq!==84),lines}))
+})
+test('a slow initial response cannot delay recovery once the gateway confirms its time',()=>{
+  const clock=deliveryClock()
+  const generated=1700000000000
+  assert.equal(clock.delay(generated,1200),2825)
+  clock.observe(generated,1200)
+  clock.observe(generated+1300,1340)
+  assert.equal(clock.delay(generated,1340),1525)
+  clock.observe(generated+100,1500)
+  clock.observe(NaN,1500)
+  assert.equal(clock.delay(generated,1500),1365)
+  assert.equal(clock.delay(generated,3000),0)
+  // Older servers without a timestamp still provide generation times.
+  const older=deliveryClock()
+  older.observe(generated,1200)
+  older.observe(generated+2500,2550)
+  assert.equal(older.delay(generated+2500,2600),2775)
 })

@@ -1,7 +1,7 @@
 import type {Summary} from './innings.ts'
 import {loadSaved,persistScore} from './offline.ts'
 import {useEffect,useState} from 'react'
-import {checkpoint,recovery,catchupMoment,unpack,type Centre,type Delivery} from './recovery.ts'
+import {deliveryClock,checkpoint,recovery,catchupMoment,unpack,type Centre,type Delivery} from './recovery.ts'
 import {mergeChat} from './chatHistory.ts'
 import type {Message} from './chat.ts'
 
@@ -51,8 +51,8 @@ export function useMatch(){
         if(!navigator.onLine)return reconnect()
         const response=await fetch('/api/matches/demo/centre?compact=1',{signal:controller.signal,cache:'no-store'})
         if(!response.ok)throw Error()
-        const stamp=Number(response.headers.get("X-Server-Time-Ms"))
-        const received=performance.now()
+        const clock=deliveryClock()
+        clock.observe(Number(response.headers.get('X-Server-Time-Ms')),performance.now())
         const snapshot=unpack(await response.json())
         if(stopped||closed)return
         const end=snapshot.current.at(-1)!.seq
@@ -65,7 +65,6 @@ export function useMatch(){
         function arm(){
           clearTimeout(overdue)
           const cursor=latest.seq
-          const age=stamp?stamp+performance.now()-received-latest.generatedAt:0
           async function readHistory(){
             if(stopped||closed||latest.seq!==cursor)return
             try{
@@ -81,10 +80,11 @@ export function useMatch(){
             // Only one extra read if the first stalls, fails or returns too early.
             overdue=window.setTimeout(readHistory,220)
             void readHistory()
-          },Math.max(0,2825-age))
+          },clock.delay(latest.generatedAt,performance.now()))
         }
         function accept(b:Delivery){
           if(gap.push(b)!=='live')return
+          clock.observe(b.generatedAt,performance.now())
           latest=b
           set(old=>old&&({current:old.current.at(-1)?.cycle===b.cycle?[...old.current,b]:[b],
             recent:[b,...old.recent.slice(0,99)]}))
@@ -112,6 +112,7 @@ export function useMatch(){
             if(b.type==='leaderboard'){refresh(n=>n+1);return}
             if(b.type==='sync'){
               const recovered=gap.finish(b.throughSeq)
+              clock.observe(b.serverTime,performance.now())
               recap(recovered)
               highlight(catchupMoment(recovered,snapshot.current))
               syncing=false

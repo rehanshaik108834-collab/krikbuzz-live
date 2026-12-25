@@ -43,6 +43,7 @@ test('ordinary and compressed sockets recover identical JSON then receive live b
       if(frame.type==='sync'){
         t.diagnostic('TCP reads through sync: '+reads+' (compressed='+compress+', since='+since+')')
         assert.equal(frame.throughSeq,rows.length)
+        assert.ok(Number.isSafeInteger(frame.serverTime)&&frame.serverTime>0&&frame.serverTime<=Date.now())
         assert.deepEqual(received,rows.slice(since))
         assert.deepEqual(lines,[...captions.keys()].filter(seq=>seq>=since-2))
         assert.equal(live.size(),1)
