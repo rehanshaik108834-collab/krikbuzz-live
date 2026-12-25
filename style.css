@@ -236,16 +236,21 @@ dialog::backdrop{background:#071832a8}
 .review-body .options button[aria-pressed=true]{background:var(--ink);color:var(--lime)}
 .tools{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;border-radius:24px;color:white;background:#203854}
 .tools[aria-expanded=true]{background:#d9fac2;color:#10243b}
-.install{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px;padding:var(--pad)}
-.install>div{display:grid;align-content:start;justify-items:start;gap:8px}
+.device-tools{display:flex;gap:8px;align-items:center;flex:none}
+header .wrap{position:relative}
+.install:not([hidden]){position:absolute;z-index:12;top:calc(100% + 6px);right:0;width:min(350px,100%);max-height:calc(100dvh - 100px);overflow:auto;display:grid;gap:12px;padding:20px;text-align:left;box-shadow:0 14px 40px #102e2926}
+.install strong{font-size:18px;letter-spacing:-.5px}
+.install small,.install [role=status]{display:block;font-size:14px;color:var(--muted)}
+.install .device-score{display:grid;gap:4px;background:var(--mint);padding:12px;border-radius:10px;font-size:15px}
+.install summary{padding-block:8px}
+.install details small{margin-top:4px}
 .install summary,.back{color:var(--green);font-weight:650;font-size:14px}
 .back{display:block;width:fit-content;margin:16px auto 0;padding:12px}
 @media(max-width:860px){.tools span{display:none}.tools{padding:0}.login{min-height:44px}}
 @media(max-width:560px){
  header .wrap{gap:7px;flex-wrap:wrap;padding-block:6px}
  .signal{overflow-wrap:anywhere}
- .install{grid-template-columns:1fr;gap:12px}
- .install>div+div{border-top:1px solid var(--rule);padding-top:12px}
+ .device-tools{gap:4px}
 }
 
 /* Scorecard, controls and live state changes */

@@ -28,7 +28,13 @@ try{
   await page.goto(process.env.TEST_ORIGIN ?? 'http://localhost:8080/')
   const live=page.locator('.signal.on')
   await live.waitFor()
-  const tools=page.getByRole('button',{name:'Wicket alerts and offline access'})
+  const alerts=page.getByRole('button',{name:'Alerts',exact:true})
+  const offline=page.getByRole('button',{name:'Offline Scoreboard',exact:true})
+  // Allow the release suite to verify the previous public build while rollout is pending.
+  const combined=page.getByRole('button',{name:'Wicket alerts and offline access'})
+  const legacy=page.url().startsWith('https://krikbuzz-13-205-161-132.sslip.io/')&&await combined.isVisible()
+  const tools=legacy?combined:offline
+  const widths=[320,360,390,480,768,861,1024,1280]
   await tools.click()
   await page.getByText('Offline scorecard ready').waitFor()
   if(await page.getByText('How to install').isVisible()){
@@ -52,8 +58,26 @@ try{
   assert.ok(paths.some(p=>p.endsWith('.svg')))
   assert.ok(paths.every(p=>!p.startsWith('/api')))
   const button=name=>page.getByRole('button',{name,exact:true})
-  for(const width of [320,390,768,1280]){
+  for(const width of widths){
     await page.setViewportSize({width,height:840})
+    if(!legacy){
+      const a=await alerts.boundingBox(),b=await offline.boundingBox()
+      assert.ok(a.width>=44&&a.height>=44&&b.width>=44&&b.height>=44&&a.y===b.y&&a.x+a.width<=b.x,width+' adjacent controls')
+      for(const trigger of [alerts,offline]){
+        await trigger.click()
+        const panel=page.locator('#'+await trigger.getAttribute('aria-controls'))
+        const rect=await panel.boundingBox()
+        assert.ok(rect&&rect.x>=0&&rect.x+rect.width<=width,width+' visible panel')
+        assert.equal(await page.locator('.device-tools section:visible').count(),1)
+        assert.equal(await panel.locator('.device-score').count(),trigger===offline?1:0)
+      }
+      await page.keyboard.press('Escape')
+      assert.ok(await offline.evaluate(el=>document.activeElement===el))
+      await alerts.press('Enter')
+      await page.locator('#alerts-panel').waitFor()
+      await page.locator('.brand').click()
+      await page.locator('#alerts-panel').waitFor({state:'hidden'})
+    }
     for(const view of ['Commentary','Scorecard','Fan chat','Ask']){
       await page.locator('nav button').filter({hasText:view}).click()
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+' '+view)
@@ -122,6 +146,12 @@ try{
   assert.ok(await page.evaluate(()=>document.fonts.check('700 24px "Barlow Condensed"')&&document.fonts.check('16px "DM Sans"')))
   assert.equal(await page.locator('.signal').innerText().then(s=>s.toLowerCase()),'offline')
   assert.equal(await page.locator('.card').innerText(),before)
+  if(!legacy){
+    await offline.click()
+    await button('Open scorecard').click()
+    assert.ok(await page.locator('#offline-panel').isHidden())
+    assert.ok(await page.locator('#scorecard-tab').evaluate(el=>document.activeElement===el))
+  }
   assert.equal(await page.locator('.predict').count(),0)
   await page.waitForTimeout(8200)
   assert.equal(await page.locator('.card').innerText(),before)
@@ -166,5 +196,5 @@ try{
   await button('Dismiss missed deliveries').click()
   assert.equal(await page.locator('.recap').count(),0)
   assert.deepEqual(errors,[])
-  console.log({shell:paths.length,widths:[320,390,768,1280],offlineReload:true,seq})
+  console.log({shell:paths.length,widths,splitControls:!legacy,offlineReload:true,seq})
 }finally{await browser.close()}

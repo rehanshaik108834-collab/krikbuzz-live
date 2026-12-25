@@ -1,6 +1,5 @@
 import {InningsReview} from './InningsReview.tsx'
-import {Alerts} from './Alerts.tsx'
-import {Install} from './Install.tsx'
+import {DeviceTools} from './DeviceTools.tsx'
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Account,type Session} from './Account.tsx'
@@ -28,7 +27,6 @@ function Match(){
     const {top}=panel.getBoundingClientRect()
     if(top<0||top>window.innerHeight*.55)panel.scrollIntoView({block:'start'})
   }
-  const [tools,toggleTools]=useState(false)
   const [opened,open]=useState(false)
   const [updateReady,ready]=useState(false)
   useEffect(()=>{
@@ -96,22 +94,17 @@ function Match(){
       <strong className="brand"><i aria-hidden="true"/>krikbuzz</strong>
       <span className="divider"/> <span className="centre">Match centre</span>
       <span className={'signal '+(live?'on':'')} role="status">{status}</span>
-      <button className="tools" aria-label="Wicket alerts and offline access" title="Wicket alerts and offline access"
-        aria-expanded={tools} aria-controls="device" onClick={()=>toggleTools(value=>!value)}>
-        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M18.5 9a6.5 6.5 0 0 0-13 0c0 5-2.5 5.5-2.5 8h18c0-2.5-2.5-3-2.5-8M10 20a2.5 2.5 0 0 0 4 0"/>
-        </svg>
-        <span>Alerts &amp; offline</span>
-      </button>
+      <DeviceTools session={session} signIn={signIn} live={live} saved={saved} ball={ball}
+        openCard={()=>{
+          show('Scorecard')
+          document.getElementById('scorecard-tab')?.focus()
+        }}/>
       <button disabled={offline} className="login" onClick={signIn} aria-haspopup="dialog">{session?.user.name||'Sign in'}</button>
     </div></header>
     <dialog ref={dialog} onClose={()=>open(false)} aria-label="Fan account">
       <div className="dialogTitle">Fan account<button aria-label="Close account" onClick={()=>dialog.current?.close()}>×</button></div>
       {opened&&<Account key={id} session={session} save={s=>{if(!s)choose(null);save(s);open(false)}}/>}
     </dialog>
-    <section id="device" className="wrap" hidden={!tools} aria-label="Match on this device">
-      <Install saved={saved}><Alerts session={session} signIn={signIn} live={live}/></Install>
-    </section>
     <main id="match" className="wrap" tabIndex={-1}>
       {updateReady&&<div className="notice" role="status">Update ready. Reloading clears drafts{session?' and signs you out':''}. <button onClick={()=>location.reload()}>Reload now</button></div>}
       {cached&&ball&&<div className="notice" role="status">Saved score · {new Date(ball.generatedAt).toLocaleString()} · #{ball.seq} <button onClick={()=>show('Scorecard')}>Scorecard</button> <button onClick={retry}>Retry now</button></div>}
@@ -124,7 +117,7 @@ function Match(){
           {live&&<InningsReview reports={reports}/>}
           <section ref={stream} className="panel stream" aria-label="Match details">
             <nav aria-label="Match views">{['Commentary','Scorecard','Fan chat','Ask'].map(v=>
-              <button key={v} aria-pressed={view===v} onClick={()=>show(v)}>
+              <button key={v} id={v==='Scorecard'?'scorecard-tab':undefined} aria-pressed={view===v} onClick={()=>show(v)}>
                 {v!=='Ask'&&<svg className="navicon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d={v==='Commentary'?'M4 6h16M4 12h12M4 18h8':v==='Scorecard'?'M4 4h16v16H4zM4 10h16M10 10v10':'M5 4h14q2 0 2 2v10q0 2-2 2h-9l-5 3v-3q-2 0-2-2V6q0-2 2-2M8 10h8M8 14h4'}/>
                 </svg>}{v==='Ask'&&<svg aria-hidden='true' width='17' height='17' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'><path d='M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9a3 3 0 1 1 4 3l-1 2m0 2v2'/></svg>}{v}</button>)}</nav>

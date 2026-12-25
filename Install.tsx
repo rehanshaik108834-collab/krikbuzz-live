@@ -23,14 +23,10 @@ export function Install({saved,children}:{saved:boolean,children:React.ReactNode
       window.removeEventListener('appinstalled',installed)
     }
   },[])
-  return <div className="install panel">
-    <div>
-      <strong>Wicket alerts</strong>
-      <small>Get a notification for each wicket for 10 minutes, even in the background.</small>
-      {children}
-    </div>
-    <div>
+  return <>
+      <strong>Offline Scoreboard</strong>
       <strong role="status">{saved?state:'No saved scorecard'}</strong>
+      {children}
       <small>Reopen the last saved scorecard without a connection.</small>
       {prompt?<button onClick={async()=>{
         offer(undefined)
@@ -38,6 +34,5 @@ export function Install({saved,children}:{saved:boolean,children:React.ReactNode
       }}>Install app</button>:<details><summary>How to install</summary>
         <small>In Chrome, open the browser menu and choose Add to Home screen. In Safari, use Share and then Add to Home Screen.</small>
       </details>}
-    </div>
-  </div>
+  </>
 }
