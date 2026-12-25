@@ -2,6 +2,29 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
+## Phase 21 sign-off
+
+[Release evidence](RELEASE.md#phase-21) · [Monitoring instructions](docs/verification.md#production-monitoring) · [Practice interview](rehearsal.html)
+
+- [x] Unchanged public deployment a60a9e9 passed 25/25 checks. External timing remains variable.
+- [x] Fresh local clone built and passed 124 automated tests and four isolated integration checks.
+- [x] Public guest screenshots refreshed. Delivery of push notifications and microphone input were simulated.
+- [ ] Current Android Chrome retest. The earlier Phase 11 result was 8/8. It does not certify this release.
+- [ ] Fifth genuine IST author date. On 25 December the history contains 22–25 December only.
+- [ ] After publication is authorized, check anonymous default-branch parity and re-run the submission check. Keep the live URL available through 31 January.
+- [ ] Verify the three lines, personal declarations and both links before locking the form. Reserve 20 uninterrupted minutes for the official walkthrough.
+
+### Current phone test
+
+1. Open the regular Chrome tab online and confirm a refresh loads the latest controls.
+2. Open the scorebook and inspect the graph at two overs.
+3. Sign in, pick a range and verify the result in My picks.
+4. Disconnect mid-over for ten seconds. Reconnect and compare the ordered recap with the current score.
+5. Ask for the top scorer and follow up about sixes. Confirm the delivery number stays fixed.
+6. Speak a full question with a pause. Review and edit it before sending.
+7. Install or reopen offline and confirm the saved scorecard remains readable.
+8. Enable wicket notifications, lock the phone and wait for a dismissal. Record the browser version, date and actual result.
+
 ## Current deployment · a60a9e9
 
 [WebSocket verification](RELEASE.md#websocket-follow-up) covers the updated gateway pacing. The full suite passed 25/25 checks with 5,800/5,800 timely external receipts. A separate 50-client workstation run had three late upper bounds across 3,000 receipts. A simultaneous server group passed 3,200/3,200. The one-second requirement remains an open risk. Replay and order checks passed.

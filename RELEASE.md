@@ -595,3 +595,35 @@ Release a60a9e9 added one last conditional Ping while keeping the socket payload
 | 99331 | B / 1 | 1,063–1,129 ms | 56 ms | 154 ms |
 
 The unrounded clock is uncertain. The upper bound decides every pass. All sequences and stored history matched. Two misses exceed a second even using the lower estimate. The release passed 8,797/8,800 external live receipts across these runs. It did not achieve consistent sub-second delivery. This comparison narrows the investigation to individual connections on the external path. It does not identify a specific network hop or prove either change prevented a stall. Further investigation would benefit from time-correlated TCP retransmission evidence at both ends of affected connections. No paid service or separate VM was added.
+## Phase 21
+
+25 December 2026 IST. The live release remained a60a9e9. No application update, service restart, new infrastructure or recurring monitor was introduced. The public suite used synthetic accounts, predictions and moderated chat. The operator inspection used temporary IP-restricted access and removed its rule.
+
+### Public judge simulation
+
+All 25 steps passed. The runner started at 10:42 UTC from 944a676, before the eight new local tests were added. It ran 116 tests and 810 offline decisions over 270 analyst questions. Live checks covered authentication, permission denial, score reconstruction, concurrent picks, scoring, chat blocking, private conversations, generated captions (12/12), summaries, Redis handoff, browser accessibility and offline recovery. A reconnect replayed three deliveries from cursor 99654. The browser confirmed the deliberately delayed #99739 in 357 ms once. Lighthouse measured 100 performance, 100 accessibility and 1,680 ms LCP on one mobile run. Voice, permission denial and push were simulated.
+
+| Window | Live sequences | Receipts | p99 | Worst upper bound |
+| --- | --- | ---: | ---: | ---: |
+| Compressed reconnect | 99762–99777 | 800 | 351 ms | 352 ms |
+| Uncompressed | 99780–99795 | 800 | 274 ms | 288 ms |
+| Compressed | 99798–99821 | 1,200 | 393 ms | 496 ms |
+| Extended reconnect | 99823–99882 | 3,000 | 594 ms | 722 ms |
+
+All 5,800 live receipts passed. All 200 first live receipts were within 296 ms. Replay and sequence checks passed separately. The earlier [two-location run](#websocket-follow-up) recorded three late external bounds on this same deployment. Keep this limitation visible.
+
+### Operator snapshot and runway
+
+At 10:44 UTC both subscribed gateways and PostgreSQL agreed on #99662. Both EC2 status checks returned ok. The backup timer was active. The most recent 4,931,072-byte dump was root-only, 5,015 seconds old and passed its checksum. The earlier Phase 20 restore was separate. Local backups remain vulnerable to loss of the host.
+
+The database used 90,822,323 bytes. The host had 23,667,113,984 bytes free. At the same average bytes per delivery and 38 full days of play, projected database size was about 1.29 GB. The [monitor](monitor.mjs) found room for growth, three estimated dumps and a restore reserve of 6.01 GB. Actual logs and fan traffic may change this.
+
+The active Free Plan reported USD 118.12 remaining with expiry 24 March 2027. At the earlier deployment estimate of USD 0.0224/hour for compute, USD 0.005/hour for IPv4 and USD 0.0912/GB-month for the 30 GB disk, 38 days would use about USD 28.45 before traffic and other usage. This is a planning estimate, not an account-wide guarantee. Recheck credits and disk through 31 January.
+
+UTC usage recorded by the application was approximately 1,798/6,500 neurons for captions, 91.77/800 for questions, 1.67/2,000 for chat and 68.71/500 for summaries. The latest 2,048 caption rows contained zero local fallbacks. The counters exclude private experiments and other account usage.
+
+### Clean checkout
+
+A fresh local clone at 67a7b89 had no .env. Frozen dependency installation, the production build and 124 tests passed. Its JS and CSS asset names matched the public deployment. Four more tests passed in a disposable PostgreSQL 17 project covering login and roles, predictions, subscription lifecycle and summary recovery. No push provider was contacted. The local VAPID subject warning applies to localhost. The advisory scan reported zero known findings at check time.
+
+The monitor is an on-demand local tool. The eight new tests cover monitoring failures, replay interrupted repeatedly across three matches, offline replacement, opening-wide serialization, conversation expiry and provider throttling across midnight. Final manual Android checks, a fifth genuine work date, publication, personal declarations and the official walkthrough are separate.

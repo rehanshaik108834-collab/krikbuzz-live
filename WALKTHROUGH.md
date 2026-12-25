@@ -4,6 +4,21 @@
 
 Use this as a practice plan. Explain each decision in your own words and distinguish personal decisions from AI-assisted implementation. Never show the environment file, cloud console, admin credentials or bearer headers during a recording.
 
+## Before the timer
+
+Use [the three-line draft](SUBMISSION.txt) as the opening. Pick one delivery from the live match and follow it through the table below. Use a fresh example each time. Close notes and rehearsal tools before the official assessment.
+
+| Judge prompt | Code to inspect | Demonstration |
+| --- | --- | --- |
+| Why can a wide lock a pick without advancing the over? | [Scoring](score.ts), [writer](picks.ts), [settlement](prediction.ts) | Draw the order of an early pick, a wide and a late pick. Count runs and legal balls separately. |
+| What if the same fan reconnects twice during replay? | [Cursor](useMatch.ts), [history](replay.ts), [regression](release.test.ts) | Start at 57, interrupt at 119 and replay again. Point out why a partial recap cannot commit the boundary. |
+| What if Redis loses a notification? | [Gateway](hub.ts), [delivery log](delivery-log.ts) | Trace a missing sequence through the ordered database read and explain the 350 ms polling fallback. |
+| Are all 50 always below one second? | [Probe](probe.ts), [paired test](paired.mjs), [measurements](RELEASE.md#phase-21) | Explain the passing 5,800 receipts alongside the three earlier external misses. Distinguish gateway write time from receipt. |
+| Can the model name a fake top scorer? | [Scope checks](grounding.ts), [tool selection](analyst.ts), [statistics](cricket-tools.ts) | Count bat runs in the saved innings, identify ties and test an unsupported question. |
+| Why might a valid question stop working after ten minutes? | [Token store](turns.ts), [Ask endpoint](ask.ts) | Show account-bound expiry and explain that another live question starts a fresh snapshot. |
+| What if a provider is down? | [Commentary](hosted.ts), [moderation](moderate.ts), [summaries](summaries.ts) | Contrast a labelled local caption with a chat message withheld during moderation failure. |
+| What is the single biggest operational risk? | [Storage](deploy/backup.sh), [checks](monitor.mjs) | Both gateways and backups share one machine. A checksum does not establish that a restore works. Describe the isolated restore separately. |
+
 ## Minutes 0–3 · Demonstrate the fan journey
 
 Open [the public match](https://krikbuzz-13-205-161-132.sslip.io/) in two tabs. Show the same match number, innings and delivery number. Sign up as a disposable fan and choose a range for the next over. Explain why the current over is locked even if its opening delivery was a wide. When six legal balls have arrived, compare My picks with This Match and All Time.
