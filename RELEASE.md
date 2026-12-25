@@ -533,3 +533,19 @@ See [analyst evaluation](benchmarks/ANALYST.md) for the 270-question benchmark, 
 
 The first full timing run failed the strict one-second check. All four windows passed ordering and replay. The maximum upper bounds were 1,391 / 692 / 615 / 1,244 ms in order. Two clients were late on #88275 and four on #88349. All 200 first live receipts passed. For #88275 the two gateways completed all 52 writes to the proxy within 269 ms. For #88349 all 52 completed within 267 ms. The number of gateway sockets includes other connections. A write completion cannot establish how long a receipt took past the proxy. No change was made to transport settings, thresholds or the timing boundary.
 The separate four-window repeat on the same deployment passed all 5,800 client receipts across 50 clients. Maximum upper bounds were 683 / 396 / 440 / 712 ms. The slowest first live receipt measured 522 ms. The repeat confirms a clean run while the intermittent delays in the first run remain unexplained.
+## Phase 20
+
+25 December 2026. The public suite started at 03:19 UTC using d5211ea on the workstation against the existing Phase 19 deployment. **24 of 25 steps passed in the combined run.** The offline browser printed its success data but Docker timed out across an interruption of roughly four hours. A separate clean run passed offline reload, simulated speech, denied permission, push events and ordered recovery of #94841–94844. This was browser simulation, not a fresh physical phone check. Lighthouse measured 100 performance, 100 accessibility and 1,655 ms LCP once.
+
+| 50-client window | Live deliveries | Receipts | p99 | Worst upper bound |
+| --- | --- | ---: | ---: | ---: |
+| Compressed reconnect | 94707–94722 | 800 | 282 ms | 305 ms |
+| Plain | 94725–94740 | 800 | 290 ms | 338 ms |
+| Compressed | 94743–94766 | 1,200 | 408 ms | 486 ms |
+| Compressed reconnect | 94769–94828 | 3,000 | 368 ms | 734 ms |
+
+All 5,800 timed receipts passed. The first live receipt per client stayed within 296 ms across all four windows. Replay and ordering passed. The intermittent Phase 19 delay was not reproduced. The AWS session expired before a corresponding gateway snapshot could be captured. No transport setting was changed.
+
+The existing backup timer was active. A manual service run completed its isolated restore and comparison and the 4,496,958-byte dump passed its checksum with root-only mode 0600. The host reported 23 GB free. Redis reported two subscribers. Admin simulation and logout passed and the temporary account was deleted. The audited 2,048 deliveries across 18 cycles had no gaps and all had generated captions. These are point-in-time observations.
+
+**Local candidate** — d096f78 corrects the distinction between best and highest economy, persists runner-up and ranking direction across team switches and fixes singular ball labels. Verified with 112 tests including the gateway audit tests at 158fd0e, 810 offline analyst decisions and the isolated PostgreSQL Ask integration with Workers AI. A second local writer was refused as designed. A fresh disposable database passed independent conversation checks including both economy rankings. The offline rehearsal at 93ee33c passed in Chromium at 320 and 1280 pixels. Production deployment and revalidation of the candidate are pending AWS sign-in.

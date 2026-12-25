@@ -2,6 +2,10 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
+## Phase 20 · candidate
+
+See [Phase 20 results](RELEASE.md#phase-20) and [timed rehearsal](rehearsal.html). The public checks below describe the existing release. Validate the new ranking behavior on the public URL after deploying the candidate.
+
 ## Final checks on 25 December
 
 Run `node readiness.mjs https://krikbuzz-13-205-161-132.sslip.io --submission` before locking links. It checks the live site, draft, local dates, clean working tree and anonymous public default branch against local HEAD. It cannot verify personal declarations or establish authorship.
