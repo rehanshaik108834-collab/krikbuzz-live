@@ -131,14 +131,9 @@ const paraphrases:Record<string,RegExp>={
   SCORE:/^(?:where does the score stand|what is the score looking like|how is the batting side doing)$/,
   NEED:/^(?:how far (?:away )?are they from (?:victory|the target)|how many more do they need to win)$/
 }
-export function grounded(question:string,label:string|null,history:Ball[]){
-  const last=history.at(-1)
-  const direct=scope(question)
-  const normalized=question.toLowerCase().trim().replace(/[?.!]+$/,'')
-  const inferred=label&&Object.hasOwn(paraphrases,label)&&paraphrases[label].test(normalized)
-  const intent=inferred?label:direct
-  const rows=history.filter(b=>b.cycle===last?.cycle)
-  const valid=last&&rows[0].innings===1&&rows.every((b,i)=>{
+export function validSnapshot(rows:Ball[]){
+  const last=rows.at(-1)
+  return last&&rows[0].innings===1&&rows.every((b,i)=>{
     const prev=rows[i-1]
     const reset=!prev||prev.ended
     return !('reconstructed' in b)&&b.batter!=null&&(!prev||b.seq===prev.seq+1)&&
@@ -149,6 +144,16 @@ export function grounded(question:string,label:string|null,history:Ball[]){
       b.legalBalls===(reset?0:prev.legalBalls)+Number(b.legal)&&
       b.wickets===(reset?0:prev.wickets)+Number(!!b.dismissal)
   })
+}
+
+export function grounded(question:string,label:string|null,history:Ball[]){
+  const last=history.at(-1)
+  const direct=scope(question)
+  const normalized=question.toLowerCase().trim().replace(/[?.!]+$/,'')
+  const inferred=label&&Object.hasOwn(paraphrases,label)&&paraphrases[label].test(normalized)
+  const intent=inferred?label:direct
+  const rows=history.filter(b=>b.cycle===last?.cycle)
+  const valid=last&&validSnapshot(rows)
   if(valid&&intent==='UNKNOWN'){
     const derived=calculate(question,label,rows)
     if(derived)return {evidence:undefined,...derived,cycle:last.cycle,throughSeq:last.seq,innings:last.innings,overs:last.overs}
