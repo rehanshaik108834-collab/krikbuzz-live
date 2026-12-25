@@ -1,10 +1,12 @@
 import express,{type ErrorRequestHandler} from 'express'
 import type pg from 'pg'
-import {randomUUID} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 import {authorize} from './auth.ts'
 import {infer,model,questionInput,questionRule} from './workers.ts'
 import {needsPlan,plannerInput,plannerRule} from './analysis-plan.ts'
-import {scope,grounded} from './grounding.ts'
+import {scope} from './grounding.ts'
+import {analyse,isFollowUp,wantsTool,toolInput,toolRule} from './analyst.ts'
+import {turns} from './turns.ts'
 import type {Ball} from './score.ts'
 
 const period=600000
@@ -32,7 +34,8 @@ async function interpret(pool:pg.Pool,q:string){
   const debit=await pool.query('insert into ask_budget values($1,2) on conflict(day) do update set used=ask_budget.used+2 where ask_budget.used<=798',[day])
   if(!debit.rowCount)return null
   const usePlan=scope(q)==='UNKNOWN'&&needsPlan(q)
-  const result=usePlan?await infer(plannerRule,plannerInput(q),32,fetch,model,'ask'):
+  const result=wantsTool(q)?await infer(toolRule,toolInput(q),16,fetch,model,'ask'):
+    usePlan?await infer(plannerRule,plannerInput(q),32,fetch,model,'ask'):
     await infer(questionRule,questionInput(q),8,fetch,model,'ask')
   if(result.cost!==null)await pool.query('update ask_budget set used=used-2+$2 where day=$1',[day,result.cost])
   return result.text
@@ -43,7 +46,26 @@ export async function ask(pool:pg.Pool,history:()=>Ball[]){
   const router=express.Router()
   const authenticate=authorize(pool)
   const consume=limiter()
+  const conversations=turns()
+  // Cache only model instructions, never a score or a player's identity.
+  const plans=new Map<string,Promise<string|null>>()
+  function lookup(question:string){
+    const key=createHash('sha256').update(question).digest('base64url')
+    const cached=plans.get(key)
+    if(cached)return cached
+    const value=interpret(pool,question).catch(()=>null).then(label=>{
+      if(!label||!/^[A-Z]+(?: [A-Z]+){0,2}$/.test(label)){
+        plans.delete(key)
+        return null
+      }
+      return label
+    })
+    if(plans.size>=512)plans.delete(plans.keys().next().value!)
+    plans.set(key,value)
+    return value
+  }
   // Parallel first requests without a cookie share a provisional guest identity.
+  const guestLimits=new Map<string,{key:string,until:number}>()
   const guests=new Map<string,{id:string,until:number}>()
   router.use((_,res,next)=>{res.set('Cache-Control','no-store');next()})
   router.post('/',(req,res,next)=>req.get('authorization')===undefined?next():authenticate(req,res,next),
@@ -52,29 +74,50 @@ export async function ask(pool:pg.Pool,history:()=>Ball[]){
       if(typeof q!=='string'||!q.trim()||q.length>240||/[\p{Cc}\p{Cf}\p{Cs}]/u.test(q)){
         res.status(400).json({error:'Ask one question of up to 240 characters.'});return
       }
+      const token=req.body?.context
+      if(token!==undefined&&(typeof token!=='string'||!/^[0-9a-f-]{36}$/.test(token))){
+        res.status(400).json({error:'Invalid follow-up. Start a new question.'});return
+      }
       const network='ip:'+req.ip
       const user=res.locals.user
       let key='fan:'+user?.id
+      let owner=key
       if(!user){
         const cookie=/(?:^|;\s*)askGuest=([0-9a-f-]{36})(?:;|$)/.exec(req.headers.cookie??'')?.[1]
-        if(cookie)key='guest:'+cookie
+        if(cookie){
+          owner='guest:'+cookie
+          const limit=guestLimits.get(cookie)
+          key=limit&&limit.until>Date.now()?limit.key:owner
+        }
         else{
           const now=Date.now()
+          for(const [id,limit] of guestLimits)if(limit.until<=now)guestLimits.delete(id)
           for(const [ip,guest] of guests)if(guest.until<=now)guests.delete(ip)
           const entry=guests.get(network)??{id:randomUUID(),until:now+2000}
           guests.set(network,entry)
-          res.cookie('askGuest',entry.id,{httpOnly:true,sameSite:'strict',path:'/api/matches/demo/ask',secure:req.secure})
+          // Parallel requests share only the initial throttle, never a conversation.
+          const guest=randomUUID()
+          owner='guest:'+guest
+          res.cookie('askGuest',guest,{httpOnly:true,sameSite:'strict',path:'/api/matches/demo/ask',secure:req.secure})
           key='guest:'+entry.id
         }
+      }
+      const follow=token&&isFollowUp(q)
+      const previous=follow?conversations.read(owner,token):undefined
+      if(follow&&!previous){
+        res.status(409).json({error:'This snapshot expired. Ask a new question about the live match.'});return
       }
       const {remaining,retry}=consume(key,network,user?20:3)
       if(retry){
         res.set('Retry-After',String(retry)).status(429).json({remaining,error:'Question limit reached.'})
         return
       }
-      const rows=history().slice()
-      const label=await interpret(pool,q.trim()).catch(()=>null)
-      res.json({...grounded(q,label,rows),remaining})
+      if(!user&&owner!==key)guestLimits.set(owner.slice(6),{key,until:Date.now()+period})
+      const live=history().slice()
+      const label=await lookup(q.trim())
+      const {rows,subject,...reply}=analyse(q,label,live,previous)
+      const context=subject?conversations.save(owner,{rows,subject}):undefined
+      res.json({...reply,remaining,context,players:subject?.names})
     })
   const failure:ErrorRequestHandler=(err,_,res,_next)=>{
     const status=[400,413,415].includes(err.status)?err.status:503
