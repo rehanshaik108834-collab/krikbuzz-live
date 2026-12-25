@@ -33,3 +33,17 @@ test('every competition probe is present and the full mode retains strict window
     assert.equal(steps.at(-1)[2][0],full?'latency-suite.mjs':'probe.ts')
   }
 })
+import {correlate} from './delivery-audit.mjs'
+
+test('correlate both gateways by delivery, including quiet clients, extra peers and clock uncertainty',()=>{
+  const log="hubs: { b: 25, a: 25 }, firstLiveSeq: 40, end: 41, clients: 50, receipts: 50, worstUpperMs: 1030, late: 1\n"+
+    "lateReceipt: { seq: 40, hub: 'b', client: 33 }, lowerMs: 990, ms: 1030"
+  const status='a seq/expected/completed/errors/maxMs 40/26/26/0/209\nb seq/expected/completed/errors/maxMs 40/25/25/0/186'
+  const [row]=correlate(log,status)
+  assert.equal(row.maxWriteMs,209)
+  assert.deepEqual(row.exceptions,[{seq:40,hub:'b',lowerMs:990,upperMs:1030,gatewayMaxMs:186}])
+  for(const broken of [status.replace('40/','39/'),status.replace('26/26','26/25'),status.replace('25/25','23/23'),status.replace('/0/','/1/'),status.split('\n')[0]]){
+    assert.throws(()=>correlate(log,broken))
+  }
+  assert.throws(()=>correlate(log.split('\n')[0],status))
+})
