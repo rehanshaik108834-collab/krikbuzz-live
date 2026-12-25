@@ -2,9 +2,13 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
-## Phase 20 · deployed
+## Current deployment · a60a9e9
 
-The public app runs 0f2beed. See [production results](RELEASE.md#phase-20-production) and [timed rehearsal](rehearsal.html). The analyst, slow startup fix and offline browser tests passed. The full suite passed 24 of 25 checks. One of 116 measured live balls exceeded one second for all 50 external clients. The subsequent overlapping comparison passed. Preserve the intermittent latency risk in the walkthrough. The newer commits document these results. The earlier checks below are historical.
+[WebSocket verification](RELEASE.md#websocket-follow-up) covers the updated gateway pacing. The full suite passed 25/25 checks with 5,800/5,800 timely external receipts. A separate 50-client workstation run had three late upper bounds across 3,000 receipts. A simultaneous server group passed 3,200/3,200. The one-second requirement remains an open risk. Replay and order checks passed.
+
+## Phase 20 · earlier deployment
+
+The previous release ran 0f2beed. See [production results](RELEASE.md#phase-20-production) and [timed rehearsal](rehearsal.html). The analyst, slow startup fix and offline browser tests passed. The full suite passed 24 of 25 checks. One of 116 measured live balls exceeded one second for all 50 external clients. The subsequent overlapping comparison passed. Preserve the intermittent latency risk in the walkthrough. The newer commits document these results. The earlier checks below are historical.
 
 ## Final checks on 25 December
 

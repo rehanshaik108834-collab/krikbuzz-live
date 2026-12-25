@@ -569,3 +569,29 @@ The corrected release passed 24/25 steps including 113 unit and regression tests
 The strict timing step failed. All 50 late receipts were for #98293. Both gateways recorded complete writes for all measured sequences. For that ball their maxima were 244 and 259 ms. The client event loop peaked below 40 ms in that window. The measurement cannot locate the stall past the gateway. All 200 first live receipts passed. No sequences were missing.
 
 A subsequent comparison through the public URL used 50 clients on the existing server (#98331–98342, 600 receipts, maximum 260 ms) and 50 on the workstation using the standard URL with replay (#98336–98359, 1,200 receipts, maximum 474 ms). They overlapped for seven deliveries. Neither reproduced the stall. The intermittent end-to-end risk remains open.
+## WebSocket follow-up
+
+25 December 2026 IST. The two-location test used 50 clients on the existing VM through the public URL and 50 on the workstation. It sent the standard matchId and since parameters. Each path checked stored HTTP history and replay. The pre-change run overlapped on 60 live deliveries (#98483–98542). The server group peaked at 267 ms. On #98521 the server maximum was 252 ms, while one workstation client had a 969–1,030 ms interval. Its upper bound failed the strict check. The exact latency inside the interval is uncertain.
+
+The first change (da515f4) reduced the final scheduled slot from 245 to 147 ms for 25 healthy peers per gateway. The two-location comparison passed with 60 shared deliveries (#98596–98655). The workstation median changed from 172 to 135 ms and the maximum was 356 ms. A separate full suite failed one of 5,800 timed receipts. Client 43 on hub B received #98922 in an estimated 2,380–2,419 ms. Its gateway finished writes by 151 ms. Another client saw the ball by 40 ms.
+
+Release a60a9e9 added one last conditional Ping while keeping the socket payload, delivery order, clock bounds and deadline unchanged. An isolated, warmed 50-client network with 20 ms delay per direction passed simulated interruptions of 0, 250, 450, 650 and 810 ms. Worst receipts respectively measured 168, 378, 637, 837 and 998 ms. These are observations from a controlled fixture.
+
+**Public release suite** — All 25 checks passed on a60a9e9, including TypeScript, 116 automated tests, the analyst benchmark, authenticated flows, ordered replay, browser recovery and simulated offline features. All 200 first live receipts were within 297 ms. Joining and replay traffic are separate from the 5,800 timed live receipts. Gateway records matched every measured sequence with no missing or failed writes. These completion times measure the local socket to the proxy.
+
+| External clients | Sequences | Receipts | Median | p99 | Worst upper bound | Gateway maximum |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 50 compressed with reconnect | 99130–99145 | 800 | 124 ms | 307 ms | 337 ms | 258 ms |
+| 50 uncompressed | 99149–99164 | 800 | 145 ms | 290 ms | 973 ms | 259 ms |
+| 50 compressed | 99167–99190 | 1,200 | 157 ms | 395 ms | 878 ms | 260 ms |
+| 50 compressed with reconnect | 99193–99252 | 3,000 | 141 ms | 393 ms | 722 ms | 260 ms |
+
+**Independent comparison on the same release.** Overlapping deliveries #99273–99332 used 50 clients per location. All 3,200 server-side receipts passed (252 ms maximum). The workstation recorded 2,997/3,000 within the strict limit (142 ms median, 611 ms p99). One client per affected delivery exceeded the limit.
+
+| Delivery | External client | Estimated interval | Fastest external peer | Server group maximum |
+| --- | --- | ---: | ---: | ---: |
+| 99279 | B / 35 | 951–1,017 ms | 35 ms | 161 ms |
+| 99292 | B / 1 | 1,649–1,715 ms | 40 ms | 155 ms |
+| 99331 | B / 1 | 1,063–1,129 ms | 56 ms | 154 ms |
+
+The unrounded clock is uncertain. The upper bound decides every pass. All sequences and stored history matched. Two misses exceed a second even using the lower estimate. The release passed 8,797/8,800 external live receipts across these runs. It did not achieve consistent sub-second delivery. This comparison narrows the investigation to individual connections on the external path. It does not identify a specific network hop or prove either change prevented a stall. Further investigation would benefit from time-correlated TCP retransmission evidence at both ends of affected connections. No paid service or separate VM was added.
