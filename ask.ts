@@ -6,6 +6,7 @@ import {infer,model,questionInput,questionRule} from './workers.ts'
 import {needsPlan,plannerInput,plannerRule} from './analysis-plan.ts'
 import {scope} from './grounding.ts'
 import {analyse,isFollowUp,wantsTool,toolInput,toolRule} from './analyst.ts'
+import {bowling} from './cricket-tools.ts'
 import {turns} from './turns.ts'
 import type {Ball} from './score.ts'
 
@@ -117,7 +118,7 @@ export async function ask(pool:pg.Pool,history:()=>Ball[]){
       const label=await lookup(q.trim())
       const {rows,subject,...reply}=analyse(q,label,live,previous)
       const context=subject?conversations.save(owner,{rows,subject}):undefined
-      res.json({...reply,remaining,context,players:subject?.names})
+      res.json({...reply,remaining,context,players:subject?.names,role:subject?(bowling(subject.metric)?'bowling':'batting'):undefined})
     })
   const failure:ErrorRequestHandler=(err,_,res,_next)=>{
     const status=[400,413,415].includes(err.status)?err.status:503

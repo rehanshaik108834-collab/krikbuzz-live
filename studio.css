@@ -272,3 +272,21 @@ article time,article>b{white-space:nowrap}
  .players small{font-size:11px}
  .chat form .voice small{min-width:115px}
 }
+/* A follow-up is tied to a delivery, even as the live scoreboard changes. */
+.ask-focus{background:#f2f6ef;border-inline-start:3px solid var(--green);border-radius:0 12px 12px 0;margin:16px 0 20px;padding:6px 16px 16px}
+.ask-focus-title,.ask-chips{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.ask-focus-title{justify-content:space-between;font-weight:650;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.ask-focus>strong,.ask-focus>small{display:block;line-height:1.45}
+.ask-focus>strong{font-size:18px;letter-spacing:-.4px}
+.ask-focus>small{margin-block:4px 12px}
+.ask .ask-focus-title button,.ask .continue-ask{background:none;color:var(--accent);font-weight:700;font-size:13px;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.ask .continue-ask{margin-inline:14px}
+.ask .ask-chips button{color:var(--accent);background:white;padding:8px 12px;border:1px solid #c4d5c9;min-height:44px;font-size:13px}
+.ask .ask-chips button:hover{background:var(--ink);color:white}
+.ask .ask-chips{gap:8px}
+@media(max-width:500px){
+ .ask-focus{padding:4px 10px 12px}
+ .ask .ask-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ask .ask-chips button{padding:6px}
+ .ask .ask-chips button:only-child{grid-column:1/-1}
+}
