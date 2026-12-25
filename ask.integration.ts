@@ -63,10 +63,26 @@ test('isolated PostgreSQL and HTTP Ask the Match',{timeout:60000,skip:process.en
     console.log(q,data.source,data.answer)
     if(q==='Who leads in runs?')assert.equal(data.answer,top.answer)
     if(q==='Score?')assert.equal(data.answer,'Delhi Kings '+b.runs+'/'+b.wickets+' after '+b.overs+' overs.')
-    if(q.includes('Delhi')||q.includes('Fastest'))assert.equal(data.source,'unavailable')
+    if(q.includes('Delhi'))assert.equal(data.answer,'Delhi Kings · Sixes: '+balls.filter(b=>b.innings===2&&b.bat===6).length+'.')
+    if(q.includes('Fastest'))assert.equal(data.source,'unavailable')
     if(q.includes('fours'))assert.equal(data.answer,'Fours in the match: '+balls.filter(x=>x.bat===4).length+'.')
     if(q.includes('rate'))assert.equal(data.answer,'Current run rate: '+(6*b.runs/b.legalBalls).toFixed(2)+'.')
     if(q.includes('target'))assert.equal(data.answer,'Target: 78.')
+  }
+  for(const question of ['What is boundary runs percentage','What is a percentage of runs','what os percentage of batsmen form delhi who go bowled']){
+    const data=await (await query(question,headers)).json()
+    const current:Ball[]=(await db.query('select ball from demo_balls where seq<=$1 order by seq',[data.throughSeq])).rows.map(r=>r.ball)
+      .filter((b:Ball)=>b.cycle===data.cycle&&b.innings===data.innings)
+    const boundary=current.reduce((t,b)=>t+([4,6].includes(b.bat)?b.bat:0),0)
+    const total=current.at(-1)!.runs
+    assert.ok(data.evidence)
+    if(question.includes('boundary'))assert.ok(data.answer.includes(boundary+' of '+total+' runs'))
+    else if(question.includes('batsmen')){
+      const last=current.at(-1)!
+      const ids=new Set(current.flatMap(b=>[b.batter,b.partner]))
+      if(!last.ended){ids.add(last.striker);ids.add(last.nonStriker)}
+      assert.ok(data.answer.includes(current.filter(b=>b.dismissal==='Bowled').length+' of '+ids.size+' batters'))
+    }else assert.equal(data.source,'clarify')
   }
   console.log('Neurons',(await db.query('select used from ask_budget')).rows[0].used)
   await db.query('update ask_budget set used=800')

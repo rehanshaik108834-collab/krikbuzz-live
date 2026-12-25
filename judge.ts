@@ -101,6 +101,16 @@ try{
         for(const [name,n] of totals)if(n===best)assert.ok(a.answer.includes(name))
         assert.ok(a.answer.includes('('+best+' run'))
       }
+    }else if(question.includes('Delhi')||question==='Extras for Mumbai'){
+      const innings=question.includes('Delhi')?2:1
+      const matching:Ball[]=(await get(demo+'balls?since='+Math.max(0,a.throughSeq-256))).balls
+        .filter((b:Ball)=>b.cycle===a.cycle&&b.innings===innings&&b.seq<=a.throughSeq)
+      if(!matching.length)assert.match(a.answer,/not started batting/)
+      else if(innings===2)assert.equal(a.answer,'Delhi Kings · Boundaries: '+matching.filter(b=>b.bat===4||b.bat===6).length+'.')
+      else {
+        const extras=matching.reduce((t,b)=>t+b.added-b.bat,0)
+        assert.equal(a.answer,'Mumbai Waves · '+extras+(extras===1?' run':' runs')+' from extras.')
+      }
     }else{
       assert.equal(a.source,'unavailable')
       assert.doesNotMatch(a.answer,/\d/)
