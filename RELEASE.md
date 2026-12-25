@@ -636,4 +636,16 @@ Rehan reported eight passes on Android Chrome using the unchanged public build a
 
 The production build and all 124 automated tests passed locally. Chromium verified separate Alerts and Offline Scoreboard controls at 320, 360, 390, 480, 768, 861, 1024 and 1280 CSS pixels. Checks covered touch target dimensions, panel switching, keyboard dismissal, focus return and outside clicks. The saved scorecard also opened through the new control after an offline reload. Voice and push events were simulated in this run.
 
-The live deployment remains unchanged. After deploying the split controls, repeat offline launch and locked-screen alerts on Android Chrome before extending the device sign-off to this revision.
+The device sign-off above covers the earlier interface. Repeat offline launch and locked-screen alerts on Android Chrome for the new controls.
+
+### Split header deployment
+
+On 25 December 2026 the existing Mumbai VM received 89c1ecc. Public assets index-BTQcP5Lt.js and index-YsH_xw3g.css matched the build. The six services passed health checks. The backup timer was active and the latest dump passed checksum verification. Temporary SSH access was revoked. The existing AWS Free Plan showed USD 118.12 in credits before release.
+
+The competition suite passed 24 of 25 steps. These included 124 automated tests, the 270-question benchmark, live predictions, chat, Ask, commentary, summaries, Redis handoff and reconnect. Chromium required separate controls at eight widths. Touch emulation opened the account dialog from Alerts and the scorecard from Offline Scoreboard at 390 and 768 px. A tablet-sized offline reload recovered the stored card and returned to live play. Push events and speech were simulated.
+
+The axe run covered seven views at 320 and 1280 px, including both open panels. The runner started before its five-view label was updated. No violations were reported. The header text pairs flagged for manual contrast review measured at least 5.53 to 1 using the stylesheet colors. Mobile Lighthouse measured 96 performance and 100 accessibility in one run, with a layout shift score of 0.123.
+
+The 50-client test received all 1,200 live messages across both hubs, checked ordering and matched replay with storage. Sequences 102262–102285 had a median upper estimate of 155 ms, p99 of 976 ms and maximum of 2,676 ms. Eleven upper estimates exceeded one second across three deliveries, nine even at the lower bound. All first live receipts were within 291 ms. Both hubs completed all expected writes within 260 ms without errors. Write completion does not measure browser arrival or identify where the delay occurred.
+
+The unchanged public deployment passed a second 50-client window with per-ball tracing. All 1,200 receipts for 102308–102331 were within 298 ms, with a median of 123 ms and p99 of 272 ms. Replay matched through 102332. The repeat passed independently and the original timing failure remains open.

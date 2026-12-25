@@ -6,7 +6,10 @@
 
 [Release evidence](RELEASE.md#phase-21) · [Monitoring instructions](docs/verification.md#production-monitoring) · [Practice interview](rehearsal.html)
 
-- [x] Unchanged public deployment a60a9e9 passed 25/25 checks. External timing remains variable.
+- [x] Earlier public deployment a60a9e9 passed 25/25 checks. External timing remains variable.
+- [x] Deployed 89c1ecc with separate Alerts and Offline Scoreboard controls. The new controls passed browser checks from 320 to 1280 px.
+- [ ] The [split header release](RELEASE.md#split-header-deployment) passed 24/25 checks. External delivery exceeded one second for some clients. A separate repeat passed with a 298 ms maximum.
+- [ ] Repeat offline launch and locked-screen wicket delivery on Android Chrome after the header change.
 - [x] Fresh local clone built and passed 124 automated tests and four isolated integration checks.
 - [x] Public guest screenshots refreshed. Delivery of push notifications and microphone input were simulated.
 - [x] Rehan reported 8/8 passes on Android Chrome for the deployed a60a9e9 interface. This was a separate retest from Phase 11.
