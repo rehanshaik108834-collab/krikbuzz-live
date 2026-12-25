@@ -79,6 +79,8 @@ Stop with docker compose stop. The database uses a persistent volume. Do not pub
 
 ## AI usage log
 
+25 December 2026 · Phase 19. Codex assisted with the read-only cricket tools, conversational API, mobile interface, model prompt and test fixtures. [The analyst benchmark](benchmarks/ANALYST.md) records the incorrect model proposals, the prompt revision and how the final answers were checked.
+
 24 December 2026 · Phase 18. Codex assisted with the compact startup snapshot, cache policy, heading fixes, browser measurements, verification runner and review documentation. Checks included regression tests, isolated PostgreSQL integration, HTTPS rehearsal and comparison against the public demo. See [measured results](RELEASE.md#phase-18) for scope and limitations.
 
 22 December 2026. Codex assisted with the design, scoring function, Docker setup, TypeScript implementation, client and tests. Verification covers selected scoring cases and a local transport probe. Human review and the deployed evaluation are still required.
@@ -159,6 +161,12 @@ Codex assisted with the moderation adapter, chat interface, storage and tests. R
     docker compose run --rm --no-deps -e RUN_LIVE_CHAT=yes web node --test chat.integration.ts
 
 ## Ask the Match
+
+Ask “Who is the top scorer?”, then “How many sixes did she hit?” and “What is her strike rate?” If the lead is tied, choose a name first. Sign in for longer chains such as “Compare her with the second-highest scorer” followed by “What percentage of her runs came from boundaries?” The first player stays in focus. Second place uses the next distinct run total.
+
+**Follow-ups keep the match and delivery number shown above the input.** A new subject like “Current score?” reads fresh data. Use **New question** to clear the focus or **Follow up on this answer** to return to a previous calculation. The server keeps at most 512 snapshots for ten minutes each. A restart or eviction can require a fresh question. Each turn counts toward the normal allowance.
+
+Try “Which Delhi batter has the highest boundary share?”, “Who has the best economy?”, “Compare Asha Rao and Tara Shah”, “Highest partnership?” or “What happened in over 1?” For a team calculation, ask “What percentage of Mumbai runs came from boundaries?” followed by “What about Delhi?”. The tools use this simulated match. They cannot access external records, predict future events or run arbitrary database queries. See the [analyst evaluation](benchmarks/ANALYST.md).
 
 Try “What is boundary runs percentage?”, “What share of Mumbai’s runs came from extras in over 2?” or “What percentage of Delhi batters got bowled?” The default team is the current batting side. Name either team to isolate that innings. Boundary share uses runs off fours and sixes divided by all runs including extras. The scorecard rounds to whole percentages, while Ask shows up to one decimal place. A general question about percentage of runs shows the split between boundaries, other bat runs and extras.
 
