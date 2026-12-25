@@ -38,6 +38,29 @@ try{
     else for(const id of [b.striker,b.nonStriker])assert.ok(answer.includes(player(innings,id).name))
     console.log(throughSeq,question,answer,reply.source)
   }
+  for(const question of ['What is boundary runs percentage','What is a percentage of runs','what os percentage of batsmen form delhi who go bowled','What percentage of Delhi wickets were bowled?', 'What fraction of Mumbai’s total came via the ropes?']){
+    const {answer,evidence,source,throughSeq,cycle,innings}=await post('matches/demo/ask',{question},token)
+    const {balls}=await (await fetch(origin+'/api/matches/demo/balls?since='+(throughSeq-256))).json()
+    const side=/delhi/i.test(question)?2:question.includes('Mumbai')?1:innings
+    const rows:Ball[]=balls.filter((b:Ball)=>b.seq<=throughSeq&&b.cycle===cycle&&b.innings===side)
+    console.log(throughSeq,question,source,answer)
+    if(!rows.length){assert.match(answer,/not started batting/);continue}
+    const b=rows.at(-1)!
+    assert.deepEqual(evidence.deliveries.map((d:{seq:number})=>d.seq),rows.map(r=>r.seq))
+    if(question.includes('bowled')){
+      const ids=new Set(rows.flatMap(r=>[r.batter,r.partner]))
+      if(!b.ended){ids.add(b.striker);ids.add(b.nonStriker)}
+      const n=rows.filter(r=>r.dismissal==='Bowled').length
+      const d=question.includes('wickets')?b.wickets:ids.size
+      assert.ok(answer.includes(n+' of '+d+' '))
+      if(d)assert.ok(answer.includes(Number((n*100/d).toFixed(1))+'%'))
+    }else{
+      const n=rows.reduce((s,r)=>s+([4,6].includes(r.bat)?r.bat:0),0)
+      if(question.includes('a percentage'))assert.equal(source,'clarify')
+      else assert.ok(answer.includes(n+' of '+b.runs+' runs'))
+      if(b.runs)assert.ok(answer.includes(Number((n*100/b.runs).toFixed(1))+'%'))
+    }
+  }
 }finally{
   const r=await fetch(origin+'/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})
   assert.ok(r.ok)
