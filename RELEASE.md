@@ -548,4 +548,24 @@ All 5,800 timed receipts passed. The first live receipt per client stayed within
 
 The existing backup timer was active. A manual service run completed its isolated restore and comparison and the 4,496,958-byte dump passed its checksum with root-only mode 0600. The host reported 23 GB free. Redis reported two subscribers. Admin simulation and logout passed and the temporary account was deleted. The audited 2,048 deliveries across 18 cycles had no gaps and all had generated captions. These are point-in-time observations.
 
-**Local candidate** — d096f78 corrects the distinction between best and highest economy, persists runner-up and ranking direction across team switches and fixes singular ball labels. Verified with 112 tests including the gateway audit tests at 158fd0e, 810 offline analyst decisions and the isolated PostgreSQL Ask integration with Workers AI. A second local writer was refused as designed. A fresh disposable database passed independent conversation checks including both economy rankings. The offline rehearsal at 93ee33c passed in Chromium at 320 and 1280 pixels. Production deployment and revalidation of the candidate are pending AWS sign-in.
+**Local candidate** — d096f78 corrects the distinction between best and highest economy, persists runner-up and ranking direction across team switches and fixes singular ball labels. Verified with 112 tests including the gateway audit tests at 158fd0e, 810 offline analyst decisions and the isolated PostgreSQL Ask integration with Workers AI. A second local writer was refused as designed. A fresh disposable database passed independent conversation checks including both economy rankings. The offline rehearsal at 93ee33c passed in Chromium at 320 and 1280 pixels. The candidate was subsequently deployed and checked below.
+## Phase 20 production
+
+25 December 2026 IST. Deployed edb629f and then 0f2beed on the existing Mumbai host. Both releases passed the service health checks. Temporary access rules were removed. No additional infrastructure was provisioned. The AWS Free Plan check before deployment showed USD 118.12 in credits and expiry on 24 March 2027. Continued availability depends on actual usage.
+
+**First deployment.** The suite passed 24/25 steps. All 5,800 live receipts passed with an 800 ms maximum upper bound. The separate delayed-frame browser test took 1,503 ms. Holding the initial score response for 1,200 ms reproduced a 1,609 ms wait before the history request and 1,742 ms total to confirm the ball. The initial delay was a reproducible cause, although the original sample did not log request start time. The admin success and revocation checks passed, the disposable admin was removed and the backup service verified a 4,931,072-byte archive by isolated restore and checksum. The service timer remained active.
+
+**Corrected deployment.** At 0f2beed the slow-start case took 421 ms (#97986). Adding a failed first history request took 661 ms (#98012). The normal delayed-frame challenge took 447 ms (#98167). Each cursor advanced once. The opt-in sync timestamp improves the browser's estimate without changing the required WebSocket URL or the raw timing test.
+
+The corrected release passed 24/25 steps including 113 unit and regression tests, 810 offline analyst evaluations, API roles, settlement, moderation, both gateways, ordered recovery, 12 generated captions, innings highlights, browser checks and offline reload. Speech and push were simulated. Lighthouse measured 100 performance and 100 accessibility with LCP 1,665 ms on one run. At #98031 highest economy was 20.00 for Nia Jain and the follow-up restricted to Delhi correctly selected Anika Paul at 11.00. Team runner-up checks also matched independent ledger calculations.
+
+| Final external window | Receipts | p99 | Worst upper bound | Maximum gateway write | Late |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Compressed reconnect | 800 | 287 ms | 290 ms | 260 ms | 0 |
+| Plain | 800 | 341 ms | 364 ms | 259 ms | 0 |
+| Compressed | 1,200 | 291 ms | 533 ms | 260 ms | 0 |
+| Compressed reconnect | 3,000 | 1,414 ms | 1,575 ms | 259 ms | 50 |
+
+The strict timing step failed. All 50 late receipts were for #98293. Both gateways recorded complete writes for all measured sequences. For that ball their maxima were 244 and 259 ms. The client event loop peaked below 40 ms in that window. The measurement cannot locate the stall past the gateway. All 200 first live receipts passed. No sequences were missing.
+
+A subsequent comparison through the public URL used 50 clients on the existing server (#98331–98342, 600 receipts, maximum 260 ms) and 50 on the workstation using the standard URL with replay (#98336–98359, 1,200 receipts, maximum 474 ms). They overlapped for seven deliveries. Neither reproduced the stall. The intermittent end-to-end risk remains open.

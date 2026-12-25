@@ -2,9 +2,9 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
-## Phase 20 · candidate
+## Phase 20 · deployed
 
-See [Phase 20 results](RELEASE.md#phase-20) and [timed rehearsal](rehearsal.html). The public checks below describe the existing release. Validate the new ranking behavior on the public URL after deploying the candidate.
+The public app runs 0f2beed. See [production results](RELEASE.md#phase-20-production) and [timed rehearsal](rehearsal.html). The analyst, slow startup fix and offline browser tests passed. The full suite passed 24 of 25 checks. One of 116 measured live balls exceeded one second for all 50 external clients. The subsequent overlapping comparison passed. Preserve the intermittent latency risk in the walkthrough. The newer commits document these results. The earlier checks below are historical.
 
 ## Final checks on 25 December
 
@@ -19,7 +19,7 @@ The standard WebSocket URL without the optional sync flag passed two external ch
 
 The probe checks the sampled HTTP cursor, consecutive sequences and full payload equality against replay and stored history. The first common live ball is included. Neither window reproduced the previous delays. No transport change was made. TypeScript and all 110 regression tests passed.
 
-## Phase 19 · current deployment
+## Phase 19 · previous deployment
 
 The conversational analyst is live at e3941fa. [Release evidence](RELEASE.md#phase-19) covers both the functional checks and the intermittent WebSocket delay. See [the benchmark](benchmarks/ANALYST.md) for the distinction between offline evaluation and the live model sample. The deployed suite passed 24 of 25 steps. Timing exceeded the target for six of 5,800 live receipts.
 
