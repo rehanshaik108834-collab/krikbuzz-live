@@ -82,6 +82,33 @@ try{
     const n=delhi.reduce((s,b)=>s+([4,6].includes(b.bat)?b.bat:0),0)
     assert.ok(other.answer.includes(n+' of '+delhi.at(-1)!.runs+' runs'))
   }else assert.match(other.answer,/not started/)
+  // Team switches must preserve the kind of ranking, not just the metric.
+  const second=await ask('Who has the second highest score for Mumbai?')
+  const frozen=await snapshot(second.throughSeq)
+  function runners(innings:number){
+    const batters=new Map<string,number>()
+    const sideRows=frozen.filter(b=>b.innings===innings)
+    for(const b of sideRows){
+      const ids=[b.batter,b.partner]
+      if(!b.ended)ids.push(b.striker,b.nonStriker)
+      for(const id of new Set(ids)){
+        const n=player(innings,id).name
+        batters.set(n,(batters.get(n)??0)+(b.batter===id?b.bat:0))
+      }
+    }
+    const target=[...new Set(batters.values())].sort((a,b)=>b-a)[1]
+    return [...batters].filter(([,score])=>score===target).map(([n])=>n).sort()
+  }
+  assert.deepEqual((second.players??[]).sort(),runners(1))
+  if(second.context){
+    const switched=await ask('And Delhi?',second.context)
+    assert.equal(switched.throughSeq,second.throughSeq)
+    assert.equal(switched.follow,true)
+    const expected=runners(2)
+    if(expected.length)assert.match(switched.answer,/Delhi Kings · Second-highest score/)
+    else assert.match(switched.answer,/no second distinct score/)
+    assert.deepEqual((switched.players??[]).sort(),expected)
+  }else assert.match(second.answer,/no second distinct score/)
   for(const highest of [false,true]){
     const bowl=await ask(highest?'Who has the highest bowling economy?':'Who has the best economy?')
     const ledger=await snapshot(bowl.throughSeq)
@@ -92,6 +119,17 @@ try{
       f.balls+=Number(b.legal)
       f.runs+=b.added-b.bye-b.legBye
       table.set(n,f)
+    }
+    if(highest&&bowl.context){
+      const regional=await ask('Same for Delhi?',bowl.context)
+      assert.equal(regional.throughSeq,bowl.throughSeq)
+      assert.equal(regional.follow,true)
+      const names=new Set(ledger.filter(b=>b.innings===1).map(b=>player(2,b.bowler).name))
+      const eligible=[...table].filter(([name,f])=>names.has(name)&&f.balls>0)
+      const max=Math.max(...eligible.map(([,f])=>f.runs/f.balls))
+      const expected=eligible.filter(([,f])=>f.runs/f.balls===max).map(([name])=>name).sort()
+      assert.match(regional.answer,/Delhi Kings · Highest economy/)
+      assert.deepEqual(regional.players.slice().sort(),expected)
     }
     const rates=[...table.values()].filter(f=>f.balls).map(f=>f.runs/f.balls)
     const target=highest?Math.max(...rates):Math.min(...rates)
