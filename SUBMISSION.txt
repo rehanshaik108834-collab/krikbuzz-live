@@ -1,3 +1,3 @@
-Fans follow live T10 cricket, replay missed balls, predict overs, compare two leaderboards, chat, ask match questions, review three innings highlights and reopen the scorecard offline.
+Fans follow live T10 cricket, catch up on every missed ball, predict overs, climb two leaderboards, chat, ask follow-up questions with verified stats and reopen the scorecard offline.
 React connects through Caddy to Express and two TypeScript WebSocket hubs on AWS. Redis distributes events, PostgreSQL stores deliveries and Cloudflare Workers AI writes commentary, selects highlights, interprets questions and moderates chat.
-Next I would spread the hubs across hosts and test mass reconnects during failures.
+Next I would trace occasional slow deliveries beyond the proxy and test mass reconnects across separate hosts.

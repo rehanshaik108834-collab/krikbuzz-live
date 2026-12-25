@@ -17,7 +17,9 @@ Take one tab offline for eight seconds. Keep the other online. Show the saved sc
 
 ## Minutes 7–11 · Show the AI boundary
 
-Ask “Who is the top scorer so far in this match?” Compare the answer with the scorecard at the displayed sequence. Ask “How many boundaries have been hit?” Then ask “What was the fastest delivery?” Speed is absent from the simulator.
+Ask “Who is the top scorer so far in this match?” Compare the answer with the scorecard at the displayed sequence. If the lead is tied, name a player. Ask “How many sixes did she hit?” and “What percentage of her runs came from boundaries?” Adjust the pronoun to the player. Show the unchanged delivery number while the live score advances. Open the calculation and check boundary runs divided by batter runs. If the player has no runs, explain why that percentage is undefined. Ask for the current score to return to fresh data. Then ask “What was the fastest delivery?” Speed is absent from the simulator.
+
+Show how analyst.ts selects a permitted calculation, cricket-tools.ts computes it and turns.ts keeps the conversation private for up to ten minutes. Explain the choice to retain a snapshot so that a change of top scorer cannot silently change who a follow-up refers to.
 
 Trace the immutable request snapshot in ask.ts, the scope checks in grounding.ts and the batting totals in card.ts and workers.ts. A top score uses bat runs only and includes ties. A model label never supplies numbers. Grounded fallback handles known wording when AI is unavailable. Some valid paraphrases still receive refusals.
 

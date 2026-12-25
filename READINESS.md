@@ -2,6 +2,19 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
+## Final checks on 25 December
+
+Run `node readiness.mjs https://krikbuzz-13-205-161-132.sslip.io --submission` before locking links. It checks the live site, draft, local dates, clean working tree and anonymous public default branch against local HEAD. It cannot verify personal declarations or establish authorship.
+
+The standard WebSocket URL without the optional sync flag passed two external checks with 25 clients per gateway. Reproduce with `node probe.ts https://krikbuzz-13-205-161-132.sslip.io 24 --contract --two-hubs --reconnect --require-compression` and then replace the arguments after the URL with `12 --contract --two-hubs --plain`.
+
+| Window | Historical receipts | Live receipts | p99 | Maximum upper bound |
+| --- | ---: | ---: | ---: | ---: |
+| Reconnect, compressed, #88648–88671 | 600 | 1,200 | 576 ms | 671 ms |
+| Fresh, uncompressed, #88680–88691 | 0 | 600 | 310 ms | 331 ms |
+
+The probe checks the sampled HTTP cursor, consecutive sequences and full payload equality against replay and stored history. The first common live ball is included. Neither window reproduced the previous delays. No transport change was made. TypeScript and all 110 regression tests passed.
+
 ## Phase 19 · current deployment
 
 The conversational analyst is live at e3941fa. [Release evidence](RELEASE.md#phase-19) covers both the functional checks and the intermittent WebSocket delay. See [the benchmark](benchmarks/ANALYST.md) for the distinction between offline evaluation and the live model sample. The deployed suite passed 24 of 25 steps. Timing exceeded the target for six of 5,800 live receipts.
@@ -106,4 +119,4 @@ All streams matched stored sequence history. The longer clock-checked run failed
 - Granite writes each call from a role and outcome. A failed check, quota cap or provider failure produces a labelled local fallback. The constrained format limits creative variation. Ask intentionally refuses unsupported scopes.
 - Microphone input and push events were simulated. Rehan later verified these features on Android Chrome. The later G1 release adds two Redis-backed WebSocket gateways while keeping one simulator. See RELEASE.md.
 - Keep the reserved IP, database volume and Free Plan active through 31 January. Monitor actual credits, disk and lastSeq. A single server can be interrupted by restarts.
-- The public repository was verified through d5bdacc. Phase 12–16 commits remain local. The form has not been submitted. Current commits cover 22, 23 and 24 December IST. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.
+- The public repository was verified through d5bdacc. Later work is local. The form has not been submitted. Current commits cover 22–25 December IST. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.
