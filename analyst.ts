@@ -1,3 +1,4 @@
+import {calculation,evaluate} from './analysis-plan.ts'
 import {scorecard} from './card.ts'
 import {teams} from './teams.ts'
 import {grounded,scope,validSnapshot} from './grounding.ts'
@@ -139,12 +140,25 @@ export function analyse(question:string,label:string|null,live:Ball[],previous?:
   const original=grounded(question,label,rows)
   if(!last||!validSnapshot(rows))return {...original,follow:false,subject:undefined,rows}
   let subject:Subject|undefined
+  const switchTeam=clean(question).match(/^(?:and|what about|how about|same for|the same for) (mumbai(?: waves)?|delhi(?: kings)?)$/)
+  if(switchTeam&&follow){
+    const side=switchTeam[1].startsWith('mumbai')?1:2
+    if(previous.subject.calculation&&!previous.subject.calculation.clarify){
+      const revised={...previous.subject.calculation,scope:side===1?'MUMBAI':'DELHI',confirmed:false} as const
+      const result=evaluate(revised,rows)
+      if(result)return {...original,...result,rows,follow,subject:{...previous.subject,side,calculation:revised}}
+    }
+    if(previous.subject.leader){
+      const r=executePlan({tool:'RANK',names:[],metric:previous.subject.metric,side},rows)
+      return {...original,...r,rows,follow,source:'local',subject:r.subject}
+    }
+  }
   if(original.source!=='unavailable'&&!(follow&&scope(question)==='UNKNOWN'&&pronoun.test(clean(question)))){
     const intent=scope(question)
     if(intent==='TOP'||label==='TOP'&&original.answer.startsWith('Top score')){
       const players=scorecard(rows).flatMap(c=>c.batting.filter(b=>b.status!=='Did not bat'))
       const best=Math.max(...players.map(p=>p.runs))
-      subject={names:players.filter(p=>p.runs===best).map(p=>p.name),metric:'RUNS'}
+      subject={names:players.filter(p=>p.runs===best).map(p=>p.name),metric:'RUNS',leader:true}
     }else if(intent==='BATTERS'&&!last.ended){
       const ids=/on strike|facing|^striker/i.test(question)?[last.striker]:/non.striker/i.test(question)?[last.nonStriker]:[last.striker,last.nonStriker]
       subject={names:ids.map(id=>teams[last.innings-1].players[id].name),metric:'RUNS'}
@@ -153,9 +167,16 @@ export function analyse(question:string,label:string|null,live:Ball[],previous?:
       const names=roster.filter(p=>original.answer.includes(p.name)).map(p=>p.name)
       if(names.length)subject={names,metric:intent==='STRIKE'?'STRIKE':intent==='BOUNDARYLEAD'?'BOUNDARIES':'RUNS'}
     }
+    if(!subject&&intent==='UNKNOWN'){
+      const plan=calculation(question,label)
+      if(plan&&!plan.clarify&&plan.scope!=='MATCH'){
+        const side=plan.scope==='CURRENT'?last.innings:plan.scope==='MUMBAI'?1:2
+        subject={names:[],metric:'RUNS',side,calculation:plan}
+      }
+    }
     return {...original,follow,subject,rows}
   }
-  const plan=planFor(question,label,previous?.subject)
+  const plan=planFor(question,label,previous?.subject.calculation?undefined:previous?.subject)
   if(!plan)return {...original,...(follow?{answer:'I can’t verify that follow-up. Try a player name and a batting or bowling statistic.',source:'unavailable',evidence:undefined}:{}),follow,subject:undefined,rows}
   const finding='tool' in plan?executePlan(plan,rows):plan
   const confirmed='tool' in plan&&label===plan.tool+' '+plan.metric

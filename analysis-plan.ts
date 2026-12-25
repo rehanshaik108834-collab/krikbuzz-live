@@ -118,9 +118,16 @@ function parse(question:string,label:string|null){
   return {scope,measure,denominator,confirmed,over} as const
 }
 
+export type Calculation=NonNullable<ReturnType<typeof parse>>
+export function calculation(question:string,label:string|null){
+  return parse(question,label)
+}
 export function calculate(question:string,label:string|null,rows:Ball[]){
-  const plan=parse(question,label)
+  const plan=calculation(question,label)
   if(!plan)return
+  return evaluate(plan,rows)
+}
+export function evaluate(plan:Calculation,rows:Ball[]){
   const {scope}=plan
   const innings=scope==='CURRENT'?rows.at(-1)!.innings:scope==='MUMBAI'?1:2
   const over=plan.clarify?undefined:plan.over

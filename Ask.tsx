@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 import type {Session} from './Account.tsx'
 
 import type {Evidence} from './evidence.ts'
-type Reply={role?:'bowling'|'batting',context?:string,players?:string[],follow?:boolean,id:number,question:string,answer:string,source:string,cycle:number,innings:number,overs:string,throughSeq:number,evidence?:Evidence}
+type Reply={team?:string,role?:'bowling'|'batting',context?:string,players?:string[],follow?:boolean,id:number,question:string,answer:string,source:string,cycle:number,innings:number,overs:string,throughSeq:number,evidence?:Evidence}
 function Proof({proof}:{proof:Evidence}){
   const [limit,show]=useState(6)
   const {notes,deliveries}=proof
@@ -38,7 +38,7 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
   const [focus,select]=useState<Reply>()
   const active=focus?.players??[]
   const blocked=!live||busy||listening
-  const followUps=active.length>1?active.map(name=>[name,name]):focus?.role==='bowling'?[
+  const followUps=focus?.team?[['Mumbai Waves','What about Mumbai Waves?'],['Delhi Kings','What about Delhi Kings?']]:active.length>1?active.map(name=>[name,name]):focus?.role==='bowling'?[
     ['Economy','What is their economy?'],['Wickets','How many wickets have they taken?'],['Conceded','How many runs have they conceded?']
   ]:[
     ['Sixes','How many sixes did they hit?'],
@@ -80,8 +80,8 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
         <section className="ask-focus-title"><span>Match {focus.cycle} · #{focus.throughSeq}</span>
           <button type="button" disabled={blocked} onClick={()=>{select(undefined);report('')}}>New question</button>
         </section>
-        <strong>{active.join(' · ')}</strong>
-        <small>{active.length>1?'Choose a player to continue.':'Follow-ups use this snapshot. New topics use live data.'}</small>
+        <strong>{focus.team??active.join(' · ')}</strong>
+        <small>{focus.team?'Check the same calculation for either side.':active.length>1?'Choose a player to continue.':'Follow-ups use this snapshot. New topics use live data.'}</small>
         <section className="ask-chips" aria-label="Follow-up questions">
           {followUps.map(([label,q])=><button key={q} type="button" disabled={blocked} onClick={()=>submit(q)}>{label}</button>)}
         </section>

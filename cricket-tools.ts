@@ -1,3 +1,4 @@
+import type {Calculation} from './analysis-plan.ts'
 import {scorecard} from './card.ts'
 import {teams,player} from './teams.ts'
 import {deliveryLabel,type Ball} from './score.ts'
@@ -6,7 +7,7 @@ import type {Evidence} from './evidence.ts'
 export const roster=teams.flatMap((t,i)=>t.players.map(p=>({...p,side:i+1})))
 export const metrics=['RUNS','BALLS','FOURS','SIXES','BOUNDARIES','STRIKE','SHARE','DOTS','WICKETS','ECONOMY','CONCEDED','FIGURES','DISMISSAL'] as const
 export type Metric=typeof metrics[number]
-export type Subject={names:string[],side?:number,metric:Metric}
+export type Subject={names:string[],side?:number,metric:Metric,calculation?:Calculation,leader?:boolean}
 export type Plan=Subject & {tool:'PLAYER'|'COMPARE'|'RANK'|'TEAMS'|'OVER'|'PARTNERSHIP',second?:boolean,over?:number}
 export type Finding={answer:string,evidence?:Evidence,subject?:Subject,clarify?:boolean}
 const fmt=(v:number)=>v.toFixed(2)
@@ -125,5 +126,5 @@ export function executePlan(plan:Plan,rows:Ball[]):Finding{
   notes.push(rules[metric]??(bowling(metric)?'Bowling figures are wickets/runs conceded.':'Batting figures exclude extras. Wides do not count as balls faced.'))
   const selected=new Set(chosen.flatMap(p=>p.events))
   return {answer,evidence:proof(rows,rows.filter(b=>selected.has(b)),notes),
-    subject:{names:chosen.map(p=>p.name),side,metric}}
+    subject:{names:chosen.map(p=>p.name),side,metric,leader:tool==='RANK'&&!plan.second}}
 }
