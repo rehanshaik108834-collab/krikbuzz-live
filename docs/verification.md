@@ -55,6 +55,14 @@ The timing step also writes `timing.log` beside the report, including each windo
 ## Manual sign-off
 
 Recheck on a phone with TalkBack, large text and reduced motion. Read the score, confirm a pick, navigate tabs, disconnect and verify the recap after reconnect. Test an installed cold start offline, microphone acceptance and denial, and a real push while locked. Record browser, device, date and observed outcomes. Confirm public repository visibility, five genuine work dates, live URL, hosting runway and personal declarations separately. See [readiness](../READINESS.md).
+## Compare two client locations
+
+Use `node paired.mjs` in an authenticated AWS operator session with Docker available. This temporarily allows SSH from the operator IP, verifies the host identity and removes the rule on exit through the deployment helper. It launches 50 clients from the existing app container through public HTTPS, then 50 from the workstation after the server group synchronizes. It creates no hosts. Allow roughly three minutes and keep other performance checks separate.
+
+Both groups use the exact competition WebSocket URL and require two Redis hubs. The 64-ball server and 60-ball workstation probes check every receipt, first ball included, against the one-second upper bound. The comparison requires at least 55 common sequences. The TIMING lines list sequence, minimum, median (lower middle) and maximum upper bounds in milliseconds. Compare the same delivery across locations before attributing an outlier. Neither path can guarantee performance on a third network.
+
+The isolated loopback test in [the architecture guide](../ARCHITECTURE.md) accepts `--warm` to send two acknowledged rounds before each simulated network outage. Use this only in its disposable network-disabled container.
+
 ## Investigate a slow delivery
 
 After a full timing run, capture the internal gateway histories promptly. Only the last 180 active delivery samples per hub are retained. Use an authenticated operator session on the existing AWS host. The status command verifies the host key and temporarily restricts SSH access to the operator's IP. Keep these files in the ignored reports directory.
