@@ -133,13 +133,21 @@ export function calculate(question:string,label:string|null,rows:Ball[]){
   const sum=(f:(b:Ball)=>number)=>data.reduce((t,b)=>t+f(b),0)
   const notes:string[]=[]
   let text=''
-  const ratio=(n:number,d:number)=>d?+(100*n/d).toFixed(1)+'%':'no percentage yet'
+  const ratio=(n:number,d:number,label='Share')=>{
+    if(!d){
+      notes.push('A percentage needs a non-zero denominator.')
+      return 'no percentage yet'
+    }
+    const result=+(100*n/d).toFixed(1)+'%'
+    notes.push(label+' · '+n+' ÷ '+d+' × 100 = '+result+' (rounded).')
+    return result
+  }
   const {measure,denominator}=plan
   if(plan.clarify){
     const runs=sum(b=>b.added)
     const boundary=sum(counts.BOUNDARY),extras=sum(counts.EXTRA)
     text='Which share of the '+runs+' runs do you mean? '+(runs?
-      'Boundaries '+ratio(boundary,runs)+', other bat runs '+ratio(runs-boundary-extras,runs)+', extras '+ratio(extras,runs):
+      'Boundaries '+ratio(boundary,runs,'Boundaries')+', other bat runs '+ratio(runs-boundary-extras,runs,'Other bat runs')+', extras '+ratio(extras,runs,'Extras'):
       'A percentage needs at least one run')
     notes.push(boundary+' in boundaries + '+(runs-boundary-extras)+' other runs off the bat + '+extras+' extras = '+runs+'.')
   }else if(measure&&Object.hasOwn(methods,measure)){
@@ -150,8 +158,8 @@ export function calculate(question:string,label:string|null,rows:Ball[]){
     const n=out.length
     const all=denominator==='XI'?new Set(data.map(b=>b.innings)).size*11:denominator==='WICKETS'?lost.length:batters.length
     const group=denominator==='XI'?'players in the XI':denominator==='WICKETS'?'dismissals':'batters who came in'
-    text=method+': '+(denominator==='COUNT'?String(n):n+' of '+all+' '+group+' ('+ratio(n,all)+')')
-    if(denominator==='BATTERS'&&lost.length)text+='. That is '+n+' of '+lost.length+' wickets ('+ratio(n,lost.length)+')'
+    text=method+': '+(denominator==='COUNT'?String(n):n+' of '+all+' '+group+' ('+ratio(n,all,group)+')')
+    if(denominator==='BATTERS'&&lost.length)text+='. That is '+n+' of '+lost.length+' wickets ('+ratio(n,lost.length,'Wickets')+')'
     notes.push('Batters who came in: '+batters.map(p=>p.name).join(', ')+'.')
     if(n)notes.push(method+': '+out.map(b=>teams[b.innings-1].players[b.batter].name).join(', ')+'.')
   }else{
@@ -171,7 +179,7 @@ export function calculate(question:string,label:string|null,rows:Ball[]){
       if(key==='BOUNDARY')notes.push(sum(counts.FOUR)+' from fours + '+sum(counts.SIX)+' from sixes. Penalties are excluded from boundary runs.')
     }
   }
-  notes.push(title+' · '+text+'.')
+  if(denominator==='SUM'||denominator==='COUNT')notes.push(title+' · '+(denominator==='SUM'?'Sum matching runs':'Count matching deliveries')+' across '+data.length+' deliveries.')
   return {source,answer:title+' · '+text+'.',evidence:{fromSeq:rows[0].seq,notes,deliveries:data.map(b=>({
     seq:b.seq,innings:b.innings,overs:b.overs,name:teams[b.innings-1].players[b.batter].name,
     label:deliveryLabel(b),bat:b.bat,extras:b.added-b.bat

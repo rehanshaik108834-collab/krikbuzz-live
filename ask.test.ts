@@ -223,6 +223,7 @@ test('run shares include penalties in the team total but never in boundary runs'
   for(const label of [null,'CURRENT BOUNDARY RUNS','MUMBAI WIDE RUNS','999%']){
     for(const question of ['What is boundary runs percentage','How much of the total came from fours and sixes?', 'What percentage of runs came from boundaries?']){
       const result=grounded(question,label,rows)
+      assert.ok(result.evidence?.notes.includes('Share · 10 ÷ 14 × 100 = 71.4% (rounded).'))
       assert.match(result.answer,/10 of 14 runs from boundaries \(71.4%\)/)
       assert.deepEqual(result.evidence?.deliveries.map(d=>d.seq),rows.map(b=>b.seq))
     }
