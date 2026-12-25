@@ -42,9 +42,10 @@ for(const [lag,size,history] of [[0,50],[1250,50],[0,100],[0,50,0],[1250,50,2]])
   await once(server,'listening')
   const addr=server.address()
   assert.ok(addr&&typeof addr==='object')
-  const result=promisify(execFile)(process.execPath,['probe.ts','http://127.0.0.1:'+addr.port,'1',size===100?'--capacity':'',...history===undefined?[]:['--contract','--reconnect']],{timeout:12000})
+  const result=promisify(execFile)(process.execPath,['probe.ts','http://127.0.0.1:'+addr.port,'1','--trace',size===100?'--capacity':'',...history===undefined?[]:['--contract','--reconnect']],{timeout:12000})
   if(lag)await assert.rejects(result,(error:Error & {stdout:string})=>{
     assert.match(error.message,/Latency or clock skew outside target/)
+    assert.match(error.stdout,/^TIMING \d+ \d+ \d+ \d+/m)
     assert.match(error.stdout,/firstLiveClients: 50/)
     assert.match(error.stdout,/firstLiveLate: 50,\s+laterLate: 0,\s+affectedBalls: 1/)
     return true
@@ -53,6 +54,7 @@ for(const [lag,size,history] of [[0,50],[1250,50],[0,100],[0,50,0],[1250,50,2]])
     const {stdout}=await result
     assert.match(stdout,new RegExp('firstLiveClients: '+size+','))
     assert.match(stdout,/late: 0/)
+    assert.match(stdout,/^TIMING 1 \d+ \d+ \d+/m)
     assert.match(stdout,new RegExp('receipts: '+size+','))
   }
 })

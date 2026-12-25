@@ -70,6 +70,10 @@ await db.end()
 NODE
   exit
 fi
+if [[ $revision == paired ]]; then
+  ssh -T "${opts[@]}" "ubuntu@$ip" "sudo docker exec -i krikbuzz-web-1 node --input-type=module-typescript - https://$host 64 --contract --two-hubs --require-compression --trace"
+  exit
+fi
 if [[ $revision == probe ]]; then
   ssh -T "${opts[@]}" "ubuntu@$ip" "sudo docker exec -i krikbuzz-web-1 node --input-type=module-typescript - https://$host 12"
   exit

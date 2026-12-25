@@ -142,6 +142,19 @@ const lower=Math.min(beforeRun.low,afterRun.low)
 const upper=Math.max(beforeRun.high,afterRun.high)
 const lowerBounds=maxLatency.map(age=>Math.floor(age+lower))
 for(let i=0;i<maxLatency.length;i++)maxLatency[i]=Math.ceil(maxLatency[i]+upper)
+if(process.argv.includes('--trace')){
+  const ranges=new Map<number,number[]>()
+  receipts.forEach(({seq},i)=>{
+    const values=ranges.get(seq)??[]
+    values.push(maxLatency[i])
+    ranges.set(seq,values)
+  })
+  for(const [seq,values] of ranges){
+    assert.equal(values.length,clients)
+    values.sort((a,b)=>a-b)
+    console.log('TIMING',seq,values[0],values[Math.ceil(clients/2)-1],values.at(-1))
+  }
+}
 for(const [index,ms] of maxLatency.entries()){
   if(ms<=1000)continue
   const lowerMs=lowerBounds[index]
