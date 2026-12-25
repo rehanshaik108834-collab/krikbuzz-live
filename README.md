@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-[Watch the live T10 match](https://krikbuzz-13-205-161-132.sslip.io/) · [Run locally](#run-locally) · [Verification guide](docs/verification.md) · [Architecture](ARCHITECTURE.md) · [Release evidence](RELEASE.md)
+[Watch the live T10 match](https://krikbuzz-13-205-161-132.sslip.io/) · [Run locally](#run-locally) · [Verification guide](docs/verification.md) · [Architecture](ARCHITECTURE.md) · [Release evidence](RELEASE.md#phase-21) · [Requirement map](docs/verification.md#what-each-result-proves)
 
 Follow Mumbai Waves and Delhi Kings through a continuous T10 simulation. Predict the next over, compare your results with other fans, and ask questions you can check against the original deliveries.
 
@@ -20,7 +20,18 @@ Follow Mumbai Waves and Delhi Kings through a continuous T10 simulation. Predict
 
 </details>
 
-Screenshots show the local simulator on consecutive deliveries. The public match runs independently. React and TypeScript connect through Caddy to Express and two WebSocket gateways on one AWS Mumbai host. PostgreSQL records every ball. Redis distributes updates. Cloudflare Workers AI runs outside the scoring transaction.
+Both screenshots capture the deployed guest view during match 811. Delhi needed 46 from 23 balls. The simulator continues through new matches. React and TypeScript connect through Caddy to Express and two WebSocket gateways on one AWS Mumbai host. PostgreSQL records every ball. Redis distributes updates. Cloudflare Workers AI runs outside the scoring transaction.
+
+### Review the release
+
+| What to check | Where to look |
+| --- | --- |
+| Missed balls during a network interruption | [Sequence handling](recovery.ts) · [Live replay](replay.ts) · [Repeated disconnect tests](release.test.ts) |
+| Why a follow-up still refers to the same batter | [Conversation lifetime](turns.ts) · [Verified calculations](cricket-tools.ts) |
+| What happens at the opening wide of an over | [Serialized pick and delivery writes](picks.ts) · [Scoring rules](prediction.ts) |
+| How the two WebSocket gateways share a match | [Architecture diagram](ARCHITECTURE.md#single-host-release) · [Timing evidence](RELEASE.md#websocket-follow-up) |
+
+The latest public suite passed all 25 checks. In that run 50 clients received 5,800 live updates within one second. The worst upper bound was 722 ms. A separate earlier comparison on this release had three late bounds out of 3,000 external receipts. Timing varies across runs.
 
 ### Reproduce the competition checks
 
@@ -78,6 +89,8 @@ The probe opens 50 sockets for five new balls each, then replays from the saved 
 Stop with docker compose stop. The database uses a persistent volume. Do not publish .env or share the database password.
 
 ## AI usage log
+
+25 December 2026 · Phase 21. Codex assisted with the local monitor, synthetic regression cases, public verification, updated documentation and guest-view browser captures. The monitor does not run continuously. Browser simulations and previous physical phone results are reported separately. No application deployment was made in this phase.
 
 25 December 2026 · WebSocket follow-up. Codex assisted with comparing two locations, using Pong timing to reduce pacing on healthy shared connections, testing loss in an isolated container and adding one bounded final Ping. [Timing records](RELEASE.md#websocket-follow-up) include earlier misses and the final deployment.
 

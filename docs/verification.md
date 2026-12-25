@@ -1,6 +1,6 @@
 # Verify Krikbuzz Live
 
-[Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Setup](../README.md#run-locally) · [Architecture](../ARCHITECTURE.md) · [Measurements](../RELEASE.md#phase-18)
+[Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Setup](../README.md#run-locally) · [Architecture](../ARCHITECTURE.md) · [Measurements](../RELEASE.md#phase-21)
 
 ## Choose a run
 
@@ -82,4 +82,19 @@ With the audit image built, run the following from a POSIX shell to test the pra
 
 ```sh
 docker run --rm -i --network none -v "$PWD/rehearsal.html:/practice.html:ro" kb-audit18 node --input-type=module < rehearsal.browser.mjs
+```
+## Production monitoring
+
+Run `pnpm monitor` from the project root. This one-shot public check needs no account. It checks health, observes the demo for 6.5 seconds, and compares the new head to the stored sequence, including the preceding delivery. A stalled feed, a gap, a backwards timestamp or an observed interval above 3,000 ms fails the command. Use the longer WebSocket probe separately for client latency.
+
+For host checks, use the existing authenticated operator session. Collect the private report using the hub-status command above and run `node monitor.mjs reports/gateways.log` within 15 minutes of collection. Do not upload this log. The first part verifies that the existing backup timer is active, the latest dump is root-only and the stored checksum matches. No backup or restore is initiated. The monitor fails on a missing or stale backup (26 hours), insufficient projected restore space, a disconnected Redis subscriber, more than one ball of gateway lag, or missing usage evidence. Exit 2 indicates recent fallback commentary or at least 90% of a feature's UTC allowance. Exit 1 means a check failed.
+
+The disk scenario assumes a full day of 34,560 deliveries for each remaining day through 31 January IST, a constant database size per delivery and the observed compression ratio for three future dumps. It reserves three projected databases plus 2 GiB for restore. Check actual disk trends, log growth and AWS credits separately. The AI counters omit other deployments and private model experiments. This is an operator command, with no resident monitoring process or recurring cloud cost.
+
+## Refresh the README images
+
+Use the locally built audit image. To render the diagonal sign-in arrow, make a symbol font available to Chromium. The recorded captures used a read-only mount of the local Windows Segoe UI Symbol font at /usr/local/share/fonts/seguisym.ttf. No font file is included. This opens a guest page and captures two unedited views of the public deployment. Review both images before committing.
+
+```sh
+docker run --rm -i -v "$PWD/docs:/capture" kb-audit18 node --input-type=module < docs/capture.mjs
 ```
