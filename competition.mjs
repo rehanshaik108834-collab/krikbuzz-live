@@ -14,7 +14,7 @@ export function plan(full){
   const browser=(label,name)=>[label,'docker',['run','--rm','-i','-e','TEST_ORIGIN='+site,image,'node','--input-type=module'],name+'.browser.mjs']
   return [
     ['TypeScript',node,['node_modules/typescript/bin/tsc','--noEmit']],
-    ['Unit and regression checks',node,['--test',...tests,'deploy/aws-check.test.mjs','competition.test.mjs']],
+    ['Unit and regression checks',node,['--test',...tests,'deploy/aws-check.test.mjs','competition.test.mjs','monitor.test.mjs']],
     ['M6 · 270 analyst questions with absent, wrong and invalid model labels',node,['analyst-benchmark.ts']],
     ['Browser test runtime','docker',['build','-t','krikbuzz-browser-test','-'],'Dockerfile.browser'],
     ['Audit runtime','docker',['build','-t',image,'-'],'Dockerfile.audit'],

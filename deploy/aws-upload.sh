@@ -32,6 +32,18 @@ if [[ $revision == admin-check ]]; then
   exit
 fi
 if [[ $revision == hub-status ]]; then
+  # Inspect existing backups without triggering rotation or exporting data.
+  ssh -T "${opts[@]}" "ubuntu@$ip" 'sudo -n bash -se' <<'STORAGE'
+set -o pipefail
+systemctl is-active --quiet krikbuzz-backup.timer
+cd /opt/krikbuzz/backups
+latest=$(find . -maxdepth 1 -type d -name 'verified-????????T??????Z' | sort | tail -1)
+test -n "$latest"
+cd "$latest"
+test "$(stat -c '%a:%U' demo.dump)" = "600:root"
+sha256sum --check SHA256SUMS
+echo "STORAGE $(df -PB1 . | awk 'NR==2 {print $4}') $(stat -c%s demo.dump) $(($(date +%s)-$(stat -c%Y demo.dump)))"
+STORAGE
   # Namespace-local aggregate counters only. Never collect peer addresses.
   ssh -T "${opts[@]}" "ubuntu@$ip" 'sudo docker exec -i krikbuzz-edge-1 sh -s' <<'TCP'
 uname -r
@@ -48,10 +60,14 @@ import pg from 'pg'
 for(const id of ['a','b']){
   const {writes=[],...status}=await (await fetch('http://hub-'+id+':8080/ready')).json()
   console.log(status)
+  console.log('GATEWAY',id,status.seq,status.subscribed)
   console.log(id,'seq/expected/completed/errors/maxMs',writes.map(w=>[w.seq,w.expected,w.completed,w.errors,w.maxMs].join('/')).join(' '))
 }
 const db=new pg.Client()
 await db.connect()
+await db.query('begin read only')
+const {rows:[storage]}=await db.query('select pg_database_size(current_database()) as bytes,max(seq) as head from demo_balls')
+console.log('DATABASE',storage.bytes,storage.head)
 console.log((await db.query('select source,count(*) from (select source from demo_captions order by seq desc limit 2048) recent group by source')).rows)
 const usageToday={}
 for(const table of ['caption_budget','ask_budget','chat_budget','summary_budget']){
