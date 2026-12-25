@@ -36,6 +36,7 @@ const raw:number[]=[]
 const hubs=new Map<string,number>()
 const clients=process.argv.includes('--capacity')?100:50
 const reconnect=process.argv.includes('--reconnect')
+const contract=process.argv.includes('--contract')
 const plain=process.argv.includes('--plain')
 const requireCompression=process.argv.includes('--require-compression')
 assert(!(plain&&requireCompression))
@@ -58,8 +59,18 @@ function receive(after:number, replayEnd?:number,client=0){
   const end=()=>replayEnd??(baseline===undefined?Infinity:baseline+count)
   return new Promise<Ball[]>((resolve,reject)=>{
     const balls:Ball[]=[]
-    const socket=new WebSocket(origin.replace(/^http/,'ws')+'/ws?matchId=demo&sync=1&since='+after,{perMessageDeflate:!plain})
+    function markReady(){
+      assert(!synced)
+      synced=true
+      if(++ready===clients){
+        baseline=latest
+        console.log({allSyncedMs:Date.now()-connectedAt,baseline,contract})
+      }
+    }
+    const path=contract?'/ws?matchId=demo&since=':'/ws?matchId=demo&sync=1&since='
+    const socket=new WebSocket(origin.replace(/^http/,'ws')+path+after,{perMessageDeflate:!plain})
     socket.on('open',()=>{
+      if(contract&&measure&&after===match.lastSeq)markReady()
       if(plain)assert.equal(socket.extensions,'')
       if(requireCompression)assert.equal(socket.extensions,'permessage-deflate')
       if(measure&&socket.extensions==='permessage-deflate')compressed++
@@ -79,13 +90,9 @@ function receive(after:number, replayEnd?:number,client=0){
     function onFrame(data:WebSocket.RawData){
       const b=JSON.parse(data.toString())
       if(measure&&b.type==='sync'){
-        assert(!synced)
+        assert(!contract,'Unexpected sync marker on the standard URL')
         assert.equal(b.throughSeq,after+balls.length)
-        synced=true
-        if(++ready===clients){
-          baseline=latest
-          console.log({allSyncedMs:Date.now()-connectedAt,baseline})
-        }
+        markReady()
       }
       if(b.type!=='ball')return
       assert.equal(b.seq,after+balls.length+1)
@@ -100,6 +107,9 @@ function receive(after:number, replayEnd?:number,client=0){
         }
       }
       balls.push(b)
+      // Standard clients know only the pre-connect HTTP head. Require every
+      // client to reach it in order before measuring the next common ball.
+      if(contract&&measure&&b.seq===match.lastSeq)markReady()
       if(b.seq===end()){
         // A slow closing handshake can still deliver queued frames. Freeze the
         // completed sample before comparing it with replay and clock bounds.
