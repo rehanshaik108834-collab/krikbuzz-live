@@ -66,4 +66,24 @@ const {balls}=await json('/api/matches/demo/balls?since='+start)
 assert.ok(balls.length>=end-start)
 balls.forEach((b,i)=>assert.equal(b.seq,start+i+1))
 console.log({site:site.origin,assets,start,end,manifest:manifest.name,pushConfig:'public key only'})
-console.log('See READINESS.md for manual device results. Verify public GitHub visibility and submission declarations separately.')
+if(process.argv.includes('--submission')){
+  const origin=git('remote','get-url','origin').replace(/\.git$/,'')
+  const repo=/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)$/.exec(origin)
+  assert.ok(repo,'Expected a public GitHub HTTPS origin')
+  const response=await fetch('https://api.github.com/repos/'+repo[1]+'/commits/HEAD',{
+    redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)
+  })
+  assert.equal(response.status,200,'Could not verify the default branch anonymously')
+  const publicHead=(await response.json()).sha
+  const localHead=git('rev-parse','HEAD')
+  console.log({publicHead,localHead})
+  const pending=[]
+  if(publicHead!==localHead)pending.push('Public default branch differs from local HEAD')
+  if(git('status','--porcelain'))pending.push('Uncommitted changes')
+  if(dates.length<5)pending.push('Fewer than five distinct IST author dates')
+  if(pending.length){
+    for(const reason of pending)console.error('Pending — '+reason)
+    process.exitCode=1
+  }
+}
+console.log('Review device results and personal declarations separately. No form was submitted.')
