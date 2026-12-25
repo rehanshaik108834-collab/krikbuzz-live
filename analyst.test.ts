@@ -107,3 +107,22 @@ test('switching sides keeps the same measure and never switches to another cycle
  const regional=analyse('And Delhi?',null,rows,{rows:both,subject:lead.subject!})
  assert.match(regional.answer,/Delhi Kings.*Kavya Singh.*5 runs/)
 })
+test('ranking direction and runner-up survive side changes even with an incorrect model label',()=>{
+ const both=make('6','4',...Array(10).fill('W'),'4','1','W','2')
+ for(const label of [null,'RANK ECONOMY','PLAYER RUNS']){
+   const high=analyse('Who has the highest bowling economy?',label,both)
+   assert.match(high.answer,/Highest economy · Zoya Mir · 10.50/)
+   const change=(a:typeof high)=>analyse('And Delhi?',null,rows,{rows:both,subject:a.subject!})
+   assert.match(change(high).answer,/Highest economy · Leela Khan · 10.00/)
+   for(const q of ['Who has the best economy?', 'Who has the lowest economy rate?', 'Most economical bowler?'])
+     assert.match(analyse(q,label,both).answer,/Best economy · Anika Paul · 0.00/)
+   const runner=analyse('Who has the second highest score for Mumbai?',label,both)
+   assert.match(change(runner).answer,/Second-highest score · Meera Raj · 2 runs off 1 ball\.$/)
+   assert.equal(change(runner).throughSeq,both.at(-1)?.seq)
+   assert.equal(analyse('Who has the highest and lowest economy?',label,both).source,'unavailable')
+ }
+ const tied=analyse('Highest economy?',null,make(...Array(7).fill('0')))
+ assert.match(tied.answer,/Anika Paul/)
+ assert.match(tied.answer,/Leela Khan/)
+ assert.match(analyse('Highest economy?',null,make('Wd')).answer,/No qualifying/)
+})

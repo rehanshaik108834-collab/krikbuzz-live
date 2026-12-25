@@ -82,18 +82,27 @@ try{
     const n=delhi.reduce((s,b)=>s+([4,6].includes(b.bat)?b.bat:0),0)
     assert.ok(other.answer.includes(n+' of '+delhi.at(-1)!.runs+' runs'))
   }else assert.match(other.answer,/not started/)
-  const bowl=await ask('Who has the best economy?')
-  const ledger=await snapshot(bowl.throughSeq)
-  const table=new Map<string,{balls:number,runs:number}>()
-  for(const b of ledger){
-    const n=player(3-b.innings,b.bowler).name
-    const f=table.get(n)??{balls:0,runs:0}
-    f.balls+=Number(b.legal)
-    f.runs+=b.added-b.bye-b.legBye
-    table.set(n,f)
+  for(const highest of [false,true]){
+    const bowl=await ask(highest?'Who has the highest bowling economy?':'Who has the best economy?')
+    const ledger=await snapshot(bowl.throughSeq)
+    const table=new Map<string,{balls:number,runs:number}>()
+    for(const b of ledger){
+      const n=player(3-b.innings,b.bowler).name
+      const f=table.get(n)??{balls:0,runs:0}
+      f.balls+=Number(b.legal)
+      f.runs+=b.added-b.bye-b.legBye
+      table.set(n,f)
+    }
+    const rates=[...table.values()].filter(f=>f.balls).map(f=>f.runs/f.balls)
+    const target=highest?Math.max(...rates):Math.min(...rates)
+    if(!rates.length)assert.match(bowl.answer,/No qualifying/)
+    else assert.ok(bowl.answer.startsWith(highest?'Highest economy':'Best economy'))
+    for(const [n,f] of table){
+      const included=bowl.answer.includes(n+' · ')
+      assert.equal(included,f.balls>0&&f.runs/f.balls===target)
+      if(included)assert.ok(bowl.answer.includes(n+' · '+(6*f.runs/f.balls).toFixed(2)))
+    }
   }
-  const best=Math.min(...[...table.values()].filter(f=>f.balls).map(f=>f.runs/f.balls))
-  for(const [n,f] of table)if(f.balls&&f.runs/f.balls===best)assert.ok(bowl.answer.includes(n+' · '+(6*f.runs/f.balls).toFixed(2)))
   assert.equal((await ask('How many runs will Asha Rao score tomorrow?',top.context)).source,'unavailable')
   console.log('Verified frozen chain, identity isolation, both sides, bowling and refusal')
 }finally{

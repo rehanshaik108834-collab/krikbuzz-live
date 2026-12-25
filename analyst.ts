@@ -115,16 +115,19 @@ function planFor(question:string,label:string|null,previous?:Subject):Plan|Findi
   if(!metric&&comparing)metric='RUNS'
   if(!metric)return
   if(requestedTeams)return ['RUNS','BOUNDARIES','SIXES','FOURS','SHARE','DOTS'].includes(metric)?{tool:'TEAMS',names:[],metric}:undefined
-  if(/\blowest\b/.test(q)&&metric!=='ECONOMY'||/\bhighest economy\b/.test(q))return
+  if(/\blowest\b/.test(q)&&metric!=='ECONOMY')return
   if(rank&&!comparing){
     if(found.length||second&&metric!=='RUNS'||metric==='DISMISSAL'||metric==='FIGURES')return
-    return {tool:'RANK',names:[],side,metric,second}
+    // A good economy is low. Only explicitly numeric maxima reverse that order.
+    const highest=metric==='ECONOMY'&&/\b(?:highest|greatest|most runs per over conceded)\b/.test(q)
+    if(highest&&/\b(?:best|lowest|economical)\b/.test(q))return
+    return {tool:'RANK',names:[],side,metric,second,rank:highest?'highestEconomy':'best'}
   }
   if(comparing&&second&&metric!=='RUNS')return
   const refers=pronoun.test(q)||comparing&&found.length<2||!found.length
   const names=[...new Set([...(refers?context?.names??[]:[]),...found])]
   if(refers&&context&&context.names.length>1&&(!comparing||found.length||second)){
-    return {answer:'Which player do you mean? '+context.names.join(' or ')+'?',clarify:true,subject:{...context,metric}}
+    return {answer:'Which player do you mean? '+context.names.join(' or ')+'?',clarify:true,subject:{...context,metric,rank:undefined}}
   }
   if(!names.length||names.length>2||comparing&&names.length<2&&!second)
     return {answer:'Please name '+(comparing?'both players to compare.':'the player.'),clarify:true}
@@ -148,8 +151,9 @@ export function analyse(question:string,label:string|null,live:Ball[],previous?:
       const result=evaluate(revised,rows)
       if(result)return {...original,...result,rows,follow,subject:{...previous.subject,side,calculation:revised}}
     }
-    if(previous.subject.leader){
-      const r=executePlan({tool:'RANK',names:[],metric:previous.subject.metric,side},rows)
+    if(previous.subject.rank){
+      const r=executePlan({tool:'RANK',names:[],metric:previous.subject.metric,side,
+        rank:previous.subject.rank,second:previous.subject.rank==='second'},rows)
       return {...original,...r,rows,follow,source:'local',subject:r.subject}
     }
   }
@@ -158,7 +162,7 @@ export function analyse(question:string,label:string|null,live:Ball[],previous?:
     if(intent==='TOP'||label==='TOP'&&original.answer.startsWith('Top score')){
       const players=scorecard(rows).flatMap(c=>c.batting.filter(b=>b.status!=='Did not bat'))
       const best=Math.max(...players.map(p=>p.runs))
-      subject={names:players.filter(p=>p.runs===best).map(p=>p.name),metric:'RUNS',leader:true}
+      subject={names:players.filter(p=>p.runs===best).map(p=>p.name),metric:'RUNS',rank:'best'}
     }else if(intent==='BATTERS'&&!last.ended){
       const ids=/on strike|facing|^striker/i.test(question)?[last.striker]:/non.striker/i.test(question)?[last.nonStriker]:[last.striker,last.nonStriker]
       subject={names:ids.map(id=>teams[last.innings-1].players[id].name),metric:'RUNS'}

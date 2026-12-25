@@ -7,7 +7,7 @@ import type {Evidence} from './evidence.ts'
 export const roster=teams.flatMap((t,i)=>t.players.map(p=>({...p,side:i+1})))
 export const metrics=['RUNS','BALLS','FOURS','SIXES','BOUNDARIES','STRIKE','SHARE','DOTS','WICKETS','ECONOMY','CONCEDED','FIGURES','DISMISSAL'] as const
 export type Metric=typeof metrics[number]
-export type Subject={names:string[],side?:number,metric:Metric,calculation?:Calculation,leader?:boolean}
+export type Subject={names:string[],side?:number,metric:Metric,calculation?:Calculation,rank?:'best'|'highestEconomy'|'second'}
 export type Plan=Subject & {tool:'PLAYER'|'COMPARE'|'RANK'|'TEAMS'|'OVER'|'PARTNERSHIP',second?:boolean,over?:number}
 export type Finding={answer:string,evidence?:Evidence,subject?:Subject,clarify?:boolean}
 const fmt=(v:number)=>v.toFixed(2)
@@ -56,7 +56,7 @@ function records(rows:Ball[],metric:Metric){
         const n=legal.filter(b=>!b.added).length
         return legal.length?value(n/legal.length,n+' dots in '+legal.length+' legal balls ('+percent(n,legal.length)+')'):missing('no legal balls faced yet')
       }
-      default:return value(runs,quantity(runs,'run')+' off '+balls+' balls')
+      default:return value(runs,quantity(runs,'run')+' off '+quantity(balls,'ball'))
     }
   })
 }
@@ -111,7 +111,7 @@ export function executePlan(plan:Plan,rows:Ball[]):Finding{
   const notes:string[]=[]
   if(tool==='RANK'||plan.second){
     const eligible=pool.filter(p=>p.value!==null)
-    const distinct=[...new Set(eligible.map(p=>p.value!))].sort((a,b)=>metric==='ECONOMY'?a-b:b-a)
+    const distinct=[...new Set(eligible.map(p=>p.value!))].sort((a,b)=>metric==='ECONOMY'&&plan.rank!=='highestEconomy'?a-b:b-a)
     const target=distinct[plan.second?1:0]
     if(target===undefined)return {answer:plan.second?'There is no second distinct score yet.':'No qualifying figures yet for '+(side?teams[side-1].name:'this match')+'.'}
     const leaders=eligible.filter(p=>p.value===target)
@@ -120,11 +120,11 @@ export function executePlan(plan:Plan,rows:Ball[]):Finding{
     notes.push(...eligible.map(p=>p.name+' · '+p.text))
   }
   if(!chosen.length)return {answer:'Which player do you mean?',clarify:true}
-  const title=tool==='RANK'?(side?teams[side-1].name+' · ':'')+(plan.second?'Second-highest score':metric==='ECONOMY'?'Best economy':metric==='SHARE'?'Highest boundary share':metric==='STRIKE'?'Highest strike rate':metric==='DOTS'?'Highest dot-ball share':metric==='RUNS'?'Top score':'Most '+metric.toLowerCase())+' · ':''
+  const title=tool==='RANK'?(side?teams[side-1].name+' · ':'')+(plan.second?'Second-highest score':metric==='ECONOMY'?(plan.rank==='highestEconomy'?'Highest economy':'Best economy'):metric==='SHARE'?'Highest boundary share':metric==='STRIKE'?'Highest strike rate':metric==='DOTS'?'Highest dot-ball share':metric==='RUNS'?'Top score':'Most '+metric.toLowerCase())+' · ':''
   const answer=title+chosen.map(p=>p.name+' · '+p.text).join('. ')+'.'
   if(tool!=='RANK'&&chosen.length===1&&chosen[0].value===null)return {answer}
   notes.push(rules[metric]??(bowling(metric)?'Bowling figures are wickets/runs conceded.':'Batting figures exclude extras. Wides do not count as balls faced.'))
   const selected=new Set(chosen.flatMap(p=>p.events))
   return {answer,evidence:proof(rows,rows.filter(b=>selected.has(b)),notes),
-    subject:{names:chosen.map(p=>p.name),side,metric,leader:tool==='RANK'&&!plan.second}}
+    subject:{names:chosen.map(p=>p.name),side,metric,rank:tool==='RANK'?(plan.second?'second':plan.rank??'best'):undefined}}
 }
