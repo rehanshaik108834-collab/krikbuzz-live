@@ -3,7 +3,8 @@ import type pg from 'pg'
 import {randomUUID} from 'node:crypto'
 import {authorize} from './auth.ts'
 import {infer,model,questionInput,questionRule} from './workers.ts'
-import {grounded} from './grounding.ts'
+import {needsPlan,plannerInput,plannerRule} from './analysis-plan.ts'
+import {scope,grounded} from './grounding.ts'
 import type {Ball} from './score.ts'
 
 const period=600000
@@ -30,7 +31,9 @@ async function interpret(pool:pg.Pool,q:string){
   const day=new Date().toISOString().slice(0,10)
   const debit=await pool.query('insert into ask_budget values($1,2) on conflict(day) do update set used=ask_budget.used+2 where ask_budget.used<=798',[day])
   if(!debit.rowCount)return null
-  const result=await infer(questionRule,questionInput(q),8,fetch,model,'ask')
+  const usePlan=scope(q)==='UNKNOWN'&&needsPlan(q)
+  const result=usePlan?await infer(plannerRule,plannerInput(q),32,fetch,model,'ask'):
+    await infer(questionRule,questionInput(q),8,fetch,model,'ask')
   if(result.cost!==null)await pool.query('update ask_budget set used=used-2+$2 where day=$1',[day,result.cost])
   return result.text
 }

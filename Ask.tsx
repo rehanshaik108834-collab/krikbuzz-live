@@ -80,7 +80,7 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
       replies[0]&&<span className="sr">{replies[0].answer}{replies[0].evidence?' Calculation available below.':''}</span>}</div>
     <div className="answers">{replies.map(r=><div className="reply" key={r.id}><p><small>{r.question}</small><br/>
       <b>{r.answer}</b><br/><small>Match {r.cycle} · Innings {r.innings} · {r.overs} ov · #{r.throughSeq}
-      {r.source==='unavailable'?' · Try a suggested question':r.source==='cloudflare'?' · AI + scorecard':' · Scorecard'}</small></p>
+      {r.source==='clarify'?' · Choose a measure':r.source==='unavailable'?' · Try a suggested question':r.source==='cloudflare'?' · AI + scorecard':' · Scorecard'}</small></p>
       {r.evidence&&<Proof proof={r.evidence}/>}</div>)}</div>
   </div>
 }

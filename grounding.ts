@@ -1,5 +1,6 @@
 import {answer,snapshot} from './workers.ts'
 import {evidence} from './evidence.ts'
+import {calculate} from './analysis-plan.ts'
 import {dotStats} from './insights.ts'
 import {player,teams} from './teams.ts'
 import type {Ball} from './score.ts'
@@ -148,6 +149,10 @@ export function grounded(question:string,label:string|null,history:Ball[]){
       b.legalBalls===(reset?0:prev.legalBalls)+Number(b.legal)&&
       b.wickets===(reset?0:prev.wickets)+Number(!!b.dismissal)
   })
+  if(valid&&intent==='UNKNOWN'){
+    const derived=calculate(question,label,rows)
+    if(derived)return {evidence:undefined,...derived,cycle:last.cycle,throughSeq:last.seq,innings:last.innings,overs:last.overs}
+  }
   // A mismatched label cannot change scope. A known phrase still works offline.
   const source=label===(intent==='CHASE'?'NEED':intent==='MATCHDOTS'?'DOTS':intent)?'cloudflare':'local'
   const refusal=answer('UNKNOWN',[])
