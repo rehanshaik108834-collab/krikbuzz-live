@@ -27,6 +27,7 @@ try{
   const top=await ask('Who is the top scorer?')
   const box=page.locator('.ask-focus')
   await box.waitFor()
+  assert.ok(await page.locator('.reply').first().evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.ask-focus').getBoundingClientRect().top))
   assert.ok(top.context&&top.players.length)
   assert.ok((await box.innerText()).includes('#'+top.throughSeq))
   for(const width of [320,390,768,1024,1440]){

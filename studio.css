@@ -290,3 +290,7 @@ article time,article>b{white-space:nowrap}
  .ask .ask-chips button{padding:6px}
  .ask .ask-chips button:only-child{grid-column:1/-1}
 }
+.answers>.reply{scroll-margin-top:72px}
+.answers>.reply:first-child{margin-bottom:18px}
+.answers>form:not(:last-child){padding-bottom:18px;border-bottom:1px solid var(--rule)}
+.answers>.reply:focus-visible{outline:2px solid var(--green);outline-offset:3px}

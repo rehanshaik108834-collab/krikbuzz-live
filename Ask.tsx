@@ -1,5 +1,5 @@
 import {Voice} from './Voice.tsx'
-import React,{useState} from 'react'
+import React,{useState,useRef,useEffect} from 'react'
 import type {Session} from './Account.tsx'
 
 import type {Evidence} from './evidence.ts'
@@ -73,9 +73,15 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
     }catch{report('Could not reach Ask the Match. Please retry.')}
     finally{wait(false)}
   }
-  return <div className="chat ask">
-    <h2>Ask the Match</h2>
-    <form onSubmit={e=>{e.preventDefault();void submit(draft.trim())}}>
+  const answer=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const latest=answer.current
+    if(!latest?.getClientRects().length)return
+    latest.focus({preventScroll:true})
+    latest.scrollIntoView({block:'nearest'})
+  },[replies])
+  const composer=
+    <form key="composer" onSubmit={e=>{e.preventDefault();void submit(draft.trim())}}>
       {focus&&<section className="ask-focus" aria-label="Follow-up context">
         <section className="ask-focus-title"><span>Match {focus.cycle} · #{focus.throughSeq}</span>
           <button type="button" disabled={blocked} onClick={()=>{select(undefined);report('')}}>New question</button>
@@ -98,14 +104,17 @@ export function Ask({session,live,expire,visible=true}:{visible?:boolean,session
       <details className="topics" key={replies[0]?.id}><summary>More questions</summary><div className="suggestions">{examples.slice(focus?0:2).map(q=><button key={q} type="button"
         disabled={!live||busy||listening} onClick={()=>submit(q)}>{q}</button>)}</div></details>
       <small>{session?'Fans · 20':'Guests · 3'} questions per 10 minutes{remaining!=null?' · '+remaining+' left at last request':''}</small>
-    </form>
     {error&&<div role="alert">{error}</div>}
-    <div role="status" aria-live="polite" aria-atomic="true">{!live?'Waiting for the live feed…':busy?'Checking the scorecard…':
-      replies[0]&&<span className="sr">{replies[0].answer}{replies[0].evidence?' Calculation available below.':''}</span>}</div>
-    <div className="answers">{replies.map(r=><div className="reply" key={r.id}><p><small>{r.question}</small><br/>
+    </form>
+  const responses=replies.map(r=><div className="reply" tabIndex={-1} ref={r===replies[0]?answer:null} key={r.id}><p><small>{r.question}</small><br/>
       <b>{r.answer}</b><br/><small>Match {r.cycle} · Innings {r.innings} · {r.overs} ov · #{r.throughSeq}
       {r.follow?' · Follow-up':''}{r.source==='clarify'?' · Choose a measure':r.source==='unavailable'?' · Try a suggested question':r.source==='cloudflare'?' · AI + scorecard':' · Scorecard'}</small></p>
       {r.evidence&&<Proof proof={r.evidence}/>}
-      {r.context&&focus?.id!==r.id&&<button className="continue-ask" type="button" disabled={blocked} onClick={()=>{select(r);report('');document.getElementById('question')?.focus()}}>Follow up on this answer</button>}</div>)}</div>
+      {r.context&&focus?.id!==r.id&&<button className="continue-ask" type="button" disabled={blocked} onClick={()=>{select(r);report('');document.getElementById('question')?.focus()}}>Follow up on this answer</button>}</div>)
+  return <div className="chat ask">
+    <h2>Ask the Match</h2>
+    <div role="status" aria-live="polite" aria-atomic="true">{!live?'Waiting for the live feed…':busy?'Checking the scorecard…':
+      replies[0]&&<span className="sr">{replies[0].answer}{replies[0].evidence?' Calculation available below.':''}</span>}</div>
+    <div className="answers">{[...responses.slice(0,1),composer,...responses.slice(1)]}</div>
   </div>
 }
