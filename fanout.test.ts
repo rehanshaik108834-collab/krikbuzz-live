@@ -27,7 +27,7 @@ test('50 shared clients are spread over at most 310ms without delaying another a
   assert.deepEqual(other.sent,['ball','board','caption'])
   assert.equal(peers[2].sent.length,0)
   while(tasks.length)tasks.shift()!.run()
-  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pings,5)}
+  for(const peer of peers){assert.deepEqual(peer.sent,other.sent);assert.equal(peer.pings,6)}
 })
 test('rejoining peers avoid scheduled duplicates and slow peers are disconnected',()=>{
   const {tasks,live,connect}=setup()
@@ -81,8 +81,8 @@ test('unconfirmed writes keep probing into the latency tail with a fixed deadlin
     elapsed+=task.ms
     task.run()
   }
-  assert.equal(elapsed,570)
-  assert.equal(peer.pings,5)
+  assert.equal(elapsed,810)
+  assert.equal(peer.pings,6)
   assert.deepEqual(peer.sent,['ball'])
 })
 
@@ -124,7 +124,7 @@ test('a caption burst shares the earliest slot with a subsequent ball and never 
   assert.equal(slot.ms,10)
   while(tasks.length)tasks.shift()!.run()
   assert.deepEqual(next.sent,['caption','chat','ball','ranking'])
-  assert.equal(next.pings,5)
+  assert.equal(next.pings,6)
 })
 test('ordinary round trips complete before a follow-up ping',()=>{
   const {tasks,live,connect}=setup()
@@ -180,4 +180,28 @@ test('slow peers only affect their own address and stale pongs cannot unlock fas
   live.broadcast('caption')
   while(tasks.length)tasks.shift()!.run()
   for(const p of [a,b,c,d])assert.deepEqual(p.sent,['ball','ball','ball','caption'])
+})
+test('the last recovery ping respects the original deadline, acknowledgements and backpressure',()=>{
+  for(const condition of ['unconfirmed','confirmed','buffered','expired','removed']){
+    let time=0
+    const {tasks,live,connect}=setup(0,()=>time)
+    const peer=connect('a')
+    live.broadcast('ball',true)
+    while(peer.pings<5){
+      const task=tasks.shift()!
+      time+=task.ms
+      task.run()
+    }
+    assert.equal(time,570)
+    if(condition==='confirmed')live.acknowledge(peer,peer.tag)
+    if(condition==='buffered')peer.bufferedAmount=1
+    if(condition==='removed')live.remove(peer)
+    if(condition==='expired')time+=200
+    const last=tasks.shift()!
+    time+=last.ms
+    last.run()
+    assert.equal(peer.pings,condition==='unconfirmed'?6:5)
+    assert.deepEqual(peer.sent,['ball'])
+    assert.equal(tasks.length,0)
+  }
 })

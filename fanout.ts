@@ -10,7 +10,7 @@ type Schedule=(fn:()=>void,ms:number)=>void
 export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance.now()){
   const peers=new Map<Peer,string>()
   type Frame={data:string,flushed?:(err?:Error)=>void}
-  const pending=new Map<Peer,{messages:Frame[],ballTag?:string}>()
+  const pending=new Map<Peer,{messages:Frame[],ballTag?:string,issued:number}>()
   function write(peer:Peer,{data,flushed}:Frame){
     if(peer.readyState!==WebSocket.OPEN)return
     if(peer.bufferedAmount>1048576)peer.terminate()
@@ -26,7 +26,7 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
   // A burst of recovered rows must not age a socket by multiple heartbeats.
   const unconfirmed=new Map<Peer,number>()
   let generation=0
-  function trail(peer:Peer,tag:string){
+  function trail(peer:Peer,tag:string,issued:number){
     if(peer.readyState!==WebSocket.OPEN)return
     const since=unconfirmed.get(peer)??now()
     if(now()-since>=15000){
@@ -41,12 +41,24 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
         if(waiting.get(peer)?.tag!==tag||peer.readyState!==WebSocket.OPEN)return
         if(!peer.bufferedAmount)peer.ping(tag)
         if(index+1<intervals.length)probe(index+1)
+        else {
+          // Give an outstanding tail one final chance before the next 2.5 s tick.
+          // Factor in pacing and spread the timers to avoid a synchronized burst.
+          const elapsed=now()-issued
+          const deadline=810+Math.min(100,Math.max(0,elapsed-570)/3)
+          const delay=Math.round(Math.min(240,deadline-elapsed))
+          if(delay>=40)schedule(()=>{
+            if(waiting.get(peer)?.tag===tag&&peer.readyState===WebSocket.OPEN&&
+              !peer.bufferedAmount&&now()-issued<950)peer.ping(tag)
+          },delay)
+        }
         // Keep the tag until the next write so a late Pong still counts.
       },intervals[index])
     }
     probe(0)
   }
   function broadcast(data:string,pace=false,flushed?:Frame['flushed']){
+    const issued=now()
     const frame={data,flushed}
     const tag=String(++generation)
     const ranks=new Map<string,number>()
@@ -62,7 +74,7 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
       const queue=pending.get(peer)
       if(queue){
         queue.messages.push(frame)
-        if(pace)queue.ballTag=tag
+        if(pace){queue.ballTag=tag;queue.issued=issued}
         continue
       }
       // Separate healthy balanced hubs by 3 ms and other traffic by 5 ms. Beyond 32 peers per hub,
@@ -72,17 +84,17 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
       const delay=(fast?Math.round(offset*0.6):offset)+(fast?6:10)*(rank%32)+(Math.floor(rank/32)%2)*2
       if(!delay){
         write(peer,frame)
-        if(pace)trail(peer,tag)
+        if(pace)trail(peer,tag,issued)
         continue
       }
       // Reuse the earliest slot. A caption must never reset a ball deadline.
-      const batch={messages:[frame],ballTag:pace?tag:undefined}
+      const batch={issued,messages:[frame],ballTag:pace?tag:undefined}
       pending.set(peer,batch)
       schedule(()=>{
         if(pending.get(peer)!==batch)return
         pending.delete(peer)
         for(const message of batch.messages)write(peer,message)
-        if(batch.ballTag)trail(peer,batch.ballTag)
+        if(batch.ballTag)trail(peer,batch.ballTag,batch.issued)
       },delay)
     }
   }
