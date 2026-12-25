@@ -1,8 +1,14 @@
-# Submission readiness · 24 December 2026 IST
+# Submission readiness · 25 December 2026 IST
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
-## Phase 18 · current deployment
+## Phase 19 · current deployment
+
+The conversational analyst is live at e3941fa. [Release evidence](RELEASE.md#phase-19) covers both the functional checks and the intermittent WebSocket delay. See [the benchmark](benchmarks/ANALYST.md) for the distinction between offline evaluation and the live model sample. The deployed suite passed 24 of 25 steps. Timing exceeded the target for six of 5,800 live receipts.
+
+Four local author dates are present (22–25 December). Preserve genuine history and complete final device checks, repository publication, the public link check and walkthrough preparation before submitting.
+
+## Phase 18 · previous deployment
 
 [Public release 0f7117d](RELEASE.md#phase-18) passed all 22 checks on the second full run, including 5,800 timed receipts across two hubs with a maximum of 424 ms. The first run failed two receipt bounds, up to 1,024 ms. The repeat used the same deployment and stricter log retention. Keep this risk visible during evaluation. One asynchronous commentary patch took 16.1 seconds.
 
