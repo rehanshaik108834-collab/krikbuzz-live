@@ -13,6 +13,9 @@ try{
     await page.locator('.signal.on').waitFor()
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    for(const label of ['Alerts','Offline Scoreboard']){
+      await page.getByRole('button',{name:label,exact:true}).waitFor()
+    }
     await page.screenshot({path:'/capture/'+name+'.png',animations:'disabled'})
     console.log(name,(await page.locator('.hero').innerText()).slice(0,140))
   }

@@ -95,7 +95,7 @@ Open the site online and complete any pending update prompt before testing offli
 
 | Check | Steps | Pass condition |
 |---|---|---|
-| Install | Open the header bell. Wait for Offline scorecard ready. Choose Install app if available or How to install. Launch from the home screen. | The standalone match centre opens and receives new deliveries. |
+| Install | Open Offline Scoreboard beside the bell. Wait for Offline scorecard ready. Choose Install app if available or How to install. Launch from the home screen. | The standalone match centre opens and receives new deliveries. |
 | Offline recovery | Note the latest delivery number. Switch on airplane mode and disable Wi-Fi. Reopen the app, then restore connectivity after ten seconds. | The saved score and timestamp remain visible offline. Back in sync shows every missed sequence in order and live play resumes. |
 | Voice | Open Ask and select Speak question. Say “Who is the top scorer?” Review the text and press Ask. | The transcript appears before submission. Check the answer against the batting table for that delivery. Typed input works after permission denial. |
 | Wicket push | Sign in, open the bell, enable alerts and allow notifications. Background the app without force-stopping it. Follow the same match on another screen. | A confirmed wicket during the ten-minute window produces an OS notification. Tap it to return to the match. Stop alerts afterwards. If no wicket falls, repeat the test. |

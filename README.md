@@ -16,7 +16,7 @@ Follow Mumbai Waves and Delhi Kings through a continuous T10 simulation. Predict
 <details>
 <summary>Mobile preview at 390 pixels</summary>
 
-<img src="docs/mobile.png" width="390" alt="Phone layout with the live chase and run ranges above the commentary tabs">
+<img src="docs/mobile.png" width="390" alt="Phone layout with the live score and run ranges above the commentary tabs">
 
 </details>
 
@@ -66,7 +66,7 @@ Codex helped implement the approved Phase 16 design, the canvas ball, the origin
 
 The demo opens as a guest. For a fan test login choose Sign in → Create account with a unique email, display name and new password of 8–128 characters. Reuse those credentials to log in. Admin setup is private.
 
-The deployment includes two Redis-backed WebSocket hubs and three AI-selected innings highlights. The public build a60a9e9 passed all eight Android Chrome checks with a combined header menu. The local revision separates Alerts (bell) and Offline Scoreboard (download icon). Ask supports voice input where available. Intermittent external latency remains an open issue. See [submission readiness](READINESS.md).
+The deployment includes two Redis-backed WebSocket hubs and three AI-selected innings highlights. The public build a60a9e9 passed all eight Android Chrome checks with a combined header menu. The live header now separates Alerts (bell) and Offline Scoreboard (download icon). Ask supports voice input where available. Intermittent external latency remains an open issue. See [submission readiness](READINESS.md).
 
 ## Run locally
 
@@ -225,7 +225,7 @@ Codex assisted with the layout, original inline stadium illustration, replay cur
 
 ## Offline app, voice and wickets
 
-Build with pnpm build or Docker Compose so the build step generates dist/sw.js. Use localhost for development or HTTPS for deployment. Open the site online, select Offline Scoreboard beside the bell (use the combined bell on a60a9e9), wait for Offline scorecard ready and install from the app button when offered or use the browser's Add to Home Screen option. Online navigations prefer fresh HTML. The worker installs the complete offline shell before replacing the previous cache. Visible tabs check for a release every minute and when returning online or to the foreground. If new app code is available, idle guest tabs reload automatically. Signed-in tabs, open account dialogs and drafts get a Reload now option. Finish any work before reloading because sessions are in memory. Legacy builds without this listener may reload once when the browser discovers the new worker.
+Build with pnpm build or Docker Compose so the build step generates dist/sw.js. Use localhost for development or HTTPS for deployment. Open the site online, select Offline Scoreboard beside the bell, wait for Offline scorecard ready and install from the app button when offered or use the browser's Add to Home Screen option. Online navigations prefer fresh HTML. The worker installs the complete offline shell before replacing the previous cache. Visible tabs check for a release every minute and when returning online or to the foreground. If new app code is available, idle guest tabs reload automatically. Signed-in tabs, open account dialogs and drafts get a Reload now option. Finish any work before reloading because sessions are in memory. Legacy builds without this listener may reload once when the browser discovers the new worker.
 
 To test upgrades, start upgrade.browser.mjs in the Chromium image with TEST_ORIGIN set before deploying a changed UI and wait for the two controlled tabs. It triggers a worker update check after deployment and verifies the new module and offline chart without manually refreshing either tab during the switch.
 
