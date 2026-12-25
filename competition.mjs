@@ -27,7 +27,7 @@ export function plan(full){
     ['M6 · generated captions and replay',node,['caption-probe.ts',site,'12','--require-ai']],
     ['G2 · generated summaries and three highlights',node,['summary-probe.ts',site,'--require-ai']],
     browser('M7 · keyboard, focus and reduced motion','accessibility'),
-    browser('M7 · axe at two widths and five views','audit'),
+    browser('M7 · axe at two widths and seven views','audit'),
     browser('M7 · mobile Lighthouse measurement','lighthouse'),
     browser('M7 · slow mobile and desktop interactions','experience'),
     browser('M7 · four views across eight widths','design'),
