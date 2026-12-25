@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build && node build-worker.mjs",
     "start": "node server.ts",
-    "test": "node --test test.ts analyst.test.ts commentary.test.ts workers.test.ts hosted.test.ts prediction.test.ts chat.test.ts ask.test.ts recovery.test.ts view.test.ts bonus.test.ts shell.test.ts fanout.test.ts probe.test.ts innings.test.ts delivery-log.test.ts explorer.test.ts socket.test.ts deploy/aws-check.test.mjs competition.test.mjs monitor.test.mjs",
+    "test": "node --test test.ts analyst.test.ts commentary.test.ts workers.test.ts hosted.test.ts prediction.test.ts chat.test.ts ask.test.ts recovery.test.ts view.test.ts bonus.test.ts shell.test.ts fanout.test.ts probe.test.ts innings.test.ts delivery-log.test.ts explorer.test.ts socket.test.ts deploy/aws-check.test.mjs competition.test.mjs monitor.test.mjs release.test.ts",
     "monitor": "node monitor.mjs",
     "probe": "node probe.ts",
     "verify:competition": "node competition.mjs"
