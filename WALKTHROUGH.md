@@ -17,6 +17,8 @@ Take one tab offline for eight seconds. Keep the other online. Show the saved sc
 - In recovery.ts, explain why the server sync marker must match the cursor. A ball newer than the snapshot updates the score without duplicating an earlier delivery. An interrupted replay restarts from the previously confirmed cursor.
 - Explain the trade-off. A single writer makes ordering straightforward. Redeployments interrupt live connections. The advisory lock prevents a second simulator from writing concurrently.
 
+If asked about a real failure, show deliveryClock in recovery.ts. A deliberately delayed starting snapshot moved the browser’s first recovery read to 1,609 ms after the held frame arrived. The browser now incorporates the timestamp at WebSocket sync. The same experiment recovered in 421 ms on the new release and in 661 ms when the first read also failed. The cursor advanced once. These measurements cover a browser fallback. The separate 50-client probe measures the socket alone.
+
 ## Minutes 7–11 · Show the AI boundary
 
 Ask “Who is the top scorer so far in this match?” Compare the answer with the scorecard at the displayed sequence. If the lead is tied, name a player. Ask “How many sixes did she hit?” and “What percentage of her runs came from boundaries?” Adjust the pronoun to the player. Show the unchanged delivery number while the live score advances. Open the calculation and check boundary runs divided by batter runs. If the player has no runs, explain why that percentage is undefined. Ask for the current score to return to fresh data. Then ask “What was the fastest delivery?” Speed is absent from the simulator.

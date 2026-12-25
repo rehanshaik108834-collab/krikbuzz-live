@@ -79,7 +79,7 @@ Stop with docker compose stop. The database uses a persistent volume. Do not pub
 
 ## AI usage log
 
-25 December 2026 · Phase 20. Codex assisted with reproducing the reversed economy ranking, preserving ranks through team changes, matching gateway write logs to client measurements and preparing a timed practice session. The API probe calculates the highest and lowest rates separately from stored deliveries. See [verification instructions](docs/verification.md).
+25 December 2026 · Phase 20. Codex assisted with reproducing the reversed economy ranking, preserving ranks through team changes, matching gateway write logs to client measurements, correcting the recovery timer after slow startup and preparing a timed practice session. The API probe calculates the highest and lowest rates separately from stored deliveries. See [verification instructions](docs/verification.md).
 
 25 December 2026 · Phase 19. Codex assisted with the read-only cricket tools, conversational API, mobile interface, model prompt and test fixtures. [The analyst benchmark](benchmarks/ANALYST.md) records the incorrect model proposals, the prompt revision and how the final answers were checked.
 
