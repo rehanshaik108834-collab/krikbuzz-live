@@ -16,10 +16,14 @@ Mumbai Waves and Delhi Kings play a continuous simulated match. Everyone follows
 
 ## Try it in one minute
 
+You can follow the game without an account. Sign in to lock a prediction, compare your points and post in chat.
+
 1. Open the [public demo](https://krikbuzz-13-205-161-132.sslip.io/) as a guest. Watch the score change and open **Scorecard** to inspect an over.
 2. Take the tab offline for about ten seconds, then reconnect. Expand **Back in sync**. Review missed balls oldest first, or filter to boundaries and wickets. The live score keeps moving.
 3. Open **Ask** and try *How many runs came from illegal deliveries?* Inspect the calculation. A no-ball hit for four adds five runs to the team total, four to the batter and one to extras.
 4. Open **Offline Scoreboard** beside the bell to check the saved score. **Alerts** controls wicket notifications separately.
+
+> **A pick settled while the fan was offline.** In [match 976](docs/RELEASE.md#phase-22), a fan picked **6–10** for over four. The over produced **18** runs. On reconnect, the recap and private results both showed **+3 points** for the adjacent range.
 
 <details>
 <summary><strong>View the phone layout</strong></summary>
@@ -52,9 +56,11 @@ The players and teams are fictional. The simulation models bowled, caught and LB
 
 Use Docker Compose with Linux containers. PostgreSQL runs alongside the app. No external database URL, AWS account or AI key is needed to start the match.
 
-**1. Create your local configuration** in a fresh checkout. Keep any existing `.env`.
+**1. Clone and configure.** If you already have a checkout, keep your existing `.env`.
 
 ```sh
+git clone https://github.com/rehanshaik108834-collab/krikbuzz-live.git
+cd krikbuzz-live
 cp .env.example .env
 ```
 
@@ -117,6 +123,7 @@ For source-level checks use Node.js 24.7 or newer in the 24 series and pnpm 11.2
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
+pnpm check:repo
 pnpm build
 pnpm test
 ```
@@ -129,9 +136,10 @@ With the local app running, `pnpm probe` compares 50 WebSocket streams with stor
 | --- | --- |
 | Automated tests | 128 regression tests and four isolated PostgreSQL integration checks passed. |
 | Analyst benchmark | [270 offline cases](benchmarks/ANALYST.md) passed with missing, incorrect and invalid model labels. |
-| Recovery | All 1,100 deliveries in the mixed reconnect exercise matched stored history. |
+| Recovery | 50 clients received the same 22 deliveries. All 1,100 receipts matched stored history, including two reconnects each for 25 clients. |
 | Mobile browser | Lighthouse measured 100 performance, 100 accessibility and 0.0094 cumulative layout shift in one run. |
 | Full rehearsal | **24 of 25 steps passed.** All 5,800 live messages arrived in order. One exceeded one second after clock correction. A separate contract check delivered 1,200 of 1,200 within 399 ms. |
+| Final public spot check | All 50 clients received all 12 live deliveries. 598 of 600 receipts met one second. The slowest took 2.17–2.20 seconds. |
 
 The one-second target remains an [open timing risk](docs/RELEASE.md#phase-22). Both hubs share one host. Browser tests simulate speech and push. The earlier Android device check predates the separate header buttons. See [manual checks](docs/READINESS.md).
 
@@ -147,7 +155,7 @@ The one-second target remains an [open timing risk](docs/RELEASE.md#phase-22). B
 | [scripts](scripts) | Build utilities, operator checks, probes and evaluation runners |
 | [deploy](deploy) | Deployment helpers, backup verification and isolated failure drills |
 | [benchmarks](benchmarks) | Fixtures, AI quality measurements and the original local inference experiment |
-| [docs](docs) | [Design](docs/DESIGN.md), [verification](docs/verification.md), [release history](docs/RELEASE.md) and [walkthrough](docs/WALKTHROUGH.md) |
+| [docs](docs) | [Design](docs/DESIGN.md), [verification](docs/verification.md), [release evidence](docs/RELEASE.md) and [walkthrough](docs/WALKTHROUGH.md) |
 
 ## AI usage log
 

@@ -61,6 +61,7 @@ Use Git, Node 24.7+ in the 24 series, pnpm 11.25.0 and Docker with Linux contain
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
+pnpm check:repo
 pnpm test
 ```
 

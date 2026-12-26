@@ -8,7 +8,7 @@ On 26 December 2026, release 3f4c2d9 went live on the existing AWS Mumbai host. 
 
 The isolated PostgreSQL rehearsal recovered a three-point pick while offline. The public browser check then locked 6–10 in match 976, innings 1, over 4. The browser disconnected until the independent observer saw settlement. The recap and private results both showed 18 runs and three points. Rank refresh recovery and removal on sign-out passed.
 
-The mixed replay exercise matched 1,100 public deliveries against HTTP history from sequence 120058 through 120079. Twenty-five clients stayed connected while the other 25 each disconnected twice during replay. All reached the same live boundary.
+The mixed replay exercise matched 1,100 receipts (22 deliveries × 50 clients) against HTTP history from sequence 120058 through 120079. Twenty-five clients stayed connected while the other 25 each disconnected twice during replay. All reached the same live boundary.
 
 The live analyst check independently verified three runs on illegal deliveries and 53 runs from 25 legal balls since the last wicket at sequence 120098. At 120099 one of one dismissals was bowled. These answers came from stored deliveries and local calculations. The benchmark additionally exercised 270 offline cases with missing, incorrect and invalid labels.
 
@@ -31,11 +31,23 @@ A clean local clone at b246295 installed from the frozen lockfile without a priv
 
 A separate 24-ball test used the exact public `/ws?matchId=demo&since=120383` contract without the optional sync marker. The 50 clients replayed 600 historical messages and received 1,200 live messages, with p50 126 ms, p95 264 ms, p99 313 ms and maximum upper estimate 399 ms. Replay matched through 120420. This passing sample does not replace the failed full-suite timing step.
 
+### Final public spot check
+
+On 26 December, 50 compressed WebSocket connections using the required contract split evenly between the two hubs. The probe counted 600 replay receipts and 600 live receipts. The first live delivery reached all clients within 397 ms. Across the 12 live balls the upper estimates were 207 ms at p50, 449 ms at p95 and 773 ms at p99.
+
+**The strict one-second check failed.** One client received sequence 138721 in 2,165–2,200 ms and another received 138724 in 1,067–1,102 ms. The fastest peers received those deliveries within 39 ms and 59 ms respectively. Both misses exceeded the target even at the lower clock bound. The probe cannot identify the cause.
+
 ## Repository layout verification
 
 Source files moved into `src`, test scenarios into `tests` and executable support tools into `scripts` after the public Phase 22 deployment. The refactor did not redeploy the server. Local checks passed for the production build, 128 regression tests, four isolated database workflows, browser replay, offline recovery, layout and accessibility. A separate local HTTPS run split 50 sockets evenly across the two Redis hubs, replayed 600 receipts and verified 300 live receipts with a 255 ms maximum upper estimate. These local measurements do not replace the public timing results above.
 
+The final repository review enabled stricter TypeScript checks and repeated the build, regression tests, database checks and browser scenarios locally. The automated accessibility scan reported no violations across seven views at 320 and 1280 pixels. Some contrast checks remained inconclusive where backgrounds used gradients or overlapping layers.
+
 ## Historical measurements
+
+<details>
+<summary>Earlier releases, experiments and incident investigations · 22–25 December</summary>
+
 
 The following records describe earlier builds and experiments. Configuration, costs, dates and commands reflect their original context. For current local setup use the [README](../README.md).
 
@@ -677,3 +689,5 @@ The axe run covered seven views at 320 and 1280 px, including both open panels. 
 The 50-client test received all 1,200 live messages across both hubs, checked ordering and matched replay with storage. Sequences 102262–102285 had a median upper estimate of 155 ms, p99 of 976 ms and maximum of 2,676 ms. Eleven upper estimates exceeded one second across three deliveries, nine even at the lower bound. All first live receipts were within 291 ms. Both hubs completed all expected writes within 260 ms without errors. Write completion does not measure browser arrival or identify where the delay occurred.
 
 The unchanged public deployment passed a second 50-client window with per-ball tracing. All 1,200 receipts for 102308–102331 were within 298 ms, with a median of 123 ms and p99 of 272 ms. Replay matched through 102332. The repeat passed independently and the original timing failure remains open.
+
+</details>

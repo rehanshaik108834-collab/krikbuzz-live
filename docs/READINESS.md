@@ -7,9 +7,10 @@
 - [x] Git history contains five development dates from 22 through 26 December IST.
 - [x] [Phase 22](RELEASE.md#phase-22) deployed at 3f4c2d9. Verified the private recap, mixed reconnects and grounded answers against the live match.
 - [x] Clean clone built the public assets and passed 128 tests. Four isolated database checks passed.
-- [ ] Strict external latency remains open. One of 5,800 live receipts exceeded one second during the full suite. All replay and delivery order checks passed.
+- [ ] Strict external latency remains open. One of 5,800 live receipts exceeded one second during the full suite. Two of 600 exceeded it in the final public spot check. All replay and delivery order checks passed.
 - [ ] Repeat the offline scorecard and locked-screen wicket notification on Android Chrome using the two separate buttons. Verify the new recap with a signed-in pick too.
-- [ ] Run the submission check against the final public revision, confirm both links and review personal declarations. Keep the host active through 31 January.
+- [x] Verified anonymous GitHub access, matching local and public revisions, the three-line form draft and live score progression on 26 December.
+- [ ] Confirm the links pasted into the form and review personal declarations before submission. Keep the host active through 31 January.
 - [ ] Reserve 20 minutes with camera and microphone ready before submitting. The planning deadline is 26 December at 11:59 PM IST.
 
 ## Before submitting

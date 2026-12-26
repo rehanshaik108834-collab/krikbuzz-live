@@ -12,7 +12,7 @@ Codex assisted with design, implementation, testing, documentation and debugging
 | 23 Dec | Service worker, accessibility, wicket alerts, moderation, two WebSocket hubs and innings highlights | Browser and isolated database checks, synthetic push events, Redis handoff and summary comparisons against stored deliveries. |
 | 24 Dec | Interactive scorecard, motion, reconnect highlights, keyboard controls, grounded calculations and the verification runner | Mobile and desktop layouts, repeated replay, simulated speech, API checks and clock-bounded delivery probes. |
 | 25 Dec | Conversational questions, gateway diagnostics, monitoring, deployment checks and separate device controls | Fixed a reversed economy ranking, checked tied leaders and frozen follow-ups, and compared server writes with client receipt. Physical phone results apply to the earlier combined menu. |
-| 26 Dec | Private recap results, ambiguous dismissal percentages, illegal-delivery runs, testing and repository organization | Verified answers against HTTP history. A guest recap test exposed missing history defaults. Repeated interruptions matched the stored sequence. The strict timing outlier remains documented. |
+| 26 Dec | Private recap results, ambiguous dismissal percentages, illegal-delivery runs, testing, repository organization and a tracked-file validator | Verified answers against HTTP history. A guest recap test exposed missing history defaults. Repeated interruptions matched the stored sequence. The strict timing outlier remains documented. |
 
 ## Runtime boundaries
 

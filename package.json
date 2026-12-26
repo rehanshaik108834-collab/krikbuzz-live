@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
+    "check:repo": "node scripts/check-repository.mjs",
     "build": "tsc --noEmit && vite build && node scripts/build-worker.mjs",
     "start": "node src/server/server.ts",
     "test": "node --test \"tests/unit/*.test.ts\" \"tests/unit/*.test.mjs\" deploy/aws-check.test.mjs",
