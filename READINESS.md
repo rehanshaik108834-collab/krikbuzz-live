@@ -1,8 +1,16 @@
-# Submission readiness · 25 December 2026 IST
+# Submission readiness · 26 December 2026 IST
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](SUBMISSION.txt)
 
-## Phase 21 sign-off
+## Phase 22 sign-off
+
+- [x] Local Git author dates span 22–26 December IST. Check public parity again after the final push.
+- [x] [Phase 22](RELEASE.md#phase-22) deployed at 3f4c2d9. Verified the private recap, mixed reconnects and grounded answers against the live match.
+- [ ] Repeat the offline scorecard and locked-screen wicket notification on Android Chrome using the two separate buttons. Verify the new recap with a signed-in pick too.
+- [ ] Run the submission check against the final public revision, confirm both links and review personal declarations. Keep the host active through 31 January.
+- [ ] Reserve 20 minutes with camera and microphone ready before submitting. The planning deadline is 26 December at 11:59 PM IST.
+
+## Phase 21 historical sign-off
 
 [Release evidence](RELEASE.md#phase-21) · [Monitoring instructions](docs/verification.md#production-monitoring) · [Practice interview](rehearsal.html)
 
@@ -30,7 +38,7 @@ Rehan tested all eight flows below in Chrome on a physical Android phone and rep
 7. Install or reopen offline and confirm the saved scorecard remains readable.
 8. Enable wicket notifications, lock the phone and wait for a dismissal. The notification arrived and reopened the match.
 
-## Current deployment · a60a9e9
+## Earlier deployment · a60a9e9
 
 [WebSocket verification](RELEASE.md#websocket-follow-up) covers the updated gateway pacing. The full suite passed 25/25 checks with 5,800/5,800 timely external receipts. A separate 50-client workstation run had three late upper bounds across 3,000 receipts. A simultaneous server group passed 3,200/3,200. The one-second requirement remains an open risk. Replay and order checks passed.
 
@@ -155,4 +163,4 @@ All streams matched stored sequence history. The longer clock-checked run failed
 - Granite writes each call from a role and outcome. A failed check, quota cap or provider failure produces a labelled local fallback. The constrained format limits creative variation. Ask intentionally refuses unsupported scopes.
 - Microphone input and push events were simulated. Rehan later verified these features on Android Chrome. The later G1 release adds two Redis-backed WebSocket gateways while keeping one simulator. See RELEASE.md.
 - Keep the reserved IP, database volume and Free Plan active through 31 January. Monitor actual credits, disk and lastSeq. A single server can be interrupted by restarts.
-- The public repository was verified through d5bdacc. Later work is local. The form has not been submitted. Current commits cover 22–25 December IST. Preserve real work on later days and verify the competition’s five-day requirement. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.
+- Public revision 8253a61 was verified before Phase 22. The form has not been submitted. Confirm links and personal declarations before using the three-line draft. Plan for 26 December because the supplied deadlines differ.

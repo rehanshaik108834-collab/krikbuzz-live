@@ -1,17 +1,20 @@
 # Krikbuzz Live
 
-[Watch the live T10 match](https://krikbuzz-13-205-161-132.sslip.io/) · [Run locally](#run-locally) · [Verification guide](docs/verification.md) · [Architecture](ARCHITECTURE.md) · [Release evidence](RELEASE.md#phase-21) · [Requirement map](docs/verification.md#what-each-result-proves)
+[Watch the live T10 match](https://krikbuzz-13-205-161-132.sslip.io/) · [Run locally](#run-locally) · [Verification guide](docs/verification.md) · [Architecture](ARCHITECTURE.md) · [Release evidence](RELEASE.md#phase-22) · [Requirement map](docs/verification.md#what-each-result-proves)
 
 Follow Mumbai Waves and Delhi Kings through a continuous T10 simulation. Predict the next over, compare your results with other fans, and ask questions you can check against the original deliveries.
 
 ![Desktop match centre showing the score, next-over pick, highlights and commentary](docs/desktop.png)
 
-### Try the reconnect journey
+### A one-minute tour
 
 1. Open the [demo](https://krikbuzz-13-205-161-132.sslip.io/) as a guest and let the score advance.
 2. Switch off the connection for ten seconds in the same tab. The saved score remains available.
 3. Reconnect and expand **Back in sync**. Read the missed balls in order while the scoreboard continues to advance. Switch between all deliveries, boundaries and wickets.
-4. Sign up to lock a prediction before the next over, join chat and opt in to wicket alerts.
+4. Open **Ask** and try “How many runs came from illegal deliveries?” Inspect the calculation. A no-ball hit for four contributes five runs to that total and one penalty run to extras.
+5. Open **Offline Scoreboard** beside the bell for the last saved score. **Alerts** opens wicket notifications separately.
+
+For a signed-in test, lock a prediction before the next over. Go offline in the same tab and reconnect after that over finishes. Expand **Back in sync** to see your range and points, or the reason an incomplete over was void. Reloading clears the in-memory sign-in.
 
 <details>
 <summary>Mobile preview at 390 pixels</summary>
@@ -20,7 +23,7 @@ Follow Mumbai Waves and Delhi Kings through a continuous T10 simulation. Predict
 
 </details>
 
-Both screenshots capture the deployed guest view during match 811. Delhi needed 46 from 23 balls. The simulator continues through new matches. React and TypeScript connect through Caddy to Express and two WebSocket gateways on one AWS Mumbai host. PostgreSQL records every ball. Redis distributes updates. Cloudflare Workers AI runs outside the scoring transaction.
+Both screenshots capture the deployed guest view during match 829. Delhi needed 40 from 7 balls. The simulator continues through new matches. React and TypeScript connect through Caddy to Express and two WebSocket gateways on one AWS Mumbai host. PostgreSQL records every ball. Redis distributes updates. Cloudflare Workers AI runs outside the scoring transaction.
 
 ### Review the release
 
@@ -89,6 +92,8 @@ The probe opens 50 sockets for five new balls each, then replays from the saved 
 Stop with docker compose stop. The database uses a persistent volume. Do not publish .env or share the database password.
 
 ## AI usage log
+
+26 December 2026 · Phase 22. Codex assisted with the reconnect recap, prediction privacy checks, calculation scope, loading behavior, repeated socket interruptions and live release verification. The browser test separately observed a settlement while its tab was offline. See [Phase 22 results](RELEASE.md#phase-22).
 
 25 December 2026 · Phase 21. Codex assisted with the local monitor, synthetic regression cases, public verification, updated documentation and guest-view browser captures. The monitor does not run continuously. Browser simulations and previous physical phone results are reported separately. No application deployment was made in this phase.
 

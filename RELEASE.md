@@ -649,3 +649,13 @@ The axe run covered seven views at 320 and 1280 px, including both open panels. 
 The 50-client test received all 1,200 live messages across both hubs, checked ordering and matched replay with storage. Sequences 102262–102285 had a median upper estimate of 155 ms, p99 of 976 ms and maximum of 2,676 ms. Eleven upper estimates exceeded one second across three deliveries, nine even at the lower bound. All first live receipts were within 291 ms. Both hubs completed all expected writes within 260 ms without errors. Write completion does not measure browser arrival or identify where the delay occurred.
 
 The unchanged public deployment passed a second 50-client window with per-ball tracing. All 1,200 receipts for 102308–102331 were within 298 ms, with a median of 123 ms and p99 of 272 ms. Replay matched through 102332. The repeat passed independently and the original timing failure remains open.
+
+## Phase 22
+
+On 26 December 2026, release 3f4c2d9 went live on the existing AWS Mumbai host. The Free Plan check returned USD 117.78 in credits before deployment. All six services became healthy, the backup timer was active and the temporary SSH rule was revoked. The deployment used the existing database and free AI settings.
+
+The isolated PostgreSQL rehearsal recovered a three-point pick while offline. The public browser check then locked 6–10 in match 976, innings 1, over 4. The browser disconnected until the independent observer saw settlement. The recap and private results both showed 18 runs and three points. Rank refresh recovery and removal on sign-out passed.
+
+The mixed replay exercise matched 1,100 public deliveries against HTTP history from sequence 120058 through 120079. Twenty-five clients stayed connected while the other 25 each disconnected twice during replay. All reached the same live boundary.
+
+The live analyst check independently verified three runs on illegal deliveries and 53 runs from 25 legal balls since the last wicket at sequence 120098. At 120099 one of one dismissals was bowled. These answers came from stored deliveries and local calculations. The benchmark additionally exercised 270 offline cases with missing, incorrect and invalid labels.

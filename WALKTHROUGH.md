@@ -4,6 +4,13 @@
 
 Use this as a practice plan. Explain each decision in your own words and distinguish personal decisions from AI-assisted implementation. Never show the environment file, cloud console, admin credentials or bearer headers during a recording.
 
+## Two final practice rounds
+
+1. Take a real prediction offline during its over. Explain why a wicket can end an innings and void an unplayed pick, how the settlement sequence ties that outcome to the recap, and why a result after the snapshot stays outside it. Demonstrate sign-out.
+2. Explain what counts on a no-ball hit for four. Check the team score, legal-ball count, extras and batter credit against one stored row. Then explain how a mismatched AI label is rejected and how delivery evidence is frozen.
+
+For the scaling discussion, start with the [latest measured windows](RELEASE.md#phase-22). Distinguish a WebSocket write callback from arrival on the device. Explain how you would observe proxy queues, retransmissions and slow consumers before choosing a change. Two gateway containers on one VM share a failure domain.
+
 ## Before the timer
 
 Use [the three-line draft](SUBMISSION.txt) as the opening. Pick one delivery from the live match and follow it through the table below. Use a fresh example each time. Close notes and rehearsal tools before the official assessment.
