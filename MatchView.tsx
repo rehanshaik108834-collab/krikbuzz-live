@@ -4,7 +4,7 @@ import React,{useState} from 'react'
 import {scorecard} from './card.ts'
 import {deliveryLabel} from './score.ts'
 import {teams,player} from './teams.ts'
-import {summarize,type Delivery,type catchupMoment} from './recovery.ts'
+import {recoveredPicks,summarize,type Delivery,type catchupMoment} from './recovery.ts'
 
 export function Crest({innings}:{innings:number}){
   const waves=innings===1
@@ -99,7 +99,8 @@ export function Commentary({rows}:{rows:Delivery[]}){
     }}>Return to live feed ↑</button>}
   </>
 }
-export function Recap({rows,dismiss,highlight}:{rows:Delivery[],dismiss:()=>void,highlight?:ReturnType<typeof catchupMoment>}){
+export function Recap({rows,history,awaySeconds,dismiss,highlight}:{rows:Delivery[],history:import('./prediction.ts').PickResult[],awaySeconds:number|null,dismiss:()=>void,highlight?:ReturnType<typeof catchupMoment>}){
+  const results=recoveredPicks(rows,history)
   const b=highlight?.moment
   const [limit,more]=useState(30)
   const [filter,select]=useState('All')
@@ -116,7 +117,7 @@ export function Recap({rows,dismiss,highlight}:{rows:Delivery[],dismiss:()=>void
     sections.at(-1)!.push(b)
   }
   return <div className="recap panel">
-    <details><summary>Back in sync · {rows.length} missed <span>+{count(s.runs,'run')} · {count(s.wickets,'wicket')} · {big.length} {big.length===1?'boundary':'boundaries'}</span></summary>
+    <details><summary>Back in sync · {rows.length} missed{awaySeconds!=null&&awaySeconds>0?' · '+awaySeconds+'s away':''} <span>+{count(s.runs,'run')} · {count(s.wickets,'wicket')} · {big.length} {big.length===1?'boundary':'boundaries'}</span></summary>
       <div className="review-controls">
         <div className="range">{s.before?s.before+' → '+s.after:'Across innings'} · Oldest first</div>
         <div role="group" aria-label="Review missed deliveries">
@@ -124,6 +125,14 @@ export function Recap({rows,dismiss,highlight}:{rows:Delivery[],dismiss:()=>void
             disabled={!events.length} onClick={e=>{select(name);more(30);e.currentTarget.closest('details')?.scrollTo(0,0)}}>{name} {events.length}</button>)}
         </div>
       </div>
+      {filter==='All'&&results.length>0&&<div className="moment" role="status">
+        <strong>Your predictions while away</strong>
+        {results.map(p=><div key={p.id}>
+          <small>Match {p.cycle} · Innings {p.innings} · Over {p.over}</small>
+          <div>Picked {p.bucket} · {p.status==='void'?'Void · '+p.reason:
+            p.actualRuns+' runs · +'+p.points+' pts'}</div>
+        </div>)}
+      </div>}
       {b&&filter==='All'&&<div className="moment">
         <small>Match {b.cycle} · Innings {b.innings} · #{b.seq}</small>
         <strong>{b.result||player(b.innings,b.batter).name+(b.dismissal?' · '+b.dismissal:

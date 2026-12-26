@@ -85,3 +85,14 @@ export function catchupMoment(rows:Delivery[],snapshot:Delivery[]){
   }
   return {moment,stand,chase}
 }
+
+/** Only authoritative settlements inside the fixed replay window belong in the recap.
+ * A single innings-ending ball can settle a pick and void a later one. */
+export function recoveredPicks(rows:Delivery[],history:import('./prediction.ts').PickResult[]){
+  if(!rows.length)return []
+  return history.filter(p=>{
+    if(p.status==='pending'||p.settledSeq==null)return false
+    const b=rows[p.settledSeq-rows[0].seq]
+    return b?.seq===p.settledSeq&&b.cycle===p.cycle&&b.innings===p.innings
+  }).sort((a,b)=>a.settledSeq!-b.settledSeq!||a.over-b.over)
+}

@@ -4,7 +4,8 @@ import type {Session} from './Account.tsx'
 import type {Ball} from './score.ts'
 import {upcoming,buckets,type Bucket,type PickStats,type PickResult,type Entry,type Window} from './prediction.ts'
 
-export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:{
+export function Predict({ball,onHistory,session,revision,live,expire,signIn,draft,choose}:{
+  onHistory:(results:PickResult[])=>void,
   draft:(Window & {bucket:Bucket})|null,choose:(pick:Window & {bucket:Bucket})=>void,
   ball:Ball,session:Session|null,revision:number,live:boolean,expire:()=>void,signIn:()=>void
 }){
@@ -62,13 +63,14 @@ export function Predict({ball,session,revision,live,expire,signIn,draft,choose}:
         const history=await response.json()
         if(signal.aborted)return
         store(history.predictions)
+        onHistory(history.predictions)
         setStats(history.stats)
         setHistoryError(false)
       }catch{if(!abort.signal.aborted)setHistoryError(true)}
     }
     void refreshPicks()
     return ()=>abort.abort()
-  },[token,revision,retry,ball.cycle])
+  },[token,revision,retry,ball.cycle,onHistory])
   async function submit(bucket:Bucket){
     const title=document.getElementById('pick-title')
     if(document.activeElement?.classList.contains('lock'))title?.focus({preventScroll:true})

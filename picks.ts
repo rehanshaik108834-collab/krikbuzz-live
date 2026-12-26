@@ -68,7 +68,7 @@ export function predictions(db:pg.Client,pool:pg.Pool,head:()=>Ball,enqueue:Retu
         count(*) filter(where points=3) as adjacent,sum(points) as points
       from scored group by bucket
     ), recent as (
-      select ${fields} from demo_picks where user_id=$1 order by id desc limit 40
+      select ${fields},settled_seq as "settledSeq" from demo_picks where user_id=$1 order by id desc limit 40
     )
     select coalesce((select json_agg(to_jsonb(recent) || jsonb_build_object('id',recent.id::text) order by id desc) from recent),'[]') as predictions,
       json_build_object('played',count(*),'exact',count(*) filter(where points=10),

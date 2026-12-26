@@ -39,6 +39,32 @@ try{
   await page.locator('.locked').waitFor()
   await page.getByText('Awaiting result',{exact:true}).waitFor()
   assert.equal(await page.locator(':focus').getAttribute('id'),'pick-title')
+  // Optional second scenario: let the server settle the pick while the tab has no network.
+  const disconnect=process.env.TEST_AWAY==='yes'
+  if(disconnect){
+    const from=await page.evaluate(()=>sessionStorage.getItem('krikbuzz:demo:confirmed'))
+    assert.ok(from)
+    await page.context().setOffline(true)
+    await page.locator('.notice').waitFor()
+    const deadline=Date.now()+75000
+    for(;;){
+      assert.ok(Date.now()<deadline,'Pick did not settle during disconnect')
+      await new Promise(resolve=>setTimeout(resolve,2000))
+      const {balls}=await (await fetch(new URL('/api/matches/demo/balls?since='+from,page.url()))).json()
+      if(balls.some(b=>b.cycle===pick.cycle&&b.innings===pick.innings&&
+        (b.ended||b.over===pick.over&&b.legal&&b.legalBalls%6===0)))break
+    }
+    await page.context().setOffline(false)
+    const recap=page.locator('.recap')
+    await recap.locator('summary').click()
+    assert.match(await recap.locator('summary').innerText(),/\d+s away/)
+    await recap.getByText('Your predictions while away').waitFor()
+    const personal=await recap.locator('.moment').filter({hasText:'Your predictions'}).innerText()
+    assert.ok(personal.includes('Over '+pick.over)&&personal.includes('Picked 6-10'))
+    console.log(personal)
+    // Offline mode unmounts the prediction rail, so open its fresh history disclosure.
+    if(!await page.locator('.pick-log').evaluate(el=>el.open))await page.locator('.pick-log summary').click()
+  }
   const card=page.locator('.result-card')
   await card.waitFor({timeout:75000})
   const result=await card.innerText()
@@ -72,4 +98,5 @@ try{
   await button('Sign out').click()
   await dialog.waitFor({state:'hidden'})
   assert.equal(await page.locator('.pick-log').count(),0)
+  assert.equal(await page.getByText('Your predictions while away').count(),0)
 }finally{await browser.close()}

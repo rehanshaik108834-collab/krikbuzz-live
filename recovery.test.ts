@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {next,type Ball} from './score.ts'
-import {deliveryClock,checkpoint,recovery,summarize,catchupMoment,unpack} from './recovery.ts'
+import {recoveredPicks,deliveryClock,checkpoint,recovery,summarize,catchupMoment,unpack} from './recovery.ts'
 const balls:Ball[]=[]
 for(const event of ['0','4','Wd','W','1','2'])balls.push(next(balls.at(-1),event))
 
@@ -96,4 +96,15 @@ test('a slow initial response cannot delay recovery once the gateway confirms it
   older.observe(generated,1200)
   older.observe(generated+2500,2550)
   assert.equal(older.delay(generated+2500,2600),2775)
+})
+
+test('recap uses settlement sequence, keeps voids, excludes later live picks and other cycles',()=>{
+  const b=balls[2]
+  const pick={id:'a',cycle:b.cycle,innings:b.innings,over:1,bucket:'6-10',status:'scored',
+    points:10,actualRuns:8,actualBucket:'6-10',reason:null,settledSeq:b.seq} as const
+  const history=[{...pick,id:'b',over:2,status:'void' as const},pick,
+    {...pick,settledSeq:2},{...pick,settledSeq:5},{...pick,cycle:b.cycle+1},
+    {...pick,status:'pending' as const},{...pick,settledSeq:null}]
+  assert.deepEqual(recoveredPicks(balls.slice(2,4),history).map(p=>p.id),['a','b'])
+  assert.deepEqual(recoveredPicks([],history),[])
 })

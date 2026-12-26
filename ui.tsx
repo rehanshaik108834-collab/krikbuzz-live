@@ -3,7 +3,7 @@ import {DeviceTools} from './DeviceTools.tsx'
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Account,type Session} from './Account.tsx'
-import type {Bucket,Window} from './prediction.ts'
+import type {Bucket,Window,PickResult} from './prediction.ts'
 import {Predict} from './Predict.tsx'
 import {Ask} from './Ask.tsx'
 import {FanChat} from './FanChat.tsx'
@@ -14,8 +14,10 @@ import './style.css'
 import './studio.css'
 
 function Match(){
-  const {centre,saved,reports,messages,update,revision,status,missed,moment,dismiss,retry}=useMatch()
-  const [session,save]=useState<Session|null>(null)
+  const {centre,saved,reports,messages,update,revision,status,missed,awaySeconds,moment,dismiss,retry}=useMatch()
+  const [session,setSession]=useState<Session|null>(null)
+  const [history,setHistory]=useState<PickResult[]>([])
+  function save(value:Session|null){setHistory([]);setSession(value)}
   const [draft,choose]=useState<(Window & {bucket:Bucket})|null>(null)
   const [view,selectView]=useState(navigator.onLine?'Commentary':'Scorecard')
   const stream=useRef<HTMLElement>(null)
@@ -113,7 +115,7 @@ function Match(){
       {ball&&centre?<div className="layout">
         <div className="primary">
           <Score current={centre.current} saved={cached}/>
-          {!!gap&&<Recap key={missed[0].seq} rows={missed} highlight={moment} dismiss={()=>{dismiss();document.getElementById('match')?.focus()}}/>}
+          {!!gap&&<Recap key={missed[0].seq} rows={missed} history={history} awaySeconds={awaySeconds} highlight={moment} dismiss={()=>{dismiss();document.getElementById('match')?.focus()}}/>}
           {live&&<InningsReview reports={reports}/>}
           <section ref={stream} className="panel stream" aria-label="Match details">
             <nav aria-label="Match views">{['Commentary','Scorecard','Fan chat','Ask'].map(v=>
@@ -128,7 +130,7 @@ function Match(){
           </section>
         </div>
         <aside className="rail" aria-label="Fan competition">
-          {cached?<div className="panel waiting">Predictions and rankings resume when connected.</div>:<Predict draft={draft} choose={choose} key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={()=>showAccount(true)}/> }
+          {cached?<div className="panel waiting">Predictions and rankings resume when connected.</div>:<Predict onHistory={setHistory} draft={draft} choose={choose} key={id} ball={ball} live={live} session={session} revision={revision} expire={expire} signIn={()=>showAccount(true)}/> }
         </aside>
       </div>:<div className="panel waiting" role="status">{offline?'No saved match yet. Connect once to save the scorecard.':'Connecting to the live match…'}</div>}
       {ball&&<a className="back" href="#match">Back to score ↑</a>}

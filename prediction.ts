@@ -3,7 +3,7 @@ import type {Ball} from './score.ts'
 export const buckets=['0-5','6-10','11+'] as const
 export type Bucket=typeof buckets[number]
 export type Window={cycle:number,innings:number,over:number}
-export type PickResult=Window & {id:string,bucket:Bucket,status:'pending'|'scored'|'void',
+export type PickResult=Window & {settledSeq?:number|null,id:string,bucket:Bucket,status:'pending'|'scored'|'void',
   points:number|null,actualRuns:number|null,actualBucket:Bucket|null,reason:string|null}
 export type Entry={userId:string,name:string,points:number,rank:number,played:number,exact:number}
 export function upcoming(b:Ball):Window{

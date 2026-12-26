@@ -1,6 +1,6 @@
 import type {Summary} from './innings.ts'
 import {loadSaved,persistScore} from './offline.ts'
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {deliveryClock,checkpoint,recovery,catchupMoment,unpack,type Centre,type Delivery} from './recovery.ts'
 import {mergeChat} from './chatHistory.ts'
 import type {Message} from './chat.ts'
@@ -25,6 +25,9 @@ export function useMatch(){
   useEffect(()=>{
     if(centre&&status==='Live')stored(persistScore(centre.current))
   },[centre?.current,status])
+  const disconnected=useRef<number|null>(null)
+  const [awaySeconds,setAway]=useState<number|null>(null)
+  function markGap(){disconnected.current??=performance.now()}
   const [attempt,retry]=useState(0)
   useEffect(()=>{
     let stopped=false,ws:WebSocket|undefined,timer:number,watch:number,overdue:number
@@ -34,6 +37,7 @@ export function useMatch(){
       let closed=false
       function reconnect(){
         if(stopped||closed)return
+        markGap()
         closed=true
         clearTimeout(overdue)
         controller.abort()
@@ -113,6 +117,8 @@ export function useMatch(){
             if(b.type==='sync'){
               const recovered=gap.finish(b.throughSeq)
               clock.observe(b.serverTime,performance.now())
+              setAway(disconnected.current===null?null:Math.round((performance.now()-disconnected.current)/1000))
+              disconnected.current=null
               recap(recovered)
               highlight(catchupMoment(recovered,snapshot.current))
               syncing=false
@@ -136,7 +142,7 @@ export function useMatch(){
         }
       }catch{reconnect()}
     }
-    const restart=()=>retry(n=>n+1)
+    const restart=()=>{if(!navigator.onLine)markGap();retry(n=>n+1)}
     window.addEventListener('online',restart)
     window.addEventListener('offline',restart)
     void connect()
@@ -150,5 +156,5 @@ export function useMatch(){
       window.removeEventListener('offline',restart)
     }
   },[attempt])
-  return {centre,saved,reports,messages,update,revision,status,missed,moment,dismiss:()=>{recap([]);highlight(null)},retry:()=>retry(n=>n+1)}
+  return {centre,saved,reports,messages,update,revision,status,missed,awaySeconds,moment,dismiss:()=>{recap([]);highlight(null)},retry:()=>retry(n=>n+1)}
 }
