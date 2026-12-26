@@ -659,3 +659,22 @@ The isolated PostgreSQL rehearsal recovered a three-point pick while offline. Th
 The mixed replay exercise matched 1,100 public deliveries against HTTP history from sequence 120058 through 120079. Twenty-five clients stayed connected while the other 25 each disconnected twice during replay. All reached the same live boundary.
 
 The live analyst check independently verified three runs on illegal deliveries and 53 runs from 25 legal balls since the last wicket at sequence 120098. At 120099 one of one dismissals was bowled. These answers came from stored deliveries and local calculations. The benchmark additionally exercised 270 offline cases with missing, incorrect and invalid labels.
+
+### Final rehearsal on 26 December
+
+The 25-step full suite ran from test revision 1983933 against application 3f4c2d9. It passed 24 steps, including keyboard and reduced motion, axe across seven views, four views at eight widths, browser offline recovery, simulated voice and push, predictions, moderation, follow-ups, AI commentary and summaries. The timing assertion failed on one receipt. All ordered delivery and HTTP replay comparisons passed.
+
+| 50-client window | Live receipts | p50 | p95 | p99 | Max upper estimate | Over 1 s |
+|---|---:|---:|---:|---:|---:|---:|
+| Compressed reconnect | 800 | 110 ms | 181 ms | 265 ms | 277 ms | 0 |
+| Plain | 800 | 133 ms | 234 ms | 274 ms | 278 ms | 0 |
+| Compressed | 1,200 | 138 ms | 321 ms | 404 ms | 1,069 ms | 1 |
+| Longer compressed reconnect | 3,000 | 130 ms | 260 ms | 341 ms | 345 ms | 0 |
+
+Gateway B completed its writes for 120305 within 247 ms. External client 38 received that delivery in 1,037–1,069 ms after clock correction. The earliest peer's upper estimate was 38 ms. Correlation confirmed all expected gateway writes without errors, with a maximum of 250 ms across the run. The measurements do not isolate the cause of the outlier.
+
+Mobile Lighthouse measured 100 performance and 100 accessibility with CLS 0.0094 on one run. Separate interaction checks measured CLS 0.0119 on mobile and 0.0399 on desktop. These reflect the sampled device and network conditions.
+
+A clean local clone at b246295 installed from the frozen lockfile without a private environment file and produced the deployed index-D4qks9En.js and index-YsH_xw3g.css. All 128 regression tests and four separate PostgreSQL integration checks passed. The advisory scan reported zero known vulnerabilities. The latest private backup passed its checksum check. Android verification of the new controls remains separate.
+
+A separate 24-ball test used the exact public `/ws?matchId=demo&since=120383` contract without the optional sync marker. The 50 clients replayed 600 historical messages and received 1,200 live messages, with p50 126 ms, p95 264 ms, p99 313 ms and maximum upper estimate 399 ms. Replay matched through 120420. This passing sample does not replace the failed full-suite timing step.
