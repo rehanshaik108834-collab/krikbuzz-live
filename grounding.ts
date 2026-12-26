@@ -16,6 +16,7 @@ const rules:Record<string,RegExp>={
   STRIKE:/^(?:who has |which batter has )?(?:the )?(?:highest|best) (?:batting )?strike rate$/,
   EXPENSIVE:/^(?:which over (?:was|is|has been) (?:the )?(?:most expensive|highest scoring)|most expensive over)$/,
   LAST12:/^(?:how many )?runs (?:(?:were|have been) scored |did they score )?(?:in|from|off) (?:the )?last (?:12|twelve) legal balls$/,
+  SINCEWICKET:/^(?:how many |show )?runs (?:(?:have been |were )?(?:added |scored ))?(?:since|after) (?:the )?(?:last|latest|most recent) wicket(?: fell)?$/,
   PAIR:/^(?:what is )?(?:the )?(?:current |live )?partnership$/,
   REQUIRED:/^(?:what is )?(?:the )?(?:required run rate|required rate|rrr)$/,
   FAST20:/^(?:who (?:got to|reached|scored|made) (?:the )?fastest (?:20|twenty)(?: runs)?|who reached (?:20|twenty)(?: runs)? fastest)$/,
@@ -47,7 +48,7 @@ export function scope(question:string){
   if(chaseSide(q)>=0)return 'CHASE'
   if(/^(?:what is (?:the )?)?dot balls?(?: percentage| rate)? (?:in |for )?(?:the |this )?(?:match|game)$/.test(q))return 'MATCHDOTS'
   for(const [key,rule] of Object.entries(rules)){
-    const local=['WICKETS','RATE','EXTRAS','SCORE','LAST12','PAIR','REQUIRED','DOTS','LEFT'].includes(key)
+    const local=['WICKETS','RATE','EXTRAS','SCORE','LAST12','SINCEWICKET','PAIR','REQUIRED','DOTS','LEFT'].includes(key)
     const phrase=local&&key!=='SCORE'?q.replace(/ (?:in )?(?:the current|this) innings$/,''):
       q.replace(/ (?:in |of |for )?(?:this|the) (?:match|game)$/,'')
     if(rule.test(phrase.replace(/ (?:right now|now|so far|currently)$/,''))||(key==='SCORE'&&rule.test(q.replace(/ (?:in )?(?:the current|this) innings$/,''))))return key
@@ -90,12 +91,13 @@ function deliveryAnswer(intent:string, rows:Ball[],question:string){
     const prefix=current.find(b=>b.legalBalls===last.legalBalls-12&&b.legal)
     return 'Last 12 legal balls including extras: '+(last.runs-(prefix?.runs??0))+' runs.'
   }
-  if(intent==='PAIR'){
-    if(last.ended)return null
+  if(intent==='PAIR'||intent==='SINCEWICKET'){
+    if(last.ended&&intent==='PAIR')return null
     const wicket=current.findLast(b=>b.dismissal)
     const balls=last.legalBalls-(wicket?.legalBalls??0)
     const runs=last.runs-(wicket?.runs??0)
-    return 'Current partnership: '+runs+(runs===1?' run from ':' runs from ')+
+    const prefix=intent==='PAIR'?'Current partnership: ':wicket?'Since the last wicket: ':'No wicket yet. Since the innings began: '
+    return prefix+runs+(runs===1?' run from ':' runs from ')+
       balls+(balls===1?' legal ball.':' legal balls.')
   }
   if(intent==='REQUIRED'){

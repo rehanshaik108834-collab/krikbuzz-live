@@ -9,7 +9,7 @@ export function plannerInput(question:string){
     'Question: '+JSON.stringify(clean(question)),
     'Extract three fields from that question. Return exactly three labels separated by spaces. No punctuation.',
     'Scope: CURRENT (default innings), MATCH (both), DELHI, MUMBAI. Use the batting side.',
-    'Numerator: BOUNDARY (fours and sixes), FOUR, SIX, EXTRA, WIDE, NOBALL, BYE, LEGBYE, DOT, BOWLED, CAUGHT, LBW, OUT.',
+    'Numerator: BOUNDARY (fours and sixes), FOUR, SIX, EXTRA, WIDE, NOBALL, ILLEGAL (all runs on illegal deliveries), BYE, LEGBYE, DOT, BOWLED, CAUGHT, LBW, OUT.',
     'Denominator: RUNS (share of team runs), BAT (share off bat), LEGAL (percentage of legal balls), BATTERS (players who batted), WICKETS (share of dismissals), XI (full team), COUNT (number of events), SUM (run total).',
     'Examples: fraction of the total from maximums -> CURRENT SIX RUNS. How many fours did Delhi hit -> DELHI FOUR COUNT. Share of Mumbai wickets caught -> MUMBAI CAUGHT WICKETS. Proportion of batters out lbw -> CURRENT LBW BATTERS.',
     'Ropes or fence means BOUNDARY. Stumps or timber means BOWLED. For percentages of runs use RUNS. For batters bowled use BOWLED BATTERS. Default to CURRENT.',
@@ -20,14 +20,16 @@ const methods={BOWLED:'Bowled',CAUGHT:'Caught',LBW:'LBW',OUT:'Dismissed'}
 const counts={
   FOUR:(b:Ball)=>b.bat===4?4:0,SIX:(b:Ball)=>b.bat===6?6:0,
   BOUNDARY:(b:Ball)=>[4,6].includes(b.bat)?b.bat:0,
+  ILLEGAL:(b:Ball)=>b.legal?0:b.added,
   EXTRA:(b:Ball)=>b.added-b.bat,WIDE:(b:Ball)=>b.wide,NOBALL:(b:Ball)=>b.noBall,
   BYE:(b:Ball)=>b.bye,LEGBYE:(b:Ball)=>b.legBye,DOT:(b:Ball)=>Number(b.legal&&!b.added)
 }
-const names={FOUR:'fours',SIX:'sixes',BOUNDARY:'boundaries',EXTRA:'extras',WIDE:'wides',NOBALL:'no-balls',BYE:'byes',LEGBYE:'leg byes',DOT:'dots'}
+const names={ILLEGAL:'illegal deliveries',FOUR:'fours',SIX:'sixes',BOUNDARY:'boundaries',EXTRA:'extras',WIDE:'wides',NOBALL:'no-balls',BYE:'byes',LEGBYE:'leg byes',DOT:'dots'}
 type Measure=keyof typeof counts|keyof typeof methods
 const concepts:[Measure,RegExp][]=[
   ['BOWLED',/\b(?:bowled|clean bowled)\b/],['CAUGHT',/\b(?:caught|catches|catch)\b/],['LBW',/\b(?:lbw|leg before wicket)\b/],
   ['FOUR',/\b(?:four|fours|4s)\b/],['SIX',/\b(?:six|sixes|6s|maximums)\b/],['BOUNDARY',/\bboundar(?:y|ies)\b/],
+  ['ILLEGAL',/\billegal (?:deliveries|balls)\b/],
   ['WIDE',/\bwides?\b/],['NOBALL',/\bno ?balls?\b/],['LEGBYE',/\bleg ?byes?\b/],['BYE',/\bbyes?\b/],
   ['EXTRA',/\bextras?\b/],['DOT',/\bdots?\b/]
 ]
@@ -36,7 +38,7 @@ function clean(question:string){
     .replace(/\b1st\b/g,'first').replace(/\b2nd\b/g,'second').replace(/\bwhat os\b/,'what is').replace(/\bform (delhi|mumbai)\b/,'from $1').replace(/\s+/g,' ').trim()
 }
 export function needsPlan(q:string){
-  return /%|\b(?:percent\w*|per cent|share|portion|fraction|proportion|ratio|how much|how often|boundar\w+|dismiss\w*|bowled|caught|lbw|extras?|wides?|fours?|sixes|delhi|mumbai|ropes|stumps)\b/i.test(q)
+  return /%|\b(?:percent\w*|per cent|share|portion|fraction|proportion|ratio|how much|how often|illegal|boundar\w+|dismiss\w*|bowled|caught|lbw|extras?|wides?|fours?|sixes|delhi|mumbai|ropes|stumps)\b/i.test(q)
 }
 // The fallback may not drop unfamiliar names or qualifiers to force an answer.
 const words=new Set([
@@ -49,7 +51,7 @@ const words=new Set([
   'dot dots down during earned ended exactly explain extra extras faced far fell fence',
   'figure find first for form four fours fraction from gained game generate generated get',
   'getting give given go going gone got gotten had has have hit hits how',
-  'in including innings into is kindly kings know lbw leg legal legbye legbyes like',
+  'in illegal including innings into is kindly kings know lbw leg legal legbye legbyes like',
   'lost made make many match maximums me much mumbai nb no noball noballs now',
   'number of off often on only or originate originated our out overall overstepping part',
   'past pavilion per percent percentage percentages player players playing please portion produced proportion provide',
@@ -74,6 +76,7 @@ function parse(question:string,label:string|null){
   const pct=/%|\b(?:percent\w*|per cent|share|portion|fraction|proportion|ratio|how much of|how often)\b/.test(q)
   if(q.replace(/%/g,' % ').split(' ').some(w=>w&&!words.has(w)))return
   const model=label?.trim().split(/\s+/)
+  if(/\billegal\b/.test(q)&&(!/\billegal (?:deliveries|balls)\b/.test(q)||/\b(?:legal|extras?|penalty|bowled)\b/.test(q)))return
   const matches=concepts.filter(([,pattern])=>pattern.test(q)).map(([key])=>key)
   if(matches.includes('BOWLED')&&(matches.includes('DOT')||matches.includes('WIDE')||matches.includes('NOBALL'))&&/\b(?:been|were|are) bowled\b/.test(q))matches.splice(matches.indexOf('BOWLED'),1)
   if(matches.includes('LEGBYE')&&matches.includes('BYE'))matches.splice(matches.indexOf('BYE'),1)
@@ -102,15 +105,16 @@ function parse(question:string,label:string|null){
     }
     if(dismissal){
       if(/\b(?:xi|11)\b/.test(q))return 'XI'
-      return /\b(?:wickets|dismissals)\b/.test(q)?'WICKETS':'BATTERS'
+      return /\b(?:wickets|dismissals|dismissed (?:batters|batsmen|players))\b/.test(q)?'WICKETS':'BATTERS'
     }
     if(measure==='DOT'||/\blegal (?:balls|deliveries)\b/.test(q))return 'LEGAL'
     return /\boff (?:the )?bat\b/.test(q)?'BAT':'RUNS'
   }
   const denominator=operation()
   if(dismissal&&/\bruns?\b/.test(q)||denominator==='BAT'&&!['FOUR','SIX','BOUNDARY'].includes(measure))return
+  if(measure==='ILLEGAL'&&(denominator==='LEGAL'||pct&&!/\bruns?\b/.test(q)))return
   if(denominator==='LEGAL'&&['WIDE','NOBALL'].includes(measure))return
-  if(pct&&denominator==='RUNS'&&/\b(?:balls|deliveries)\b/.test(q)&&!q.includes('no balls'))return
+  if(pct&&denominator==='RUNS'&&/\b(?:balls|deliveries)\b/.test(q)&&!q.includes('no balls')&&measure!=='ILLEGAL')return
   if(over&&(dismissal||scope==='MATCH'))return
   if(pct&&!dismissal&&measure!=='DOT'&&/\b(?:batsmen|batters|wickets|dismissals)\b/.test(q))return
   const confirmed=label===[scope,measure,denominator].join(' ')
@@ -174,6 +178,10 @@ export function evaluate(plan:Calculation,rows:Ball[]){
     const value=counts[key]
     const name=names[key]
     const n=sum(value)
+    if(key==='ILLEGAL'){
+      const penalties=sum(counts.NOBALL),wides=sum(counts.WIDE)
+      notes.push(wides+' wides + '+penalties+' no-ball penalties + '+(n-wides-penalties)+' other runs on no-balls = '+n+' runs on illegal deliveries.')
+    }
     if(denominator==='COUNT')text=name[0].toUpperCase()+name.slice(1)+': '+data.filter(value).length
     else if(denominator==='SUM')text=n+(n===1?' run':' runs')+' from '+name
     else if(denominator==='LEGAL'){

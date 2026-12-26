@@ -55,8 +55,8 @@ export function evidence(intent:string,rows:Ball[]){
       notes.push('Count matching hits off the bat across the match. Extras are excluded.')
       break
     }
-    case 'LAST12':case 'PAIR':{
-      const start=current.findLast(b=>intent==='PAIR'?!!b.dismissal:b.legal&&b.legalBalls===legalBalls-12)
+    case 'LAST12':case 'SINCEWICKET':case 'PAIR':{
+      const start=current.findLast(b=>intent!=='LAST12'?!!b.dismissal:b.legal&&b.legalBalls===legalBalls-12)
       selected=current.filter(b=>b.seq>(start?.seq??0))
       notes.push(runs+' − '+(start?.runs??0)+' = '+(runs-(start?.runs??0))+' runs including extras since '+(start?'#'+start.seq:'the innings began')+'.')
       break

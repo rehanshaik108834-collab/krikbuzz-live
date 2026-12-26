@@ -265,3 +265,32 @@ test('model can compose a scoped paraphrase but cannot provide a number or broad
     assert.equal(grounded(question,'SCORE',sample).answer,expected)
   assert.equal(grounded('Boundary runs percentage?',null,sample.slice(1)).source,'unavailable')
 })
+
+test('dismissed batters exclude unbeaten players regardless of the model denominator',()=>{
+  const rows=match('6',...Array(10).fill('W'),'W','0')
+  rows.push(next(rows.at(-1),'W',()=>.5))
+  const r=grounded('What percentage of Delhi dismissed batters were bowled?','DELHI BOWLED XI',rows)
+  assert.match(r.answer,/1 of 2 dismissals \(50%\)/)
+})
+test('illegal delivery runs include bat and bye runs without double counting penalties',()=>{
+  const rows=match('Wd2','Nb4','NbB1','4')
+  for(const label of [null,'CURRENT ILLEGAL SUM','MUMBAI NOBALL COUNT','999']){
+    const answer=grounded('How many runs came from illegal deliveries?',label,rows)
+    assert.match(answer.answer,/9 runs from illegal deliveries/)
+    assert.match(answer.evidence!.notes[0],/2 wides \+ 2 no-ball penalties \+ 5 other runs/)
+    assert.match(grounded('What percentage of runs came from illegal balls?',label,rows).answer,/9 of 13 runs.*69.2%/)
+    assert.match(grounded('How many illegal deliveries?',label,rows).answer,/Illegal deliveries: 3/)
+    for(const q of ['What percentage of legal balls were illegal deliveries?','Illegal runs tomorrow?','How many extras on illegal deliveries?'])
+      assert.equal(grounded(q,label,rows).source,'unavailable')
+  }
+})
+
+test('since the last wicket uses only the current innings and includes subsequent illegal deliveries',()=>{
+  const q='How many runs were scored after the last wicket?'
+  const r=grounded(q,'TOP',match('4','W','Wd','Nb4','2'))
+  assert.match(r.answer,/Since the last wicket: 8 runs from 1 legal ball/)
+  assert.deepEqual(r.evidence?.deliveries.map(b=>b.seq),[3,4,5])
+  assert.match(grounded(q,null,match('4',...Array(10).fill('W'),'1')).answer,/No wicket yet.*1 run/)
+  assert.match(grounded(q,null,match('4','W')).answer,/0 runs from 0 legal balls/)
+  assert.equal(grounded('Runs after the last wicket in over 7?',null,match('4','W')).source,'unavailable')
+})
