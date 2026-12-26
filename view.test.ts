@@ -33,6 +33,8 @@ test('score, batter figures, pips and fixed recap render from the same deliverie
     const recap=render(Recap,{rows})
     assert.match(recap,/Back in sync · 4 missed/)
     assert.match(recap,/\+7 runs · 1 wicket/)
+    assert.doesNotMatch(recap,/s away|Your predictions while away/)
+    assert.match(render(Recap,{rows,awaySeconds:13}),/13s away/)
     assert.match(recap,/Boundaries 1/)
     assert.match(recap,/Wickets 1/)
     assert.match(recap,/4\/0 → 11\/1/)

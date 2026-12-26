@@ -99,7 +99,7 @@ export function Commentary({rows}:{rows:Delivery[]}){
     }}>Return to live feed ↑</button>}
   </>
 }
-export function Recap({rows,history,awaySeconds,dismiss,highlight}:{rows:Delivery[],history:import('./prediction.ts').PickResult[],awaySeconds:number|null,dismiss:()=>void,highlight?:ReturnType<typeof catchupMoment>}){
+export function Recap({rows,history=[],awaySeconds=null,dismiss,highlight}:{rows:Delivery[],history?:import('./prediction.ts').PickResult[],awaySeconds?:number|null,dismiss:()=>void,highlight?:ReturnType<typeof catchupMoment>}){
   const results=recoveredPicks(rows,history)
   const b=highlight?.moment
   const [limit,more]=useState(30)
