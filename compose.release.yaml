@@ -35,7 +35,7 @@ services:
     image: ${COMPOSE_PROJECT_NAME}-web
     pull_policy: never
     restart: unless-stopped
-    command: [node, hub.ts]
+    command: [node, src/server/hub.ts]
     mem_limit: 192m
     logging: *logs
     environment: &hub-env

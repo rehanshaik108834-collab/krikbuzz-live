@@ -2,9 +2,9 @@
 
 The simulator runs without Ollama. Set WORKERS_FREE_COMMENTARY=yes in the ignored .env only on a verified Workers Free account with the two Cloudflare variables from workers.md. Run docker compose up -d --build web. Set the flag back to no and recreate web to stop spending neurons. Compose maps this confirmation to CF_BENCH_FREE. The default is deterministic local fallback. Never expose credentials to Vite.
 
-## Historical selection experiment from 22 December (superseded by call.ts)
+## Historical selection experiment from 22 December (superseded by src/ai/call.ts)
 
-Run node --env-file=.env api-bench.ts with CF_BENCH_FREE=yes for the full-line test and append --index for numbered selection. These consume real quota. See api.jsonl and index.jsonl. Each run uses the same 14 synthetic events. Estimated daily commentary usage multiplies the sample mean by 34,560.
+Run node --env-file=.env scripts/api-bench.ts with CF_BENCH_FREE=yes for the full-line test and append --index for numbered selection. These consume real quota. See api.jsonl and index.jsonl. Each run uses the same 14 synthetic events. Estimated daily commentary usage multiplies the sample mean by 34,560.
 
 | Cloudflare model and task | Valid | Neurons/day |
 |---|---:|---:|
@@ -17,7 +17,7 @@ Granite chose option two twelve times. Rotate the candidate order by sequence fo
 
 One call per live delivery at most. Reserve one neuron in PostgreSQL before each request, settle against reported or estimated usage and retain the reservation on error. Stop admitting calls at 7,000 daily UTC for commentary. This is local accounting only. A slow request, invalid response or spent budget selects a local line. Transient failures back off from two seconds to one minute. HTTP 401, 403 and 429 pause calls for a minute. No second cloud provider is configured.
 
-Run node probe.ts after health responds, then node caption-probe.ts. The initial connection during container replacement failed before readiness. After startup 50 local clients received 250/250 balls with maximum 12 ms and replay matched HTTP. The caption probe matched lines to live sequences 2170–2172 on Granite and 2176–2178 after disabling cloud calls. No public load test. WebSocket joins receive the latest 100 stored caption patches. Earlier ball history remains available without captions. A crash before caption storage can leave a missing line.
+Run node scripts/probe.ts after health responds, then node scripts/caption-probe.ts. The initial connection during container replacement failed before readiness. After startup 50 local clients received 250/250 balls with maximum 12 ms and replay matched HTTP. The caption probe matched lines to live sequences 2170–2172 on Granite and 2176–2178 after disabling cloud calls. No public load test. WebSocket joins receive the latest 100 stored caption patches. Earlier ball history remains available without captions. A crash before caption storage can leave a missing line.
 
 ## Other providers screened from documentation only
 

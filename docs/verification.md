@@ -1,12 +1,58 @@
 # Verify Krikbuzz Live
 
-[Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Setup](../README.md#run-locally) · [Architecture](../ARCHITECTURE.md) · [Measurements](../RELEASE.md#phase-21)
+[Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Setup](../README.md#run-locally) · [Architecture](../ARCHITECTURE.md) · [Measurements](RELEASE.md#phase-22)
+
+## Browser checks
+
+Build the browser and audit images once. In a POSIX shell, the following example runs the offline test on the local app using its network namespace. It assumes Docker Compose is running.
+
+```sh
+docker build -t krikbuzz-browser-test - < Dockerfile.browser
+docker build -t kb-audit18 - < Dockerfile.audit
+docker run --rm -i --network "container:$(docker compose ps -q web)" \
+  -e TEST_ORIGIN=http://localhost:8080 kb-audit18 node --input-type=module < tests/browser/offline.browser.mjs
+```
+
+The [browser scenarios](../tests/browser) also cover keyboard access, reconnects, layout and prediction settlement. Check the target and the script before running one. Some scenarios need a long-running match, a browser fixture or a disposable account.
 
 ## Reconnect and private results
 
-Run `node mixed-replay.mjs https://krikbuzz-13-205-161-132.sslip.io` for a read-only replay check. Twenty-five sockets stay connected while another 25 each lose the connection twice at different positions. The test compares every delivery with PostgreSQL-backed HTTP history through three further balls. It measures correctness separately from latency.
+Run `node scripts/mixed-replay.mjs https://krikbuzz-13-205-161-132.sslip.io` for a read-only replay check. Twenty-five sockets stay connected while another 25 each lose the connection twice at different positions. The test compares every delivery with PostgreSQL-backed HTTP history through three further balls. It measures correctness separately from latency.
 
-For a signed-in browser test, pass `-e TEST_AWAY=yes` to the browser container running `picks.browser.mjs`. This creates one synthetic fan and pick. Only the test tab goes offline. A separate read-only observer waits for the over to finish. The recap must show the result and remove it on sign-out.
+For a signed-in browser test, pass `-e TEST_AWAY=yes` to the browser container running `tests/browser/picks.browser.mjs`. This creates one synthetic fan and pick. Only the test tab goes offline. A separate read-only observer waits for the over to finish. The recap must show the result and remove it on sign-out.
+
+## Local integration checks
+
+With the [local stack](../README.md#run-locally) running, use a disposable container to create and drop temporary test databases. These commands run from the repository root. Do not point these tests at production.
+
+```sh
+docker compose run --rm --no-deps web node --test --test-concurrency=1 tests/integration/auth.integration.ts tests/integration/prediction.integration.ts tests/integration/alerts.integration.ts tests/integration/summaries.integration.ts
+```
+
+The notification test never contacts a push provider. The two optional suites below use real Workers AI requests and require the appropriate AI switches and server credentials.
+
+```sh
+docker compose run --rm --no-deps -e RUN_LIVE_CHAT=yes web node --test tests/integration/chat.integration.ts
+docker compose run --rm --no-deps -e RUN_LIVE_ASK=yes web node --test tests/integration/ask.integration.ts
+```
+
+## Two-hub rehearsal
+
+The release configuration adds Redis, two gateways and Caddy. Use a separate local Compose project. These PowerShell commands assume local development settings and temporarily trust its local certificate authority in the current shell.
+
+```powershell
+$env:PUBLIC_HOST = 'localhost'
+$env:EDGE_BIND = '127.0.0.1'
+$env:HTTP_PORT = '18081'
+$env:HTTPS_PORT = '18444'
+docker compose -p kb-g1 -f compose.yaml -f compose.release.yaml up -d --build --wait
+$ca = Join-Path $env:TEMP 'kb-g1-ca.crt'
+docker cp kb-g1-edge-1:/data/caddy/pki/authorities/local/root.crt $ca
+$env:NODE_EXTRA_CA_CERTS = $ca
+node scripts/hub-probe.ts https://localhost:18444
+node scripts/probe.ts https://localhost:18444 8 --two-hubs
+docker compose -p kb-g1 -f compose.yaml -f compose.release.yaml stop
+```
 
 ## Choose a run
 
@@ -25,7 +71,7 @@ These steps require no cloud credentials. To exercise the public demo as its ope
 | `pnpm verify:competition` | 25 steps including a single 24-ball window with 50 sockets |
 | `pnpm verify:competition --full` | Same checks with four timing windows for final sign-off |
 
-**Public writes** — The suite registers synthetic fans, places predictions, sends a benign chat message and checks moderation with controlled inputs. It consumes shared free AI quota and can leave test accounts, chat and rankings visible. Avoid repeated runs during evaluation. The analyst check creates its own test fan, revokes the bearer session, and checks the result against the public delivery log. The offline benchmark uses 270 distinct questions and makes no AI calls by default. The target is fixed in [competition.mjs](../competition.mjs). No administrator token is passed. No AWS login or infrastructure change is required to run the checks.
+**Public writes** — The suite registers synthetic fans, places predictions, sends a benign chat message and checks moderation with controlled inputs. It consumes shared free AI quota and can leave test accounts, chat and rankings visible. Avoid repeated runs during evaluation. The analyst check creates its own test fan, revokes the bearer session, and checks the result against the public delivery log. The offline benchmark uses 270 distinct questions and makes no AI calls by default. The target is fixed in [scripts/competition.mjs](../scripts/competition.mjs). No administrator token is passed. No AWS login or infrastructure change is required to run the checks.
 
 The runner builds two local browser images. It runs checks sequentially, including timing tests at the end. Keep the machine awake and avoid concurrent network loads. Inspect the console for measurements. After each step, `reports/<UTC timestamp>/report.md` and `results.json` record the runner's Git revision, mode, status and duration. These files are ignored by Git. Verify the deployed revision separately. Pending steps mean the run is incomplete. A failure, timeout or missing executable makes the overall command fail even if later steps pass. Preserve failed evidence alongside reruns.
 
@@ -35,20 +81,20 @@ The timing step also writes `timing.log` beside the report, including each windo
 
 | Area | Implementation | Evidence and limits |
 |---|---|---|
-| M1 | [Accounts](../accounts.ts), [permissions](../auth.ts) | Judge and verify check signup, login, rejection of fan simulation and logout. Check successful admin simulation separately in [isolated integration](../auth.integration.ts). |
-| M2 | [Scoring](../score.ts) | Extended judge recalculates recorded deliveries. Unit tests cover extras and legal balls. |
-| M3 | [Recovery](../recovery.ts), [hub](../hub.ts) | Catch-up compares replay with persisted history. Delayed socket and recap tests exercise the UI. [Timing](../probe.ts) separates replay from live receipts and accounts for clock offset. Inspect the worst upper bound and late count, including the first live ball. |
-| M4 | [Prediction rules](../prediction.ts) | Check all nine bucket combinations locally, then concurrent duplicates, lock, settlement, leaderboard and browser confirmation. Both adjacent buckets earn three points. Incomplete overs are void. |
-| M5 | [Chat](../chat.ts) | Verify delivery and 422 rejection. Check quotas in judge and both sockets in [integration](../chat.integration.ts). |
-| M6 | [Caption check](../caption-probe.ts), [answer tests](../ask.test.ts) | Require generated captions and exact replay for 12 deliveries. Compare answers with stored events, test refusal and inspect the frozen calculation. Samples cannot establish perfect future availability. |
-| M7 | [Keyboard](../accessibility.browser.mjs), [axe](../audit.browser.mjs), [layout](../design.browser.mjs) | Check focus and reduced motion, seven views including both header panels at two widths and four views at eight widths. Review incomplete contrast findings manually, particularly text over gradients. |
-| G1 | [Hub handoff](../hub-probe.ts) | Check both Redis-backed socket instances. They share one physical host. |
-| G2 | [Summary](../summary-probe.ts) | Recalculate three distinct highlights per returned innings. Strict mode rejects absent reports and scorecard fallbacks. |
-| Bonus | [Offline test](../offline.browser.mjs) | Reload offline and reconnect. Voice and push use browser simulations. Confirm real permissions, speech and locked-screen delivery on a phone. |
+| M1 | [Accounts](../src/server/accounts.ts), [permissions](../src/server/auth.ts) | Judge and verify check signup, login, rejection of fan simulation and logout. Check successful admin simulation separately in [isolated integration](../tests/integration/auth.integration.ts). |
+| M2 | [Scoring](../src/cricket/score.ts) | Extended judge recalculates recorded deliveries. Unit tests cover extras and legal balls. |
+| M3 | [Recovery](../src/client/recovery.ts), [hub](../src/server/hub.ts) | Catch-up compares replay with persisted history. Delayed socket and recap tests exercise the UI. [Timing](../scripts/probe.ts) separates replay from live receipts and accounts for clock offset. Inspect the worst upper bound and late count, including the first live ball. |
+| M4 | [Prediction rules](../src/cricket/prediction.ts) | Check all nine bucket combinations locally, then concurrent duplicates, lock, settlement, leaderboard and browser confirmation. Both adjacent buckets earn three points. Incomplete overs are void. |
+| M5 | [Chat](../src/server/chat.ts) | Verify delivery and 422 rejection. Check quotas in judge and both sockets in [integration](../tests/integration/chat.integration.ts). |
+| M6 | [Caption check](../scripts/caption-probe.ts), [answer tests](../tests/unit/ask.test.ts) | Require generated captions and exact replay for 12 deliveries. Compare answers with stored events, test refusal and inspect the frozen calculation. Samples cannot establish perfect future availability. |
+| M7 | [Keyboard](../tests/browser/accessibility.browser.mjs), [axe](../tests/browser/audit.browser.mjs), [layout](../tests/browser/design.browser.mjs) | Check focus and reduced motion, seven views including both header panels at two widths and four views at eight widths. Review incomplete contrast findings manually, particularly text over gradients. |
+| G1 | [Hub handoff](../scripts/hub-probe.ts) | Check both Redis-backed socket instances. They share one physical host. |
+| G2 | [Summary](../scripts/summary-probe.ts) | Recalculate three distinct highlights per returned innings. Strict mode rejects absent reports and scorecard fallbacks. |
+| Bonus | [Offline test](../tests/browser/offline.browser.mjs) | Reload offline and reconnect. Voice and push use browser simulations. Confirm real permissions, speech and locked-screen delivery on a phone. |
 
 ## Reading performance results
 
-[Lighthouse](../lighthouse.browser.mjs) reports mobile scores and timing diagnostics. A completed measurement alone does not certify a particular score. [Interaction measurements](../experience.browser.mjs) use cold contexts at 390 × 844 and 1440 × 900. The smaller viewport has fourfold CPU slowdown, 150 ms latency and 200,000/95,000 bytes per second down/up. Check that the initial match snapshot is requested once. Compare LCP, layout shift, time until connected and slowest observed interaction across comparable runs. Synthetic interaction duration does not measure field INP. Local versus public differences include network, match state and hardware.
+[Lighthouse](../tests/browser/lighthouse.browser.mjs) reports mobile scores and timing diagnostics. A completed measurement alone does not certify a particular score. [Interaction measurements](../tests/browser/experience.browser.mjs) use cold contexts at 390 × 844 and 1440 × 900. The smaller viewport has fourfold CPU slowdown, 150 ms latency and 200,000/95,000 bytes per second down/up. Check that the initial match snapshot is requested once. Compare LCP, layout shift, time until connected and slowest observed interaction across comparable runs. Synthetic interaction duration does not measure field INP. Local versus public differences include network, match state and hardware.
 
 ## Defensive review
 
@@ -60,10 +106,10 @@ The timing step also writes `timing.log` beside the report, including each windo
 
 ## Manual sign-off
 
-Recheck on a phone with TalkBack, large text and reduced motion. Read the score, confirm a pick, navigate tabs, disconnect and verify the recap after reconnect. Test an installed cold start offline, microphone acceptance and denial, and a real push while locked. Record browser, device, date and observed outcomes. Confirm public repository visibility, five genuine work dates, live URL, hosting runway and personal declarations separately. See [readiness](../READINESS.md).
+Recheck on a phone with TalkBack, large text and reduced motion. Read the score, confirm a pick, navigate tabs, disconnect and verify the recap after reconnect. Test an installed cold start offline, microphone acceptance and denial, and a real push while locked. Record browser, device, date and observed outcomes. Confirm public repository visibility, five genuine work dates, live URL, hosting runway and personal declarations separately. See [readiness](READINESS.md).
 ## Compare two client locations
 
-Use `node paired.mjs` in an authenticated AWS operator session with Docker available. This temporarily allows SSH from the operator IP, verifies the host identity and removes the rule on exit through the deployment helper. It launches 50 clients from the existing app container through public HTTPS, then 50 from the workstation after the server group synchronizes. It creates no hosts. Allow roughly three minutes and keep other performance checks separate.
+Use `node scripts/paired.mjs` in an authenticated AWS operator session with Docker available. This temporarily allows SSH from the operator IP, verifies the host identity and removes the rule on exit through the deployment helper. It launches 50 clients from the existing app container through public HTTPS, then 50 from the workstation after the server group synchronizes. It creates no hosts. Allow roughly three minutes and keep other performance checks separate.
 
 Both groups use the exact competition WebSocket URL and require two Redis hubs. The 64-ball server and 60-ball workstation probes check every receipt, first ball included, against the one-second upper bound. The comparison requires at least 55 common sequences. The TIMING lines list sequence, minimum, median (lower middle) and maximum upper bounds in milliseconds. Compare the same delivery across locations before attributing an outlier. Neither path can guarantee performance on a third network.
 
@@ -75,25 +121,25 @@ After a full timing run, capture the internal gateway histories promptly. Only t
 
 ```sh
 node deploy/aws-upload.mjs --hub-status > reports/gateways.log
-node delivery-audit.mjs reports/RUN_DIRECTORY/timing.log reports/gateways.log
+node scripts/delivery-audit.mjs reports/RUN_DIRECTORY/timing.log reports/gateways.log
 ```
 
 Replace RUN_DIRECTORY with the directory printed by the competition suite. Run this in a UTF-8 shell. Each measured sequence must appear on both gateways with at least the expected client counts and successful write completions. Other spectators may increase counts. An expired history means insufficient evidence. If the client bound exceeds one second the command still fails, even when writes were fast. The gateway callback measures local socket completion. It cannot establish delivery through the proxy or network. Keep the original suite result for ordering and clock checks.
 
-For the exact competition URL, omit the app's optional synchronization marker with `node probe.ts https://krikbuzz-13-205-161-132.sslip.io 24 --contract --two-hubs --reconnect --require-compression`. Use a separate timing window without other load tests.
+For the exact competition URL, omit the app's optional synchronization marker with `node scripts/probe.ts https://krikbuzz-13-205-161-132.sslip.io 24 --contract --two-hubs --reconnect --require-compression`. Use a separate timing window without other load tests.
 
 ## Practise offline
 
 With the audit image built, run the following from a POSIX shell to test the practice page without external network access.
 
 ```sh
-docker run --rm -i --network none -v "$PWD/rehearsal.html:/practice.html:ro" kb-audit18 node --input-type=module < rehearsal.browser.mjs
+docker run --rm -i --network none -v "$PWD/rehearsal.html:/practice.html:ro" kb-audit18 node --input-type=module < tests/browser/rehearsal.browser.mjs
 ```
 ## Production monitoring
 
 Run `pnpm monitor` from the project root. This one-shot public check needs no account. It checks health, observes the demo for 6.5 seconds, and compares the new head to the stored sequence, including the preceding delivery. A stalled feed, a gap, a backwards timestamp or an observed interval above 3,000 ms fails the command. Use the longer WebSocket probe separately for client latency.
 
-For host checks, use the existing authenticated operator session. Collect the private report using the hub-status command above and run `node monitor.mjs reports/gateways.log` within 15 minutes of collection. Do not upload this log. The first part verifies that the existing backup timer is active, the latest dump is root-only and the stored checksum matches. No backup or restore is initiated. The monitor fails on a missing or stale backup (26 hours), insufficient projected restore space, a disconnected Redis subscriber, more than one ball of gateway lag, or missing usage evidence. Exit 2 indicates recent fallback commentary or at least 90% of a feature's UTC allowance. Exit 1 means a check failed.
+For host checks, use the existing authenticated operator session. Collect the private report using the hub-status command above and run `node scripts/monitor.mjs reports/gateways.log` within 15 minutes of collection. Do not upload this log. The first part verifies that the existing backup timer is active, the latest dump is root-only and the stored checksum matches. No backup or restore is initiated. The monitor fails on a missing or stale backup (26 hours), insufficient projected restore space, a disconnected Redis subscriber, more than one ball of gateway lag, or missing usage evidence. Exit 2 indicates recent fallback commentary or at least 90% of a feature's UTC allowance. Exit 1 means a check failed.
 
 The disk scenario assumes a full day of 34,560 deliveries for each remaining day through 31 January IST, a constant database size per delivery and the observed compression ratio for three future dumps. It reserves three projected databases plus 2 GiB for restore. Check actual disk trends, log growth and AWS credits separately. The AI counters omit other deployments and private model experiments. This is an operator command, with no resident monitoring process or recurring cloud cost.
 

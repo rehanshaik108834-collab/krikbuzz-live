@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {aws,review} from './aws-check.mjs'
 
 // Identical checks to the workstation. No local configuration or credentials leave it.
-const source=stripTypeScriptTypes(readFileSync('probe.ts','utf8')).replace(
+const source=stripTypeScriptTypes(readFileSync('scripts/probe.ts','utf8')).replace(
   "import WebSocket from 'ws'", "import {createRequire} from 'node:module';const WebSocket=createRequire(import.meta.url)('ws')")
 const script=`#!/bin/bash
 set -eu

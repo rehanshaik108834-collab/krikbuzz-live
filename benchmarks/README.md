@@ -9,13 +9,13 @@ Use the root README for the app setup. Run from the repository root with Node 24
     docker compose up -d --build web
     docker compose -f compose.yaml -f compose.bench.yaml up -d inference
     docker compose -f compose.yaml -f compose.bench.yaml exec inference ollama pull qwen2.5:0.5b
-    node --test test.ts commentary.test.ts
-    node benchmark.ts 15 --baseline
-    node benchmark.ts --samples
-    node benchmark.ts 60
+    node --test tests/unit/score.test.ts tests/unit/commentary.test.ts
+    node scripts/benchmark.ts 15 --baseline
+    node scripts/benchmark.ts --samples
+    node scripts/benchmark.ts 60
     docker compose -f compose.yaml -f compose.bench.yaml stop inference
 
-On Windows use ./measure.ps1 in place of the live command to collect Docker stats as well. On Linux sample docker stats in a separate terminal. Run the baseline before loading the model. Keep the origin on the same machine for clock consistency. Check model ID because tags can change.
+On Windows use ./scripts/measure.ps1 in place of the live command to collect Docker stats as well. On Linux sample docker stats in a separate terminal. Run the baseline before loading the model. Keep the origin on the same machine for clock consistency. Check model ID because tags can change.
 
 ## Conditions and limitations
 

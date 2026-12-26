@@ -2,7 +2,9 @@
 import pg from 'pg'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {createUser} from './accounts.ts'
+import {existsSync} from 'node:fs'
+// Executed via stdin from the deployed /app, including pre-reorganization images.
+const {createUser}=await import(existsSync('src/server/accounts.ts')?'./src/server/accounts.ts':'./accounts.ts')
 
 const origin=process.argv[2]
 assert.equal(origin,process.env.VAPID_SUBJECT)

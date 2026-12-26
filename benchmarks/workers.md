@@ -22,13 +22,13 @@ Using provider-reported mean neurons, 500 questions plus 2,000 chats project to 
 
 Use the [Workers AI REST API setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) on a verified Workers Free account. Check today's remaining quota. Limit the API token to that account with Workers AI Read and Edit. Put CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in the ignored root .env alongside the existing database password. Never add real values to examples, Vite variables or a commit.
 
-    node --test test.ts commentary.test.ts workers.test.ts
-    node workers-bench.ts --budget
+    node --test tests/unit/score.test.ts tests/unit/commentary.test.ts tests/unit/workers.test.ts
+    node scripts/workers-bench.ts --budget
 
 Only after verifying the account is on Workers Free, set CF_BENCH_FREE=yes for this command in PowerShell:
 
     $env:CF_BENCH_FREE='yes'
-    node --env-file=.env workers-bench.ts
+    node --env-file=.env scripts/workers-bench.ts
 
 The flag is an operator confirmation, not a billing API. Do not run on a paid account. Only synthetic match questions, chat examples and fictional player events leave the machine. Stop on HTTP failures. Check the dashboard delta before and after. There are 62 sequential requests with no automatic retries. The model is [Granite 4.0 H Micro](https://developers.cloudflare.com/workers-ai/models/granite-4.0-h-micro/).
 

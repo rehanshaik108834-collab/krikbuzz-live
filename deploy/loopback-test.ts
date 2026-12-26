@@ -4,7 +4,7 @@ import {once} from 'node:events'
 import {networkInterfaces} from 'node:os'
 import {readFileSync} from 'node:fs'
 import WebSocket,{WebSocketServer} from 'ws'
-import {fanout} from '../fanout.ts'
+import {fanout} from '../src/server/fanout.ts'
 
 // Run only in the disposable, network-disabled test container.
 assert.equal(process.env.KB_LOOPBACK_TEST,'isolated')

@@ -13,3 +13,20 @@ dist/
 *.sql
 *.dump
 /reports/
+
+# Local editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local test output and credentials
+coverage/
+playwright-report/
+test-results/
+*.pfx
+*.p12
+*.crt
+*.kubeconfig
+.aws/
+.ssh/

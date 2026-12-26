@@ -4,7 +4,7 @@
 
 ## Reproduce
 
-Run `node analyst-benchmark.ts` with the project dependencies installed. It builds two synthetic innings, replays questions, and checks the answers against direct delivery sums. It does not use cloud services. An operator with a private free Workers AI configuration may also run `node --env-file=.env analyst-benchmark.ts --workers`. This uses a separate, capped sample outside the server counter. Check the account allowance first.
+Run `node scripts/analyst-benchmark.ts` with the project dependencies installed. It builds two synthetic innings, replays questions, and checks the answers against direct delivery sums. It does not use cloud services. An operator with a private free Workers AI configuration may also run `node --env-file=.env scripts/analyst-benchmark.ts --workers`. This uses a separate, capped sample outside the server counter. Check the account allowance first.
 
 The offline set has 270 distinct questions. Many share a sentence with different players. It tests arithmetic, entity binding, refusal and context. It does not measure accuracy across arbitrary fan language.
 
@@ -37,4 +37,4 @@ The initial prompt sometimes returned COMPARE PLAYER or ECONOMY WICKETS. The rev
 
 ## End-to-end checks
 
-The competition runner includes `conversation-probe.ts` and `analyst.browser.mjs`. The API check creates a synthetic fan, verifies a chain against stored balls, checks that a different guest cannot resume the snapshot and signs the fan out. Browser checks cover the guest quota, five widths, keyboard activation, reset and resume. Automated browser checks do not replace an on-device screen-reader test.
+The competition runner includes `scripts/conversation-probe.ts` and `tests/browser/analyst.browser.mjs`. The API check creates a synthetic fan, verifies a chain against stored balls, checks that a different guest cannot resume the snapshot and signs the fan out. Browser checks cover the guest quota, five widths, keyboard activation, reset and resume. Automated browser checks do not replace an on-device screen-reader test.

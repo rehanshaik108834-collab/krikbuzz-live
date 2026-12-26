@@ -4,12 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "build": "tsc --noEmit && vite build && node build-worker.mjs",
-    "start": "node server.ts",
-    "test": "node --test test.ts analyst.test.ts commentary.test.ts workers.test.ts hosted.test.ts prediction.test.ts chat.test.ts ask.test.ts recovery.test.ts view.test.ts bonus.test.ts shell.test.ts fanout.test.ts probe.test.ts innings.test.ts delivery-log.test.ts explorer.test.ts socket.test.ts deploy/aws-check.test.mjs competition.test.mjs monitor.test.mjs release.test.ts",
-    "monitor": "node monitor.mjs",
-    "probe": "node probe.ts",
-    "verify:competition": "node competition.mjs"
+    "build": "tsc --noEmit && vite build && node scripts/build-worker.mjs",
+    "start": "node src/server/server.ts",
+    "test": "node --test \"tests/unit/*.test.ts\" \"tests/unit/*.test.mjs\" deploy/aws-check.test.mjs",
+    "monitor": "node scripts/monitor.mjs",
+    "probe": "node scripts/probe.ts",
+    "verify:competition": "node scripts/competition.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
@@ -33,5 +33,6 @@
     "@types/ws": "^8",
     "typescript": "^5.9.3",
     "vite": "^7.3.0"
-  }
+  },
+  "description": "Live T10 cricket with ordered replay, over predictions and verifiable match answers"
 }

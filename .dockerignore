@@ -12,3 +12,18 @@ dist
 *.dump
 *.log
 reports
+
+# Keep local configuration and generated artifacts out of the build context
+.idea
+.vscode
+.aws
+.ssh
+*.pfx
+*.p12
+*.crt
+*.kubeconfig
+coverage
+playwright-report
+test-results
+.DS_Store
+Thumbs.db

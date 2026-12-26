@@ -21,7 +21,7 @@ Incorrect decisions by fixture number — none. Unavailable moderation decisions
 | chat | 0.71 |
 | summary | 80.34 |
 
-Local commentary fallbacks — 1 of 2048 recent stored lines (0.05%). This measures source coverage only. See [release evidence](../RELEASE.md) for independent delivery and caption checks.
+Local commentary fallbacks — 1 of 2048 recent stored lines (0.05%). This measures source coverage only. See [release evidence](../docs/RELEASE.md#phase-22) for independent delivery and caption checks.
 
 False positives on benign chat — 0. Model label mismatches by fixture number — 16, 21.
 
@@ -31,4 +31,4 @@ The benchmark used 11.07 estimated neurons including a two-neuron reservation fo
 
 The 48 labeled rows of [the fixture set](granite.jsonl) run in file order with current prompts. Required rate is supported now. Exact answer text and evidence presence are checked on a fixed match. Moderation compares single model responses with the local veto applied. Tests use synthetic messages and never post to chat. Times include the network and local decision. A small fixed sample cannot establish general accuracy.
 
-Run `node quality.ts` to rebuild this report offline from [recorded measurements](quality.json). See the README for the live procedure.
+Run `node scripts/quality.ts` to rebuild this report offline from [recorded measurements](quality.json). See the [operator guide](../docs/AI-USAGE.md#optional-operator-evaluation) for the live procedure.

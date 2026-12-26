@@ -6,4 +6,4 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN pnpm build
 USER node
-CMD ["node","server.ts"]
+CMD ["node","src/server/server.ts"]
