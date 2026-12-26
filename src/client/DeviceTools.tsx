@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {Session} from './Account.tsx'
 import type {Ball} from '../cricket/score.ts'
 import {teams} from '../cricket/teams.ts'

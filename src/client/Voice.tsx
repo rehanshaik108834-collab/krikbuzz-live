@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 
 type Recognition={
   lang:string,continuous:boolean,interimResults:boolean,start:()=>void,stop:()=>void,abort:()=>void,

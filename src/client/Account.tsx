@@ -1,4 +1,4 @@
-import React,{useState} from 'react'
+import {useState} from 'react'
 import type {User} from '../server/accounts.ts'
 
 export type Session={token:string,user:User}

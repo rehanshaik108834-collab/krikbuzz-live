@@ -1,4 +1,4 @@
-import React,{useState} from 'react'
+import {useState} from 'react'
 import {buckets,type PickResult,type PickStats} from '../cricket/prediction.ts'
 
 export function outcome(p:PickResult){

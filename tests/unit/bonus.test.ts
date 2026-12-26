@@ -46,7 +46,7 @@ test('only supported push origins and valid subscription shapes reach dispatch',
 
 test('dispatch once per subscriber on wickets and remove expired registrations',async()=>{
   const calls:string[]=[],removed:string[]=[]
-  const pool={query:async(sql:string,args?:string[])=>{
+  const pool={query:async(_sql:string,args?:string[])=>{
     if(args)removed.push(args[0])
     return {rows:[{endpoint:'active'},{endpoint:'expired'}]}
   }} as unknown as pg.Pool

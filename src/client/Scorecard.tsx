@@ -1,5 +1,5 @@
 import {Progress} from './Progress.tsx'
-import React,{useState} from 'react'
+import {useState} from 'react'
 import {Crest,Pip} from './MatchView.tsx'
 import {scorecard,type Card} from '../cricket/card.ts'
 import {inningsStats} from '../cricket/insights.ts'

@@ -1,4 +1,4 @@
-import React,{useState} from 'react'
+import {useState} from 'react'
 import type {Summary} from '../ai/innings.ts'
 
 export function InningsReview({reports}:{reports:Summary[]}){

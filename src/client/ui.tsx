@@ -1,6 +1,6 @@
 import {InningsReview} from './InningsReview.tsx'
 import {DeviceTools} from './DeviceTools.tsx'
-import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Account,type Session} from './Account.tsx'
 import type {Bucket,Window,PickResult} from '../cricket/prediction.ts'

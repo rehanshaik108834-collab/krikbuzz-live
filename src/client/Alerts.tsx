@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react'
+import {useEffect,useState} from 'react'
 import type {Session} from './Account.tsx'
 
 const path='/api/matches/demo/wickets'

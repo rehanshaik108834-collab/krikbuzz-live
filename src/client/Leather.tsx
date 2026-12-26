@@ -1,4 +1,4 @@
-import React,{useEffect,useRef} from 'react'
+import {useEffect,useRef} from 'react'
 
 // Orthographic sphere. Light and grain are sampled in surface coordinates.
 // Changing the seam normal rotates the stitched great circle over the leather.

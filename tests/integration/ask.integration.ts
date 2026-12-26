@@ -1,7 +1,7 @@
 import {next,type Ball} from '../../src/cricket/score.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {spawn,execFileSync} from 'node:child_process'
+import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {randomBytes} from 'node:crypto'
 import pg from 'pg'

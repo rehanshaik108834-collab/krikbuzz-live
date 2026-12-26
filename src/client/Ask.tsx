@@ -1,5 +1,5 @@
 import {Voice} from './Voice.tsx'
-import React,{useState,useRef,useEffect} from 'react'
+import {useState,useRef,useEffect} from 'react'
 import type {Session} from './Account.tsx'
 
 import type {Evidence} from '../ai/evidence.ts'

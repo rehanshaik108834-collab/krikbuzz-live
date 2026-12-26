@@ -1,5 +1,5 @@
 import {MyPicks} from './MyPicks.tsx'
-import React,{useEffect,useState} from 'react'
+import {useEffect,useState} from 'react'
 import type {Session} from './Account.tsx'
 import type {Ball} from '../cricket/score.ts'
 import {upcoming,buckets,type Bucket,type PickStats,type PickResult,type Entry,type Window} from '../cricket/prediction.ts'
