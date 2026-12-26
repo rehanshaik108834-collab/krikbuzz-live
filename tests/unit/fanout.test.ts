@@ -9,7 +9,7 @@ function setup(offset=0,now=()=>performance.now()){
   function connect(ip:string){
     const sent:string[]=[]
     const peer={sent,pings:0,ping(tag:string){this.pings++;this.tag=tag},tag:"",readyState:WebSocket.OPEN,bufferedAmount:0,
-      send:(message:unknown)=>{sent.push(String(message))},terminate(){sent.push('closed')}}
+      send:(message:unknown,done?:unknown)=>{sent.push(String(message));if(typeof done==='function')done()},terminate(){sent.push('closed')}}
     live.add(peer,ip)
     return peer
   }
@@ -204,4 +204,65 @@ test('the last recovery ping respects the original deadline, acknowledgements an
     assert.deepEqual(peer.sent,['ball'])
     assert.equal(tasks.length,0)
   }
+})
+
+test('a waiting caption cannot hold a healthy ball past its faster slot',()=>{
+  let time=0
+  const {live,connect,tasks}=setup(5,()=>time)
+  const peers=Array.from({length:25},()=>connect('shared'))
+  const last=peers[24]
+  for(let i=0;i<2;i++){
+    live.broadcast('warm',true)
+    while(tasks.length)tasks.shift()!.run()
+    for(const peer of peers)live.acknowledge(peer,peer.tag)
+    time+=2500
+  }
+  live.broadcast('caption')
+  const stale=tasks.at(-1)!
+  assert.equal(stale.ms,245)
+  time+=10
+  let completed=0
+  live.broadcast('ball',true,()=>{completed++})
+  live.broadcast('board')
+  const faster=tasks.find(t=>t.ms===147)
+  assert.ok(faster,'queue must advance to the 147 ms ball slot')
+  time+=147
+  faster.run()
+  assert.deepEqual(last.sent,['warm','warm','caption','ball','board'])
+  assert.equal(completed,1)
+  live.broadcast('later')
+  stale.run()
+  assert.equal(last.sent.at(-1),'board')
+  while(tasks.length)tasks.shift()!.run()
+  assert.deepEqual(last.sent,['warm','warm','caption','ball','board','later'])
+  assert.equal(completed,25)
+})
+
+test('a peer promoted to the first slot flushes its backlog once even after a disconnect',()=>{
+  const {live,connect,tasks}=setup()
+  const first=connect('shared')
+  const next=connect('shared')
+  live.broadcast('chat')
+  const old=tasks[0]
+  live.remove(first)
+  live.broadcast('ball',true)
+  assert.deepEqual(next.sent,['chat','ball'])
+  old.run()
+  assert.deepEqual(next.sent,['chat','ball'])
+})
+
+test('a ball keeps a nearly due caption slot instead of waiting a full schedule',()=>{
+  let time=0
+  const {live,connect,tasks}=setup(5,()=>time)
+  connect('shared')
+  const peer=connect('shared')
+  live.broadcast('caption')
+  time=5
+  tasks.shift()!.run()
+  time=14
+  live.broadcast('ball',true)
+  assert.deepEqual(tasks.map(t=>t.ms),[15,5])
+  time=15
+  tasks[0].run()
+  assert.deepEqual(peer.sent,['caption','ball'])
 })

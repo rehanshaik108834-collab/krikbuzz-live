@@ -10,7 +10,7 @@ type Schedule=(fn:()=>void,ms:number)=>void
 export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance.now()){
   const peers=new Map<Peer,string>()
   type Frame={data:string,flushed?:(err?:Error)=>void}
-  const pending=new Map<Peer,{messages:Frame[],ballTag?:string,issued:number}>()
+  const pending=new Map<Peer,{messages:Frame[],ballTag?:string,issued:number,due:number}>()
   function write(peer:Peer,{data,flushed}:Frame){
     if(peer.readyState!==WebSocket.OPEN)return
     if(peer.bufferedAmount>1048576)peer.terminate()
@@ -71,31 +71,37 @@ export function fanout(schedule:Schedule=setTimeout,offset=0,now=()=>performance
       // earlier frames can otherwise block a later ball on the same TCP flow.
       const rank=ranks.get(address)??0
       ranks.set(address,rank+1)
-      const queue=pending.get(peer)
-      if(queue){
-        queue.messages.push(frame)
-        if(pace){queue.ballTag=tag;queue.issued=issued}
-        continue
-      }
       // Separate healthy balanced hubs by 3 ms and other traffic by 5 ms. Beyond 32 peers per hub,
       // distribute spillover between existing slots instead of delaying
       // an arbitrary number of viewers behind the same NAT.
       const fast=pace&&!conservative.has(address)
       const delay=(fast?Math.round(offset*0.6):offset)+(fast?6:10)*(rank%32)+(Math.floor(rank/32)%2)*2
-      if(!delay){
+      const queue=pending.get(peer)
+      if(!queue&&!delay){
         write(peer,frame)
         if(pace)trail(peer,tag,issued)
         continue
       }
-      // Reuse the earliest slot. A caption must never reset a ball deadline.
-      const batch={issued,messages:[frame],ballTag:pace?tag:undefined}
+      const due=issued+delay
+      if(queue){
+        queue.messages.push(frame)
+        if(!pace)continue
+        queue.ballTag=tag
+        queue.issued=issued
+        if(queue.due<=due)continue
+      }
+      // Move an existing queue forward when the ball has an earlier slot.
+      // Preserve frame order. The old timer sees a different batch and exits.
+      const batch={issued,due,messages:queue?.messages??[frame],ballTag:pace?tag:undefined}
       pending.set(peer,batch)
-      schedule(()=>{
+      function flush(){
         if(pending.get(peer)!==batch)return
         pending.delete(peer)
         for(const message of batch.messages)write(peer,message)
         if(batch.ballTag)trail(peer,batch.ballTag,batch.issued)
-      },delay)
+      }
+      if(delay)schedule(flush,delay)
+      else flush()
     }
   }
   return {
