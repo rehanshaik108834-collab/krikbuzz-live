@@ -20,6 +20,10 @@ export function Predict({ball,onHistory,session,revision,live,expire,signIn,draf
   const [notice,announce]=useState('')
   const [issue,feedback]=useState('')
   const [loading,wait]=useState(true)
+  // Keep only the current competition's standings visible during a background refresh.
+  const boardKey=scope==='all'?'all':'match-'+ball.cycle
+  const [loadedBoard,loaded]=useState('')
+  const initial=loadedBoard!==boardKey
   const [sending,send]=useState(false)
   const [error,report]=useState('')
   const [retry,reload]=useState(0)
@@ -41,6 +45,7 @@ export function Predict({ball,onHistory,session,revision,live,expire,signIn,draf
         const rows:Entry[]=(await board.json()).leaderboard
         if(signal.aborted)return
         rank(rows)
+        loaded(boardKey)
         const me=rows.find(row=>row.userId===session?.user.id)
         const key=scope==='all'?scope:String(ball.cycle)
         setPosition(old=>me?{key,rank:me.rank,delta:old?.key===key?old.rank-me.rank:0}:null)
@@ -49,7 +54,7 @@ export function Predict({ball,onHistory,session,revision,live,expire,signIn,draf
     }
     void refresh()
     return ()=>abort.abort()
-  },[scope,token,revision,retry,ball.cycle])
+  },[scope,token,revision,retry,ball.cycle,boardKey])
   // Keep private results independent of the selected leaderboard and its availability.
   useEffect(()=>{
     if(!token)return
@@ -98,8 +103,8 @@ export function Predict({ball,onHistory,session,revision,live,expire,signIn,draf
     </svg> Your pick <small>+10 pts</small></div>
     <h2 id="pick-title" tabIndex={-1}><span>Predict over {window.over}</span><small>{window.cycle!==ball.cycle?'Next match · ':''}Innings {window.innings}</small></h2>
     <small id="lock-rule">Includes extras · Locks at first ball</small>
-    {live&&!chosen&&<div className="pick-clock">{ball.ended||ball.legalBalls===ball.over*6?
-      'Next delivery locks this pick':(ball.over*6-ball.legalBalls)+' legal '+(ball.over*6-ball.legalBalls===1?'ball':'balls')+' left this over'}</div>}
+    <div className="pick-clock">{!live?'Syncing the next over…':chosen?'Pick saved for over '+chosen.over:ball.ended||ball.legalBalls===ball.over*6?
+      'Next delivery locks this pick':(ball.over*6-ball.legalBalls)+' legal '+(ball.over*6-ball.legalBalls===1?'ball':'balls')+' left this over'}</div>
     <div className="options" role="group" aria-label="Predicted runs" aria-describedby="pick-title lock-rule">{buckets.map(k=><button key={k} aria-pressed={(chosen?.bucket??selected)===k}
       disabled={!live||!ready||sending||!!chosen} onClick={()=>{feedback('');announce('');choose({...window,bucket:k})}}>{k.replace('-','–')}</button>)}</div>
     {chosen?<div className="locked">Pick locked · {chosen.bucket} runs</div>:
@@ -118,15 +123,16 @@ export function Predict({ball,onHistory,session,revision,live,expire,signIn,draf
     <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>Leaderboard<a className="jump" href="#predict">Predict ↑</a></h2>
     <div className="options" role="group" aria-label="Ranking period">{['match','all'].map(s=><button key={s} aria-pressed={scope===s}
       onClick={()=>{expand(10);select(s)}}>{s==='match'?'This Match':'All Time'}</button>)}</div>
-    {!loading&&!error&&session&&<div className="personal-rank" role="status">
+    {loading&&!initial&&<span role="status" className="sr">Updating rankings…</span>}
+    {!initial&&!error&&session&&<div className="personal-rank" role="status">
       {position?<><strong>Your rank #{position.rank}</strong>
         {position.delta!==0&&<span>{position.delta>0?'Up ':'Down '}{Math.abs(position.delta)}</span>}
         <b>{entries.find(e=>e.userId===session.user.id)?.points} pts</b></>:'Your rank appears after a scored pick.'}
     </div>}
-    {loading?<div role="status">Updating…</div>:error?<div role="alert">{error} <button onClick={()=>reload(n=>n+1)}>Retry rankings</button></div>:!entries.length?<p className="emptyBoard">No scored picks yet.<small>Rankings update after a predicted over ends.</small></p>:
+    {initial&&!error?<div role="status" className="emptyBoard">Loading rankings…</div>:error?<div role="alert">{error} <button onClick={()=>reload(n=>n+1)}>Retry rankings</button></div>:!entries.length?<p className="emptyBoard">No scored picks yet.<small>Rankings update after a predicted over ends.</small></p>:
       <table aria-label="Leaderboard"><thead><tr><th>Rank · Fan</th><th>Picks</th><th>Exact</th><th>Pts</th></tr></thead>
       <tbody>{entries.slice(0,limit).map(r=><tr key={r.userId} className={session?.user.id===r.userId?'mine':undefined}><th scope="row"><span className="rankno">{r.rank}</span> {r.name}{session?.user.id===r.userId?' (you)':''}</th>
         <td>{r.played}</td><td>{Math.round(100*r.exact/r.played)}%</td><td>{r.points}</td></tr>)}</tbody></table>}
-    {!loading&&!error&&entries.length>limit&&<button className="older" onClick={()=>expand(n=>n+10)}>Show more fans · {entries.length-limit} remaining</button>}
+    {!initial&&!error&&entries.length>limit&&<button className="older" onClick={()=>expand(n=>n+10)}>Show more fans · {entries.length-limit} remaining</button>}
   </section></>
 }
