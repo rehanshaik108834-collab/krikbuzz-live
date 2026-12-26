@@ -6,7 +6,7 @@
 
 **A live T10 cricket match centre that remembers the last ball you saw.**
 
-[Watch the match](https://krikbuzz-13-205-161-132.sslip.io/) · [Run locally](#run-locally) · [API reference](docs/API.md) · [Architecture](ARCHITECTURE.md) · [Test results](docs/RELEASE.md#phase-22)
+[Watch the match](https://krikbuzz-13-205-161-132.sslip.io/) · [Run locally](#run-locally) · [API reference](docs/API.md) · [Architecture](ARCHITECTURE.md) · [Test results](docs/RELEASE.md#phase-23)
 
 </div>
 
@@ -134,14 +134,18 @@ With the local app running, `pnpm probe` compares 50 WebSocket streams with stor
 
 | Check | Observed result |
 | --- | --- |
-| Automated tests | 128 regression tests and four isolated PostgreSQL integration checks passed. |
+| Automated tests | 131 regression tests passed. Four isolated PostgreSQL checks passed in the earlier full release review. |
 | Analyst benchmark | [270 offline cases](benchmarks/ANALYST.md) passed with missing, incorrect and invalid model labels. |
 | Recovery | 50 clients received the same 22 deliveries. All 1,100 receipts matched stored history, including two reconnects each for 25 clients. |
 | Mobile browser | Lighthouse measured 100 performance, 100 accessibility and 0.0094 cumulative layout shift in one run. |
 | Full rehearsal | **24 of 25 steps passed.** All 5,800 live messages arrived in order. One exceeded one second after clock correction. A separate contract check delivered 1,200 of 1,200 within 399 ms. |
-| Final public spot check | All 50 clients received all 12 live deliveries. 598 of 600 receipts met one second. The slowest took 2.17–2.20 seconds. |
+| Earlier public spot check | All 50 clients received all 12 live deliveries. 598 of 600 receipts met one second. The slowest took 2.17–2.20 seconds. |
 
-The one-second target remains an [open timing risk](docs/RELEASE.md#phase-22). Both hubs share one host. Browser tests simulate speech and push. The earlier Android device check predates the separate header buttons. See [manual checks](docs/READINESS.md).
+**Latest deployment · [Phase 23](docs/RELEASE.md#phase-23)**
+
+The gateway now advances queued updates when a ball has an earlier deadline. Across four public windows with 50 clients, all 10,000 external receipts matched stored history. **9,999 met the one-second target.** One took 1,006–1,041 ms. A separate group on AWS received 3,200 of 3,200 within 252 ms.
+
+The one-second target remains an [open timing risk](docs/RELEASE.md#phase-23). Both hubs share one host. Browser tests simulate speech and push. The earlier Android device check predates the separate header buttons. See [manual checks](docs/READINESS.md).
 
 ## Repository map
 

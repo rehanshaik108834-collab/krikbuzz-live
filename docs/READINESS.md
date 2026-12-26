@@ -2,22 +2,24 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Release evidence](RELEASE.md) · [Walkthrough](WALKTHROUGH.md) · [Form draft](../SUBMISSION.txt)
 
-## Phase 22 sign-off
+## Release checks
+
+- [x] [Phase 23](RELEASE.md#phase-23) deployed at `9672633`. The build, 131 tests and production health checks passed.
 
 - [x] Git history contains five development dates from 22 through 26 December IST.
 - [x] [Phase 22](RELEASE.md#phase-22) deployed at 3f4c2d9. Verified the private recap, mixed reconnects and grounded answers against the live match.
 - [x] Clean clone built the public assets and passed 128 tests. Four isolated database checks passed.
-- [ ] Strict external latency remains open. One of 5,800 live receipts exceeded one second during the full suite. Two of 600 exceeded it in the final public spot check. All replay and delivery order checks passed.
+- [ ] Strict external latency remains open. One of 5,800 live receipts exceeded one second during the Phase 22 full suite. Phase 23 recorded one late plain WebSocket receipt out of 10,000 external receipts. All replay and delivery order checks passed.
 - [ ] Repeat the offline scorecard and locked-screen wicket notification on Android Chrome using the two separate buttons. Verify the new recap with a signed-in pick too.
-- [x] Verified anonymous GitHub access, matching local and public revisions, the three-line form draft and live score progression on 26 December.
+- [ ] Repeat the public GitHub revision check after publishing the scheduler fix. The previous check covered `c880443`.
 - [ ] Confirm the links pasted into the form and review personal declarations before submission. Keep the host active through 31 January.
-- [ ] Reserve 20 minutes with camera and microphone ready before submitting. The planning deadline is 26 December at 11:59 PM IST.
+- [ ] Reserve 20 minutes with camera and microphone ready before submitting. The personal dashboard lists 27 December at 11:59 PM IST. The general rules list 26 December.
 
 ## Before submitting
 
 Run `node scripts/readiness.mjs https://krikbuzz-13-205-161-132.sslip.io --submission` from a clean checkout. The check compares the anonymous public default branch with local HEAD, verifies the three-line draft, checks IST dates and confirms the match advances. It does not submit the form, confirm personal declarations or guarantee future uptime.
 
-Review the [deployment evidence](RELEASE.md#phase-22), [monitoring steps](verification.md#production-monitoring) and [timed rehearsal](rehearsal.html). Check the public links while signed out. Monitor host credits, disk, backups and AI quotas through 31 January 2027.
+Review the [deployment evidence](RELEASE.md#phase-23), [monitoring steps](verification.md#production-monitoring) and [timed rehearsal](rehearsal.html). Check the public links while signed out. Monitor host credits, disk, backups and AI quotas through 31 January 2027.
 
 ## Repeat testing
 

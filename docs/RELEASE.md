@@ -2,6 +2,36 @@
 
 [Current verification guide](verification.md) · [Architecture](../ARCHITECTURE.md)
 
+## Phase 23
+
+On 26 December 2026, revision `9672633` advanced a waiting WebSocket queue when a live ball had an earlier deadline than an already queued caption, chat message or leaderboard update. The gateway keeps messages in order and ignores superseded timers. No additional services or paid plans were enabled.
+
+### Controlled comparison
+
+With two fanouts, 50 local compressed sockets and a caption 10 ms before each ball, the previous scheduler measured 225 ms at p95 and 244 ms maximum. The candidate measured 150 ms at p95 and 163 ms maximum. Each version delivered 500 ball receipts and preserved the expected event order. This isolates the queue overlap. It cannot establish a general reduction in internet latency.
+
+The build and 131 tests passed. In a separate isolated packet-loss exercise with 20 ms delay in each direction, one candidate receipt took 1,001 ms during an 810 ms outage. Repeating the same test gave maxima of 995 ms for the old scheduler and 993 ms for the new one. The edge retry settings stayed unchanged.
+
+### Public delivery measurements
+
+Before deployment, four 50-client windows each measured 50 balls. All 10,000 live receipts were within one second, with maxima of 836, 651, 763 and 630 ms. These successful samples coexist with the earlier misses. After deployment, the first three windows used the standard WebSocket URL with reconnect and compared every stream against stored history.
+
+| Public window | Live receipts | p95 | p99 | Max upper estimate | Over 1 s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Compressed reconnect | 2,500 | 334 ms | 416 ms | 738 ms | 0 |
+| Plain reconnect | 2,500 | 368 ms | 493 ms | 1,041 ms | 1 |
+| Compressed reconnect | 2,000 | 340 ms | 496 ms | 831 ms | 0 |
+
+The two gateways completed every expected write for those three windows within 268 ms. For sequence 139527, gateway A finished within 147 ms. External client 20 received it after 1,006–1,041 ms. The fastest peer was within 120 ms. The gateway callback does not measure proxy forwarding, network delivery or client processing. The one-second requirement remains open.
+
+### Two-location comparison and recovery
+
+Two simultaneous groups of 50 clients used the public endpoint with compression. The workstation received 3,000 live messages across 60 balls (p95 376 ms, p99 430 ms, maximum 618 ms). The AWS group received 3,200 across 64 balls (p95 150 ms, p99 171 ms, maximum 252 ms). Both groups covered sequences 139598–139657. Neither group recorded a late receipt.
+
+Across all four post-deployment workstation windows, **9,999 of 10,000** live receipts met the one-second threshold. All were ordered and matched stored history. The AWS group is counted separately. The windows do not establish improved public tail latency over the baseline.
+
+In a separate replay exercise, 25 clients remained connected and 25 disconnected twice. All 1,100 receipts matched the 22 deliveries following sequence 139647 through 139669. The production monitor reported no warnings, the backup checksum passed and temporary SSH access was revoked.
+
 ## Phase 22
 
 On 26 December 2026, release 3f4c2d9 went live on the existing AWS Mumbai host. The Free Plan check returned USD 117.78 in credits before deployment. All six services became healthy, the backup timer was active and the temporary SSH rule was revoked. The deployment used the existing database and free AI settings.
