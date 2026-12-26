@@ -142,6 +142,25 @@ try{
     }
   }
   assert.equal((await ask('How many runs will Asha Rao score tomorrow?',top.context)).source,'unavailable')
+  for(const question of ['How many runs came from illegal deliveries?','How many runs were scored after the last wicket?','What percentage of dismissed batters were bowled?']){
+    const reply=await ask(question)
+    const innings=(await snapshot(reply.throughSeq)).filter(b=>b.innings===reply.innings)
+    assert.ok(innings.length)
+    const wickets=innings.filter(b=>b.dismissal)
+    if(question.includes('illegal')){
+      const runs=innings.filter(b=>!b.legal).reduce((total,b)=>total+b.added,0)
+      assert.ok(reply.answer.endsWith(' · '+runs+(runs===1?' run':' runs')+' from illegal deliveries.'))
+    }else if(question.includes('last wicket')){
+      const after=innings.filter(b=>b.seq>(wickets.at(-1)?.seq??0))
+      const runs=after.reduce((total,b)=>total+b.added,0)
+      assert.ok(reply.answer.endsWith(': '+runs+(runs===1?' run':' runs')+' from '+after.filter(b=>b.legal).length+
+        (after.filter(b=>b.legal).length===1?' legal ball.':' legal balls.')))
+    }else{
+      const n=wickets.filter(b=>b.dismissal==='Bowled').length
+      const share=wickets.length?+(n*100/wickets.length).toFixed(1)+'%':'no percentage yet'
+      assert.ok(reply.answer.includes(n+' of '+wickets.length+' dismissals ('+share+')'))
+    }
+  }
   console.log('Verified frozen chain, identity isolation, both sides, bowling and refusal')
 }finally{
   assert.equal((await post('auth/logout',{},token)).status,204)
