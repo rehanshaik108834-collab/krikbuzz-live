@@ -2,6 +2,12 @@
 
 [Demo](https://krikbuzz-13-205-161-132.sslip.io/) · [Setup](../README.md#run-locally) · [Architecture](../ARCHITECTURE.md) · [Measurements](../RELEASE.md#phase-21)
 
+## Reconnect and private results
+
+Run `node mixed-replay.mjs https://krikbuzz-13-205-161-132.sslip.io` for a read-only replay check. Twenty-five sockets stay connected while another 25 each lose the connection twice at different positions. The test compares every delivery with PostgreSQL-backed HTTP history through three further balls. It measures correctness separately from latency.
+
+For a signed-in browser test, pass `-e TEST_AWAY=yes` to the browser container running `picks.browser.mjs`. This creates one synthetic fan and pick. Only the test tab goes offline. A separate read-only observer waits for the over to finish. The recap must show the result and remove it on sign-out.
+
 ## Choose a run
 
 Use Git, Node 24.7+ in the 24 series, pnpm 11.25.0 and Docker with Linux containers. From the repository root, install the locked dependencies and build.

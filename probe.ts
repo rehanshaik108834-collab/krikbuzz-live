@@ -174,6 +174,7 @@ console.log({firstLiveSeq,firstLiveLate,laterLate:lateReceipts.length-firstLiveL
   affectedBalls:new Set(lateReceipts.map(r=>r.seq)).size})
 maxLatency.sort((a,b)=>a-b)
 const worst=Math.max(...maxLatency)
+console.log({p95:maxLatency[Math.ceil(maxLatency.length*.95)-1]})
 console.log({p50:maxLatency[Math.ceil(maxLatency.length*.5)-1],p99:maxLatency[Math.ceil(maxLatency.length*.99)-1],late:maxLatency.filter(ms=>ms>1000).length})
 console.log({clients,receipts:maxLatency.length,start,joining:joining.length,oldestJoiningBallAgeMs:joining.length?Math.ceil(Math.max(...joining)+upper):0,bestUpperMs:Math.min(...maxLatency),end:replay.at(-1)?.seq,worstUpperMs:worst})
 assert(worst<=1000 && Math.min(...maxLatency)>=0,'Latency or clock skew outside target')
