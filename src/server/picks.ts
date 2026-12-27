@@ -108,9 +108,9 @@ export function predictions(db:pg.Client,pool:pg.Pool,head:()=>Ball,enqueue:Retu
         count(*) filter(where points=10)::int as exact
       from demo_picks where status='scored' and ($1::boolean or cycle=$2)
       group by user_id
-    ) select rank() over(order by points desc)::int as rank,user_id as "userId",
+    ) select dense_rank() over(order by points desc,exact::numeric/played desc,exact desc)::int as rank,user_id as "userId",
       name,points,played,exact from totals join users on users.id=user_id
-      order by points desc,user_id`,[scope==='all',cycle])
+      order by rank,user_id`,[scope==='all',cycle])
     res.json({cycle,scope,leaderboard:rows.rows})
   })
   return router

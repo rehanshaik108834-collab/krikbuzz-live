@@ -94,6 +94,18 @@ test('isolated PostgreSQL and HTTP prediction lifecycle',{timeout:90000},async t
   assert.deepEqual(profile.stats,{played:45,exact:44,current:2,best:42,
     ranges:{'0-5':{played:45,exact:44,adjacent:1,points:443}},form:[10,10,3,10,10]})
   assert.equal((await call(path+'/me',a.token)).data.stats.played,1)
+  // Equal points with different accuracy, a shared rank, then the next dense rank.
+  const fans=await Promise.all([4,5,6,7,8].map(signup))
+  for(const [i,values] of [[10],[10],[10,0],[3],[0]].entries()){
+    await db.query(`insert into demo_picks(user_id,cycle,innings,over_no,bucket,status,points)
+      select $1,$2,2,n,'0-5','scored',p from unnest($3::int[]) with ordinality as t(p,n)`,
+      [fans[i].user.id,pick.cycle,values])
+  }
+  for(const scope of ['match','all']){
+    const entries=(await call(board+'?scope='+scope)).data.leaderboard
+    const rank=(i:number)=>entries.find((e:any)=>e.userId===fans[i].user.id).rank
+    assert.deepEqual([0,1,2,3,4].map(rank),scope==='match'?[1,1,2,3,4]:[2,2,3,4,5])
+  }
   // Exercise actual settlement SQL without changing the live test match.
   await db.query('begin')
   try{

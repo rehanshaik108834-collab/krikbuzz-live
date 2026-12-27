@@ -123,6 +123,7 @@ export function Predict({ball,onHistory,session,revision,live,expire,signIn,draf
     <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5m-5 1h10"/></svg>Leaderboard<a className="jump" href="#predict">Predict ↑</a></h2>
     <div className="options" role="group" aria-label="Ranking period">{['match','all'].map(s=><button key={s} aria-pressed={scope===s}
       onClick={()=>{expand(10);select(s)}}>{s==='match'?'This Match':'All Time'}</button>)}</div>
+    <details className="rules"><summary>How ranks work</summary><p>Points come first, then exact-pick percentage before rounding, then total exact picks. Fans still tied share a rank. The next rank follows without a gap.</p></details>
     {loading&&!initial&&<span role="status" className="sr">Updating rankings…</span>}
     {!initial&&!error&&session&&<div className="personal-rank" role="status">
       {position?<><strong>Your rank #{position.rank}</strong>
