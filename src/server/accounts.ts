@@ -15,6 +15,22 @@ export async function migrate(db:DB){
     create index if not exists sessions_expiry on sessions(expires_at);
   `)
 }
+// Snapshot existing probe activity at startup. A new verification run can still
+// exercise the real public endpoints until the next restart.
+export async function archiveProbeActivity(db:DB){
+  await db.query(`
+    create table if not exists probe_archive(
+      fan_id uuid primary key references users on delete cascade,
+      last_pick bigint not null, last_chat bigint not null);
+    insert into probe_archive
+      select id,coalesce((select max(id) from demo_picks),0),
+        coalesce((select max(id) from demo_chat),0)
+      from users where role='fan'
+        and name in ('Demo Fan','Match review','Pick review','Match visitor')
+        and email ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@example[.]test$'
+      on conflict(fan_id) do update set last_pick=excluded.last_pick,last_chat=excluded.last_chat
+  `)
+}
 export function credentials(body:any,signup:boolean){
   const email=typeof body?.email==='string'?body.email.trim().toLowerCase():''
   const name=typeof body?.name==='string'?body.name.trim():''

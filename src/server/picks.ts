@@ -107,6 +107,7 @@ export function predictions(db:pg.Client,pool:pg.Pool,head:()=>Ball,enqueue:Retu
       select user_id,sum(points)::int as points,count(*)::int as played,
         count(*) filter(where points=10)::int as exact
       from demo_picks where status='scored' and ($1::boolean or cycle=$2)
+        and not exists (select 1 from probe_archive where fan_id=user_id and id<=last_pick)
       group by user_id
     ) select dense_rank() over(order by points desc,exact::numeric/played desc,exact desc)::int as rank,user_id as "userId",
       name,points,played,exact from totals join users on users.id=user_id

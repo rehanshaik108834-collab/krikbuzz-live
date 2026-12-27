@@ -50,7 +50,9 @@ export function chat(pool:pg.Pool,broadcast:(message:Message)=>void){
   router.use((_,res,next)=>{res.set('Cache-Control','no-store');next()})
   router.get('/',async(_,res)=>{
     const result=await pool.query(`select c.*,u.name from
-      (select ${fields} from demo_chat order by id desc limit 50) c
+      (select ${fields} from demo_chat
+        where not exists (select 1 from probe_archive where fan_id=user_id and id<=last_chat)
+        order by id desc limit 50) c
       join users u on u.id=c."userId" order by c.id`)
     res.json({messages:result.rows})
   })

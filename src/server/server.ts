@@ -8,7 +8,7 @@ import {setupChat,chat} from './chat.ts'
 import {setupPicks,predictions,writer,persist} from './picks.ts'
 import {upcoming} from '../cricket/prediction.ts'
 import {auth,authorize} from './auth.ts'
-import {migrate} from './accounts.ts'
+import {archiveProbeActivity,migrate} from './accounts.ts'
 import {scorecard} from '../cricket/card.ts'
 import {dispatcher,fallback,type Caption} from '../ai/hosted.ts'
 import {config} from '../ai/workers.ts'
@@ -73,6 +73,7 @@ const sockets=process.env.REDIS_URL?null:new WebSocketServer({server:http,...mat
 const live=fanout()
 const broadcast=publisher(process.env.REDIS_URL,live.broadcast)
 await setupChat(accounts)
+await archiveProbeActivity(accounts)
 app.use('/api/matches/demo/chat',chat(accounts,message=>{
   const data=JSON.stringify({type:'chat',matchId:'demo',message})
   broadcast(data)

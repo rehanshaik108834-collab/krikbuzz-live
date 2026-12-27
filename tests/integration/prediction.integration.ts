@@ -1,3 +1,4 @@
+import {archiveProbeActivity} from '../../src/server/accounts.ts'
 import {persist} from '../../src/server/picks.ts'
 import {next,type Ball} from '../../src/cricket/score.ts'
 import test from 'node:test'
@@ -106,6 +107,20 @@ test('isolated PostgreSQL and HTTP prediction lifecycle',{timeout:90000},async t
     const rank=(i:number)=>entries.find((e:any)=>e.userId===fans[i].user.id).rank
     assert.deepEqual([0,1,2,3,4].map(rank),scope==='match'?[1,1,2,3,4]:[2,2,3,4,5])
   }
+  const [probe,sameName,otherName]=fans
+  await db.query("update users set name='Demo Fan' where id in ($1,$2)",[probe.user.id,sameName.user.id])
+  await db.query("update users set email=gen_random_uuid()::text||'@example.test' where id in ($1,$2)",[probe.user.id,otherName.user.id])
+  await db.query("insert into demo_chat(user_id,body) values ($1,'Keep')",[sameName.user.id])
+  await db.query("insert into demo_chat(user_id,body) select $1,'Probe' from generate_series(1,50)",[probe.user.id])
+  await archiveProbeActivity(db)
+  await archiveProbeActivity(db)
+  for(const scope of ['match','all']){
+    const entries=(await call(board+'?scope='+scope)).data.leaderboard
+    const ids=entries.map((e:any)=>e.userId)
+    assert.ok(!ids.includes(probe.user.id)&&ids.includes(sameName.user.id)&&ids.includes(otherName.user.id))
+  }
+  assert.equal((await call(path+'/me',probe.token)).data.stats.played,1)
+  assert.deepEqual((await call('matches/demo/chat')).data.messages.map((m:any)=>m.text),['Keep'])
   // Exercise actual settlement SQL without changing the live test match.
   await db.query('begin')
   try{
