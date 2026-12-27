@@ -49,6 +49,22 @@ test('local veto covers direct insults even during a provider outage',async()=>{
   }
   assert.equal(verdict('That shot was a complete disaster','ALLOW'),200)
 })
+test('English and Hinglish personal attacks are blocked before any AI quota is used',async()=>{
+  for(const text of ['are u mad ?', 'hey are U mad?!', 'r u stupid', 'Are you crazy?', 'You are a monster',
+    'YOU’RE an idiot', 'u r a moron', 'Tu pagal hai kya?', 'kya tum paagal ho', 'pagal h kya',
+    'tu bewakoof hai', 'aap bevakuf hain', 'tu g@dha', 'tum stupid ho','tu chutiya hai']){
+    assert.equal(await moderate(text,async()=>{throw Error('unexpected debit')},async()=>{}),422,text)
+  }
+})
+test('sports metaphors, frustration and criticism still need contextual approval',()=>{
+  for(const text of ['What a monstrous six!', 'That over was insane!', 'That was a terrible shot',
+    'Are you mad about the umpire call?', 'You are a monster with the bat', 'Kya six tha!',
+    'Kya tum cricket ke liye pagal ho?', 'Bowling bahut kharab thi', 'Are u mad at me?']){
+    assert.equal(verdict(text,'ALLOW'),200,text)
+    assert.equal(verdict(text,'BLOCK'),422,text)
+    assert.equal(verdict(text,'UNKNOWN'),503,text)
+  }
+})
 test('one paid-from-quota retry for transient or malformed decisions, never bypass approval',async()=>{
   for(const failure of ['Workers AI HTTP 503','fetch failed','Invalid Workers AI response','ambiguous','Workers AI HTTP 429','Workers AI HTTP 403']){
     let calls=0

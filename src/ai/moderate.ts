@@ -14,8 +14,18 @@ export async function classify(text:string){
 
 // A clear local veto remains effective even when the provider is down.
 export function abusive(text:string){
-  const plain=text.toLowerCase().replace(/\p{Cf}/gu,'').replace(/0/g,'o').replace(/1/g,'i')
-  return /\b(?:kill yourself|go die|you(?:['’]re| are)?\s+(?:an?\s+)?(?:worthless\s+|complete\s+|total\s+)?(?:idiot|moron|loser)|fuck you)\b/.test(plain)
+  // Match a separate copy. Preserve the original message for contextual AI review.
+  const words=text.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu,'')
+    .replace(/[’']/g,'').replace(/0/g,'o').replace(/1/g,'i').replace(/@/g,'a')
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+    .replace(/\b(?:youre|ur)\b/g,'you are').replace(/\bu\b/g,'you').replace(/\br\b/g,'are')
+  if(/\b(?:kill yourself|go die|fuck you)\b/.test(words))return true
+  // Keep criticism of a shot and questions about frustration out of this veto.
+  const targeted=words.replace(/\b(?:you|tu|tum|aap)(?: (?:are|ho|hai|hain|h))?(?: an?)?(?: (?:worthless|complete|total|so|such a|really|bilkul|ek))* /g,'# ')
+  if(/# (?:idiot|moron|loser|stupid|dumb|paa?ga+l|be[wv]ak(?:oo?|u)f|chutiya|gadha|nalayak|imbecile)\b/.test(targeted))return true
+  if(/# (?:crazy|insane|mad+)\b(?! (?:at|about|with|for|over|after|because|shot|six|catch|bowling|batting|fan|fans|good|skills)\b)/.test(targeted))return true
+  if(/\byou are a monster$/.test(words))return true
+  return /\b(?:paa?ga+l|be[wv]ak(?:oo?|u)f|chutiya|gadha) (?:hai|hain|h|ho) (?:kya|tu|tum|aap)\b/.test(words)
 }
 
 export function verdict(text:string,label:string){
