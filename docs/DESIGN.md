@@ -45,4 +45,4 @@ Run pnpm test and pnpm build. With the browser image described in README, run th
     Get-Content tests/browser/design.browser.mjs -Raw -Encoding utf8 | docker run --rm -i -e TEST_ORIGIN=$site krikbuzz-browser-test node --input-type=module
     Get-Content tests/browser/offline.browser.mjs -Raw -Encoding utf8 | docker run --rm -i -e TEST_ORIGIN=$site krikbuzz-browser-test node --input-type=module
 
-Inspect both innings, guest and signed-in states, a fresh match with an empty leaderboard, a completed pick and a long team total. Review the device test procedure in READINESS.md. Browser emulation cannot establish native push delivery or real speech recognition.
+Inspect both innings, guest and signed-in states, a fresh match with an empty leaderboard, a completed pick and a long team total. Review the device test procedure in the [verification guide](verification.md#physical-device-checks). Browser emulation cannot establish native push delivery or real speech recognition.

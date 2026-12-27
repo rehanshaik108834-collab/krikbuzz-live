@@ -7,18 +7,14 @@ const site=new URL(process.argv[2])
 assert.equal(site.protocol,'https:')
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim()
 const tracked=git('ls-files').split(/\r?\n/)
-for(const path of ['README.md','ARCHITECTURE.md','.env.example','SUBMISSION.txt']){
+for(const path of ['README.md','ARCHITECTURE.md','.env.example']){
   assert.ok(tracked.includes(path),path)
   assert.ok(readFileSync(path,'utf8').trim(),path)
 }
 assert.ok(!tracked.some(path=>/(^|\/)\.env($|\.(?!example$))/.test(path)),'Tracked environment file')
-const draft=readFileSync('SUBMISSION.txt','utf8').trimEnd()
-assert.equal(draft.split(/\r?\n/).filter(s=>s.trim()).length,3)
-assert.equal(draft.split(/\r?\n/).length,3)
-assert.ok(draft.length<=600)
 const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',dateStyle:'short'})
 const dates=[...new Set(git('log','--format=%at').split(/\s+/).map(t=>date.format(Number(t)*1000)))]
-console.log({characters:draft.length,authorDatesIST:dates,configuredRemotes:git('remote').split('\n').filter(Boolean),clean:!git('status','--porcelain')})
+console.log({authorDatesIST:dates,configuredRemotes:git('remote').split('\n').filter(Boolean),clean:!git('status','--porcelain')})
 if(dates.length<5)console.warn('Pending five distinct author dates. Preserve genuine history.')
 async function get(path){
   const r=await fetch(new URL(path,site.origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)})

@@ -107,7 +107,7 @@ The timing step also writes `timing.log` beside the report, including each windo
 
 ## Manual sign-off
 
-Recheck on a phone with TalkBack, large text and reduced motion. Read the score, confirm a pick, navigate tabs, disconnect and verify the recap after reconnect. Test an installed cold start offline, microphone acceptance and denial, and a real push while locked. Record browser, device, date and observed outcomes. Confirm public repository visibility, five genuine work dates, live URL, hosting runway and personal declarations separately. See [readiness](READINESS.md).
+Recheck on a phone with TalkBack, large text and reduced motion. Read the score, confirm a pick, navigate tabs, disconnect and verify the recap after reconnect. Test an installed cold start offline, microphone acceptance and denial, and a real push while locked. Record browser, device, date and observed outcomes. Confirm public repository visibility, five genuine work dates, live URL, hosting runway and personal declarations separately. See [physical device checks](#physical-device-checks).
 ## Compare two client locations
 
 Use `node scripts/paired.mjs` in an authenticated AWS operator session with Docker available. This temporarily allows SSH from the operator IP, verifies the host identity and removes the rule on exit through the deployment helper. It launches 50 clients from the existing app container through public HTTPS, then 50 from the workstation after the server group synchronizes. It creates no hosts. Allow roughly three minutes and keep other performance checks separate.
@@ -129,13 +129,6 @@ Replace RUN_DIRECTORY with the directory printed by the competition suite. Run t
 
 For the exact competition URL, omit the app's optional synchronization marker with `node scripts/probe.ts https://krikbuzz-13-205-161-132.sslip.io 24 --contract --two-hubs --reconnect --require-compression`. Use a separate timing window without other load tests.
 
-## Practise offline
-
-With the audit image built, run the following from a POSIX shell to test the practice page without external network access.
-
-```sh
-docker run --rm -i --network none -v "$PWD/rehearsal.html:/practice.html:ro" kb-audit18 node --input-type=module < tests/browser/rehearsal.browser.mjs
-```
 ## Production monitoring
 
 Run `pnpm monitor` from the project root. This one-shot public check needs no account. It checks health, observes the demo for 6.5 seconds, and compares the new head to the stored sequence, including the preceding delivery. A stalled feed, a gap, a backwards timestamp or an observed interval above 3,000 ms fails the command. Use the longer WebSocket probe separately for client latency.
@@ -151,3 +144,47 @@ Use the locally built audit image. To render the diagonal sign-in arrow, make a 
 ```sh
 docker run --rm -i -v "$PWD/docs:/capture" kb-audit18 node --input-type=module < docs/capture.mjs
 ```
+
+## Physical device checks
+
+Screen-reader and microphone denial checks are additional to the earlier eight phone checks.
+
+Open the site online and complete any pending update prompt before testing offline access. Record device, OS, browser version, time and observed result. Keep credentials and subscription data private.
+
+| Check | Steps | Pass condition |
+|---|---|---|
+| Install | Open Offline Scoreboard beside the bell. Wait for Offline scorecard ready. Choose Install app if available or How to install. Launch from the home screen. | The standalone match centre opens and receives new deliveries. |
+| Offline recovery | Note the latest delivery number. Switch on airplane mode and disable Wi-Fi. Reopen the app, then restore connectivity after ten seconds. | The saved score and timestamp remain visible offline. Back in sync shows every missed sequence in order and live play resumes. |
+| Voice | Open Ask and select Speak question. Say “Who is the top scorer?” Review the text and press Ask. | The transcript appears before submission. Check the answer against the batting table for that delivery. Typed input works after permission denial. |
+| Wicket push | Sign in, open the bell, enable alerts and allow notifications. Background the app without force-stopping it. Follow the same match on another screen. | A confirmed wicket during the ten-minute window produces an OS notification. Tap it to return to the match. Stop alerts afterwards. If no wicket falls, repeat the test. |
+| Accessibility | Enable TalkBack or VoiceOver. Read the score and an extra. Navigate to predictions. Open and close the account dialog. | The reader distinguishes runs from wickets, identifies delivery types and labels controls. Repeat with a saved score. |
+
+## Device history
+
+### Phase 21 physical phone verification · 8/8 passed
+
+Rehan tested all eight flows below in Chrome on a physical Android phone and reported that everything worked as expected. The device model, Android version, Chrome version and exact test time were not supplied. This result covers the deployed combined Alerts and offline menu. It predates the local split-button revision.
+
+1. Open the regular Chrome tab online and confirm a refresh loads the latest controls.
+2. Open the scorebook and inspect the graph at two overs.
+3. Sign in, pick a range and verify the result in My picks.
+4. Disconnect mid-over for ten seconds. Reconnect and compare the ordered recap with the current score.
+5. Ask for the top scorer and follow up about sixes. Confirm the delivery number stays fixed.
+6. Speak a full question with a pause. Review and edit it before sending.
+7. Install or reopen offline and confirm the saved scorecard remains readable.
+8. Enable wicket notifications, lock the phone and wait for a dismissal. The notification arrived and reopened the match.
+
+### Phase 11
+
+Rehan tested the [live demo](https://krikbuzz-13-205-161-132.sslip.io/) on a physical Android phone using Chrome and reported **8/8 passed** with no issues.
+
+| Manual check | Result |
+|---|---|
+| Installed the PWA on the phone | Pass |
+| Closed and reopened the app offline and viewed the saved scorecard | Pass |
+| Reconnected and saw smart catch-up restore live play | Pass |
+| Spoke a question and verified the transcript | Pass |
+| Received a correct answer to the spoken question | Pass |
+| Received a background wicket notification with the phone locked | Pass |
+| Tapped the notification and opened the app | Pass |
+| Checked mobile layout and interactions | Pass |

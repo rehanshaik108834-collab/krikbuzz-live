@@ -145,7 +145,7 @@ With the local app running, `pnpm probe` compares 50 WebSocket streams with stor
 
 The gateway now advances queued updates when a ball has an earlier deadline. Across four public windows with 50 clients, all 10,000 external receipts matched stored history. **9,999 met the one-second target.** One took 1,006–1,041 ms. A separate group on AWS received 3,200 of 3,200 within 252 ms.
 
-The one-second target remains an [open timing risk](docs/RELEASE.md#phase-23). Both hubs share one host. Browser tests simulate speech and push. The earlier Android device check predates the separate header buttons. See [manual checks](docs/READINESS.md).
+The one-second target remains an [open timing risk](docs/RELEASE.md#phase-23). Both hubs share one host. Browser tests simulate speech and push. The earlier Android device check predates the separate header buttons. See [manual checks](docs/verification.md#physical-device-checks).
 
 ## Repository map
 
@@ -159,7 +159,7 @@ The one-second target remains an [open timing risk](docs/RELEASE.md#phase-23). B
 | [scripts](scripts) | Build utilities, operator checks, probes and evaluation runners |
 | [deploy](deploy) | Deployment helpers, backup verification and isolated failure drills |
 | [benchmarks](benchmarks) | Fixtures, AI quality measurements and the original local inference experiment |
-| [docs](docs) | [Design](docs/DESIGN.md), [verification](docs/verification.md), [release evidence](docs/RELEASE.md) and [walkthrough](docs/WALKTHROUGH.md) |
+| [docs](docs) | [Design](docs/DESIGN.md), [verification](docs/verification.md) and [release evidence](docs/RELEASE.md) |
 
 ## AI usage log
 
